@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>SMS Treinamentos</title>
   <link rel="icon" href="assets/img/fc.ico">
   <link rel="stylesheet" href="assets/css/app.css">
@@ -11,26 +12,37 @@
   <!-- Login -->
   <div class="login-fundo" id="tela-login" hidden>
     <main class="login">
-      <h1>SMS · Treinamentos</h1>
-      <p class="dica">Fratelli Cosulich – Agendamento REEF e Automação de Treinamentos</p>
+      <section class="login-marca">
+        <span class="empresa">Fratelli Cosulich</span>
+        <h1>SMS · Treinamentos</h1>
+        <p>Controle de treinamentos do SMS no VLP.</p>
+        <ul>
+          <li>Agendamento REEF</li>
+          <li>Automação de Treinamentos</li>
+        </ul>
+      </section>
 
-      <form id="form-login" autocomplete="on">
-        <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
-        <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
-        <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
-        <button class="link" type="button" id="bt-esqueci">Esqueci a senha</button>
-      </form>
+      <section class="login-corpo">
+        <form id="form-login" autocomplete="on">
+          <h2>Entrar</h2>
+          <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
+          <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
+          <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
+          <button class="link" type="button" id="bt-esqueci">Esqueci a senha</button>
+        </form>
 
-      <form id="form-nova-senha" hidden>
-        <p class="aviso">Crie a sua senha (mínimo 8 caracteres).</p>
-        <label class="campo"><span>Nova senha</span><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" required></label>
-        <label class="campo"><span>Repita a senha</span><input type="password" id="nova-senha2" autocomplete="new-password" minlength="8" required></label>
-        <button class="bt primario" type="submit">Salvar senha e entrar</button>
-      </form>
+        <form id="form-nova-senha" hidden>
+          <h2>Criar senha</h2>
+          <p class="aviso">Crie a sua senha (mínimo 8 caracteres).</p>
+          <label class="campo"><span>Nova senha</span><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" required></label>
+          <label class="campo"><span>Repita a senha</span><input type="password" id="nova-senha2" autocomplete="new-password" minlength="8" required></label>
+          <button class="bt primario" type="submit">Salvar senha e entrar</button>
+        </form>
 
-      <p class="aviso erro" id="sem-config" hidden>
-        O site ainda não foi ligado ao Supabase. Preencha <b>web/assets/js/config.js</b> (veja o LEIA-ME).
-      </p>
+        <p class="aviso erro" id="sem-config" hidden>
+          O site ainda não foi ligado ao Supabase. Preencha <b>web/assets/js/config.js</b> (veja o LEIA-ME).
+        </p>
+      </section>
     </main>
   </div>
 
@@ -44,26 +56,34 @@
         </div>
       </div>
 
-      <div class="grade">
-        <section class="cartao">
-          <h2>Robô no servidor</h2>
-          <div class="robo-grande" id="robo-grande"><span class="bola"></span><div><b id="robo-texto">…</b><div class="dica" id="robo-detalhe"></div></div></div>
-          <p class="dica" style="margin-top:12px">Para ligar: no servidor, abra <b>SMS_Web\robo\INICIAR_ROBO.bat</b> e deixe a janela aberta.
+      <section class="cartao" aria-labelledby="robo-texto">
+        <div class="robo-grande" id="robo-grande">
+          <span class="bola" aria-hidden="true"></span>
+          <div class="estado">
+            <div class="dica">Robô no servidor</div>
+            <b id="robo-texto">…</b>
+            <div class="dica" id="robo-detalhe"></div>
+          </div>
+          <p class="dica ligar">Para ligar: no servidor, abra <b>SMS_Web\robo\INICIAR_ROBO.bat</b> e deixe a janela aberta.
             Tarefas pedidas com o robô desligado ficam na fila e rodam quando ele ligar.</p>
-        </section>
+        </div>
+      </section>
 
+      <div class="grade">
         <section class="cartao sistema">
           <h2>Agendamento REEF</h2>
-          <p>NR-12, NR-20/26, NR-11/17: busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
-          <div id="ult-reef" class="dica"></div>
-          <div class="rodape"><a class="bt primario" href="reef.html">Abrir</a></div>
+          <div class="tags"><span class="tag">NR-12</span><span class="tag">NR-20/26</span><span class="tag">NR-11/17</span></div>
+          <p>Busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
+          <div id="ult-reef" class="ultima"></div>
+          <div class="rodape"><a class="bt primario" href="reef.html">Abrir <span class="seta" aria-hidden="true">→</span></a></div>
         </section>
 
         <section class="cartao sistema">
           <h2>Automação de Treinamentos</h2>
-          <p>Kemis, Asurre (West) e SharePoint → CBSP, CPSO, CA-EBS e T-HUET no VLP (Apto / Apto Parcial).</p>
-          <div id="ult-automacao" class="dica"></div>
-          <div class="rodape"><a class="bt primario" href="automacao.html">Abrir</a></div>
+          <div class="tags"><span class="tag">CBSP</span><span class="tag">CPSO</span><span class="tag">CA-EBS</span><span class="tag">T-HUET</span></div>
+          <p>Kemis, Asurre (West) e SharePoint → VLP (Apto / Apto Parcial).</p>
+          <div id="ult-automacao" class="ultima"></div>
+          <div class="rodape"><a class="bt primario" href="automacao.html">Abrir <span class="seta" aria-hidden="true">→</span></a></div>
         </section>
       </div>
 

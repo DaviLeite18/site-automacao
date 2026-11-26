@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Automação de Treinamentos</title>
   <link rel="icon" href="assets/img/fc.ico">
   <link rel="stylesheet" href="assets/css/app.css">
@@ -32,7 +33,7 @@
           </div>
           <label class="campo meio"><span>Só estes nomes (opcional, nome e sobrenome, um por linha)</span><textarea id="nomes" rows="2"></textarea></label>
         </div>
-        <div class="marcas" style="margin-top:12px">
+        <div class="marcas">
           <label class="marca-opcao"><input type="checkbox" id="conferir" checked> <b>Só conferir</b> (mostra o que faria, sem gravar no VLP)</label>
         </div>
         <div class="botoes"><button class="bt primario" id="bt-iniciar" type="button">Iniciar</button></div>
@@ -42,7 +43,7 @@
       <div class="cartao">
         <h2>Execuções</h2>
         <div class="campos"><label class="campo meio"><span>Mostrar</span><select id="sel-exec"></select></label>
-          <div class="campo"><span>Relatório</span><div class="botoes" style="margin:0" id="arq-exec"></div></div></div>
+          <div class="campo"><span>Relatório</span><div class="botoes junto" id="arq-exec"></div></div></div>
         <div id="quadro"></div>
         <div class="ferramentas">
           <input type="text" class="busca" id="filtro" placeholder="Filtrar por nome / curso / ação..." aria-label="Filtrar">
@@ -57,10 +58,10 @@
     </section>
 
     <section data-painel="auto" hidden>
-      <div class="cartao" style="max-width:640px">
+      <div class="cartao estreito">
         <h2>Automático</h2>
         <label class="marca-opcao"><input type="checkbox" id="a-ligado"> Buscar e gravar no VLP sozinho</label>
-        <div class="campos" style="margin-top:12px">
+        <div class="campos">
           <label class="campo"><span>A cada (min)</span><input type="number" id="a-min" min="10" max="720" step="10"></label>
           <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="a-dias" min="1" max="365"></label>
           <div class="campo"><span>Origens</span>

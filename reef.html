@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Agendamento REEF</title>
   <link rel="icon" href="assets/img/fc.ico">
   <link rel="stylesheet" href="assets/css/app.css">
@@ -21,7 +22,7 @@
     <section data-painel="buscar" hidden>
       <div class="cartao">
         <h2><span class="num">1</span> Buscar no VLP e gerar o formulário</h2>
-        <p class="dica" style="margin:0 0 12px">Relatório do VLP: <b>a vencer em 90 dias + vencidos há até 120 dias</b>. Usa o usuário/senha do VLP salvos no servidor.</p>
+        <p class="dica intro">Relatório do VLP: <b>a vencer em 90 dias + vencidos há até 120 dias</b>. Usa o usuário/senha do VLP salvos no servidor.</p>
         <div class="campos">
           <div class="campo"><span>Treinamentos</span><div class="marcas" id="cursos"></div></div>
           <label class="marca-opcao"><input type="checkbox" id="conf-kemis" checked> Conferir antes no Kemis (já solicitado / com certificado)</label>
@@ -34,9 +35,9 @@
         <h2>Resultado da busca</h2>
         <div class="campos">
           <label class="campo meio"><span>Busca</span><select id="sel-busca"></select></label>
-          <div class="campo"><span>Arquivos</span><div class="botoes" style="margin:0" id="arq-busca"></div></div>
+          <div class="campo"><span>Arquivos</span><div class="botoes junto" id="arq-busca"></div></div>
         </div>
-        <div class="resumo" id="chips-busca" style="padding:12px 0 0;border:0"></div>
+        <div class="resumo solto" id="chips-busca"></div>
         <div class="ferramentas">
           <input type="text" class="busca" id="filtro-texto" placeholder="Filtrar por nome, função, unidade..." aria-label="Filtrar">
           <select id="filtro-status" aria-label="Mostrar">
@@ -56,14 +57,14 @@
     <section data-painel="enviar" hidden>
       <div class="cartao">
         <h2><span class="num">2</span> Enviar o formulário e lançar no VLP</h2>
-        <div id="env-busca" class="aviso" style="margin-bottom:14px"></div>
+        <div id="env-busca" class="aviso"></div>
         <div class="campos">
           <label class="campo meio"><span>Para</span><input type="text" id="env-para" placeholder="e-mail da REEF"></label>
           <label class="campo meio"><span>Cópia (Cc)</span><input type="text" id="env-cc"></label>
           <label class="campo largo"><span>Assunto</span><input type="text" id="env-assunto"></label>
           <label class="campo largo"><span>Mensagem</span><textarea id="env-mensagem" rows="4"></textarea></label>
         </div>
-        <div class="marcas" style="margin-top:12px">
+        <div class="marcas">
           <label class="marca-opcao"><input type="checkbox" id="env-lancar" checked> Depois do envio, criar as solicitações "Em andamento" no VLP</label>
           <label class="marca-opcao"><input type="checkbox" id="env-msgapp" checked> Avisar os colaboradores pelo app do VLP</label>
         </div>
@@ -74,7 +75,7 @@
           <button class="bt linha" id="bt-lancar" type="button">Só lançar no VLP (sem e-mail)</button>
         </div>
         <div id="quadro-enviar"></div>
-        <div class="tabela-caixa" id="tab-lanc" style="margin-top:14px" hidden></div>
+        <div class="tabela-caixa solta" id="tab-lanc" hidden></div>
       </div>
     </section>
 
@@ -82,7 +83,7 @@
     <section data-painel="kemis" hidden>
       <div class="cartao">
         <h2><span class="num">3</span> Certificados (Kemis → VLP)</h2>
-        <p class="dica" style="margin:0 0 12px">Quem foi APROVADO no Kemis no período: baixa o certificado e passa a solicitação do VLP para Apto (se não houver, cria).</p>
+        <p class="dica intro">Quem foi APROVADO no Kemis no período: baixa o certificado e passa a solicitação do VLP para Apto (se não houver, cria).</p>
         <div class="campos">
           <label class="campo"><span>Curso de</span><input type="date" id="k-ini"></label>
           <label class="campo"><span>até</span><input type="date" id="k-fim"></label>
@@ -115,7 +116,7 @@
         <div class="cartao">
           <h2>Kemis → VLP automático</h2>
           <label class="marca-opcao"><input type="checkbox" id="a-k-ligado"> Verificar no Kemis e atualizar no VLP sozinho</label>
-          <div class="campos" style="margin-top:12px">
+          <div class="campos">
             <label class="campo"><span>A cada (min)</span><input type="number" id="a-k-min" min="10" max="720" step="10"></label>
             <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="a-k-dias" min="1" max="365"></label>
           </div>
@@ -125,7 +126,7 @@
         <div class="cartao">
           <h2>Busca diária automática</h2>
           <label class="marca-opcao"><input type="checkbox" id="a-b-ligado"> Buscar e gerar o formulário todo dia</label>
-          <div class="campos" style="margin-top:12px">
+          <div class="campos">
             <label class="campo"><span>Horário</span><input type="time" id="a-b-hora"></label>
             <div class="campo"><span>Treinamentos</span><div class="marcas" id="a-b-cursos"></div></div>
             <label class="marca-opcao"><input type="checkbox" id="a-b-kemis"> Conferir antes no Kemis</label>

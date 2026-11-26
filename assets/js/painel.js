@@ -85,7 +85,7 @@
     ], lista);
     for (const [sistema, alvo] of [["reef", "#ult-reef"], ["automacao", "#ult-automacao"]]) {
       const t = lista.find((x) => x.sistema === sistema);
-      $(alvo).replaceChildren(t ? el("span", {}, "Última: " + SMS.nomeAcao(t) + " · " + SMS.dataHora(t.criado_em) + " · ", SMS.seloStatus(t.status)) : "Nenhuma tarefa ainda.");
+      $(alvo).replaceChildren(t ? el("span", {}, "Última: " + SMS.nomeAcao(t) + " · " + SMS.dataHora(t.criado_em), SMS.seloStatus(t.status)) : "Nenhuma tarefa ainda.");
     }
   }
 
