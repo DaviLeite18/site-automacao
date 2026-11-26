@@ -9,6 +9,6 @@
  * (essa fica só no robô, no servidor).
  */
 window.SMS_CONFIG = {
-  supabaseUrl: "https://ybzvtxkolbhzypvtjtew.supabase.co/rest/v1/",
+  supabaseUrl: "https://ybzvtxkolbhzypvtjtew.supabase.co",
   supabaseAnonKey: "sb_publishable_03RKtdmTryBCOodv_c6hQA_csSKJ8YA",
 };

@@ -6,8 +6,10 @@
   "use strict";
 
   const CFG = window.SMS_CONFIG || {};
-  const configurado = CFG.supabaseUrl && !/SEU-PROJETO/.test(CFG.supabaseUrl) && CFG.supabaseAnonKey && !/COLE-AQUI/.test(CFG.supabaseAnonKey);
-  const sb = configurado ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+  // aceita o endereço copiado com "/rest/v1/" ou "/" no final
+  const URL_SB = String(CFG.supabaseUrl || "").trim().replace(/\/rest\/v1\/?$/i, "").replace(/\/+$/, "");
+  const configurado = URL_SB && !/SEU-PROJETO/.test(URL_SB) && CFG.supabaseAnonKey && !/COLE-AQUI/.test(CFG.supabaseAnonKey);
+  const sb = configurado ? window.supabase.createClient(URL_SB, CFG.supabaseAnonKey.trim()) : null;
 
   const NOMES_ACAO = {
     "reef/buscar": "Busca no VLP + formulário",
