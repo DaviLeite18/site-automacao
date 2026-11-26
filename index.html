@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMS Treinamentos</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <!-- Login -->
+  <div class="login-fundo" id="tela-login" hidden>
+    <main class="login">
+      <h1>SMS · Treinamentos</h1>
+      <p class="dica">Fratelli Cosulich – Agendamento REEF e Automação de Treinamentos</p>
+
+      <form id="form-login" autocomplete="on">
+        <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
+        <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
+        <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
+        <button class="link" type="button" id="bt-esqueci">Esqueci a senha</button>
+      </form>
+
+      <form id="form-nova-senha" hidden>
+        <p class="aviso">Crie a sua senha (mínimo 8 caracteres).</p>
+        <label class="campo"><span>Nova senha</span><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" required></label>
+        <label class="campo"><span>Repita a senha</span><input type="password" id="nova-senha2" autocomplete="new-password" minlength="8" required></label>
+        <button class="bt primario" type="submit">Salvar senha e entrar</button>
+      </form>
+
+      <p class="aviso erro" id="sem-config" hidden>
+        O site ainda não foi ligado ao Supabase. Preencha <b>web/assets/js/config.js</b> (veja o LEIA-ME).
+      </p>
+    </main>
+  </div>
+
+  <!-- Painel -->
+  <div id="tela-painel" hidden>
+    <main class="pagina">
+      <div class="cabeca">
+        <div>
+          <h1>Painel</h1>
+          <p>Peça as tarefas aqui; o robô no servidor executa e o resultado aparece ao vivo.</p>
+        </div>
+      </div>
+
+      <div class="grade">
+        <section class="cartao">
+          <h2>Robô no servidor</h2>
+          <div class="robo-grande" id="robo-grande"><span class="bola"></span><div><b id="robo-texto">…</b><div class="dica" id="robo-detalhe"></div></div></div>
+          <p class="dica" style="margin-top:12px">Para ligar: no servidor, abra <b>SMS_Web\robo\INICIAR_ROBO.bat</b> e deixe a janela aberta.
+            Tarefas pedidas com o robô desligado ficam na fila e rodam quando ele ligar.</p>
+        </section>
+
+        <section class="cartao sistema">
+          <h2>Agendamento REEF</h2>
+          <p>NR-12, NR-20/26, NR-11/17: busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
+          <div id="ult-reef" class="dica"></div>
+          <div class="rodape"><a class="bt primario" href="reef.html">Abrir</a></div>
+        </section>
+
+        <section class="cartao sistema">
+          <h2>Automação de Treinamentos</h2>
+          <p>Kemis, Asurre (West) e SharePoint → CBSP, CPSO, CA-EBS e T-HUET no VLP (Apto / Apto Parcial).</p>
+          <div id="ult-automacao" class="dica"></div>
+          <div class="rodape"><a class="bt primario" href="automacao.html">Abrir</a></div>
+        </section>
+      </div>
+
+      <section class="cartao">
+        <h2>Últimas tarefas</h2>
+        <div class="tabela-caixa" id="tab-tarefas"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/painel.js"></script>
+</body>
+</html>

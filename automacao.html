@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Automação de Treinamentos</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Automação de Treinamentos</h1>
+        <p>Kemis · Asurre · SharePoint → VLP &nbsp;(CBSP, CPSO, CA-EBS e T-HUET)</p>
+      </div>
+    </div>
+    <div class="abas" id="abas"></div>
+
+    <section data-painel="rodar" hidden>
+      <div class="cartao">
+        <h2>Buscar e lançar no VLP</h2>
+        <div class="campos">
+          <label class="campo"><span>Cursos de</span><input type="date" id="ini"></label>
+          <label class="campo"><span>até</span><input type="date" id="fim"></label>
+          <div class="campo"><span>Origens</span>
+            <div class="marcas">
+              <label class="marca-opcao"><input type="checkbox" id="o-kemis" checked> Kemis</label>
+              <label class="marca-opcao"><input type="checkbox" id="o-asurre" checked> Asurre (West)</label>
+              <label class="marca-opcao"><input type="checkbox" id="o-sp" checked> SharePoint</label>
+            </div>
+          </div>
+          <label class="campo meio"><span>Só estes nomes (opcional, nome e sobrenome, um por linha)</span><textarea id="nomes" rows="2"></textarea></label>
+        </div>
+        <div class="marcas" style="margin-top:12px">
+          <label class="marca-opcao"><input type="checkbox" id="conferir" checked> <b>Só conferir</b> (mostra o que faria, sem gravar no VLP)</label>
+        </div>
+        <div class="botoes"><button class="bt primario" id="bt-iniciar" type="button">Iniciar</button></div>
+        <p class="dica">O robô abre o navegador minimizado no servidor e usa os usuários/senhas da Automação salvos lá (inclusive a conta Microsoft do SharePoint).</p>
+      </div>
+
+      <div class="cartao">
+        <h2>Execuções</h2>
+        <div class="campos"><label class="campo meio"><span>Mostrar</span><select id="sel-exec"></select></label>
+          <div class="campo"><span>Relatório</span><div class="botoes" style="margin:0" id="arq-exec"></div></div></div>
+        <div id="quadro"></div>
+        <div class="ferramentas">
+          <input type="text" class="busca" id="filtro" placeholder="Filtrar por nome / curso / ação..." aria-label="Filtrar">
+          <select id="filtro-acao" aria-label="Mostrar">
+            <option value="todos">Todos</option><option value="ok">Gravados no VLP</option>
+            <option value="atencao">Pendentes / conferir</option><option value="erro">Erros</option>
+          </select>
+        </div>
+        <div class="tabela-caixa" id="tab-reg"></div>
+        <div class="legenda"><span class="ok">Gravado no VLP</span><span class="atencao">Pendente / conferir</span><span class="erro">Erro</span><span class="neutra">Nada a fazer</span></div>
+      </div>
+    </section>
+
+    <section data-painel="auto" hidden>
+      <div class="cartao" style="max-width:640px">
+        <h2>Automático</h2>
+        <label class="marca-opcao"><input type="checkbox" id="a-ligado"> Buscar e gravar no VLP sozinho</label>
+        <div class="campos" style="margin-top:12px">
+          <label class="campo"><span>A cada (min)</span><input type="number" id="a-min" min="10" max="720" step="10"></label>
+          <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="a-dias" min="1" max="365"></label>
+          <div class="campo"><span>Origens</span>
+            <div class="marcas">
+              <label class="marca-opcao"><input type="checkbox" id="a-kemis"> Kemis</label>
+              <label class="marca-opcao"><input type="checkbox" id="a-asurre"> Asurre</label>
+              <label class="marca-opcao"><input type="checkbox" id="a-sp"> SharePoint</label>
+            </div>
+          </div>
+        </div>
+        <p class="dica">Cada rodada GRAVA no VLP (como o botão Iniciar sem "Só conferir"). Só guarda relatório quando grava algo ou dá erro.
+          Roda enquanto o robô estiver ligado no servidor.</p>
+        <p class="dica" id="a-info"></p>
+        <div class="botoes"><button class="bt primario" id="bt-auto" type="button">Salvar</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/automacao.js"></script>
+</body>
+</html>
