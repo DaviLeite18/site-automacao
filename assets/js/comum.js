@@ -104,7 +104,17 @@
    * com teclado nem no toque). Esc fecha. O texto também vai para o leitor de tela (aria-describedby).
    */
   let balao = null, alvoDica = null, timerDica = null;
-  function dica(alvo, texto) {
+  function dica(alvo, texto, opcoes) {
+    if (opcoes && opcoes.semFoco) {
+      // só com o mouse: para marcas pequenas e numerosas (a informação já está em texto em outro lugar)
+      if (!alvo._dicaMouse) {
+        alvo._dicaMouse = true;
+        alvo.addEventListener("pointerenter", () => mostrarDica(alvo));
+        alvo.addEventListener("pointerleave", () => esconderDica(120));
+      }
+      alvo.dataset.dica = texto;
+      return;
+    }
     let desc = alvo._descDica;
     if (!desc) {
       desc = el("span", { class: "so-leitor", id: "desc-" + (++contaDialogo) });
@@ -195,7 +205,7 @@
     const btSair = el("button", { class: "bt pequeno linha", type: "button", onclick: sair }, icone("sair"), el("span", { class: "rotulo", text: "Sair" }));
     const topo = el("header", { class: "topo" },
       el("div", { class: "topo-dentro" },
-        el("a", { class: "marca", href: "index.html" }, el("b", { text: "SMS · Treinamentos" }), el("small", { text: "Fratelli Cosulich" })),
+        el("a", { class: "marca", href: "index.html" }, el("b", { text: "SMS Treinamentos" }), el("small", { text: "Fratelli Cosulich" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
           ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
             .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", "aria-current": id === ativo ? "page" : null }, icone(id), txt)),
@@ -381,7 +391,7 @@
       caixa.hidden = false;
       titulo.textContent = nomeAcao(t) + (t.automatica ? " (automático)" : "");
       selo.replaceChildren(seloStatus(t.status));
-      quando.textContent = `pedido ${dataHora(t.criado_em)} por ${t.criado_por_email || "—"}` + (t.terminado_em ? ` · terminou ${dataHora(t.terminado_em)}` : "");
+      quando.textContent = `pedido ${dataHora(t.criado_em)} por ${t.criado_por_email || "—"}` + (t.terminado_em ? `, terminou ${dataHora(t.terminado_em)}` : "");
       btCancelar.hidden = terminou(t) || t.cancelar;
       const p = t.progresso;
       barra.style.width = terminou(t) ? "100%" : (p && p.total ? Math.round((100 * p.atual) / p.total) + "%" : (t.status === "rodando" ? "4%" : "0"));

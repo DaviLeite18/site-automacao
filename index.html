@@ -15,7 +15,7 @@
     <main class="login">
       <section class="login-marca">
         <span class="empresa">Fratelli Cosulich</span>
-        <h1>SMS · Treinamentos</h1>
+        <h1>SMS Treinamentos</h1>
         <p>Controle de treinamentos do SMS no VLP.</p>
         <ul>
           <li>Agendamento REEF</li>
@@ -58,18 +58,17 @@
       </div>
 
       <!-- Iniciar / Parar -->
-      <section class="cartao controle" id="controle" aria-labelledby="auto-texto">
+      <section class="cartao controle placa" id="controle" aria-labelledby="auto-texto">
         <div class="controle-linha">
           <span class="bola" aria-hidden="true"></span>
           <div class="estado">
-            <div class="dica">Modo automático</div>
             <b id="auto-texto" aria-live="polite">…</b>
             <div class="dica" id="auto-detalhe"></div>
           </div>
           <div class="controle-botoes">
             <button class="bt primario grande" id="bt-iniciar" type="button" hidden><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
             <button class="bt perigo grande" id="bt-parar" type="button" hidden><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
-            <a class="bt linha" href="acompanhamento.html">Acompanhamento <span class="icone i-seta seta" aria-hidden="true"></span></a>
+            <a class="bt linha" href="acompanhamento.html">Acompanhamento</a>
           </div>
         </div>
         <div class="aviso erro" id="auto-erro" hidden></div>
@@ -80,6 +79,7 @@
             <button class="bt primario" type="submit">Enviar código</button>
           </form>
         </div>
+        <div class="linha-dia" id="linha-dia"></div>
         <p class="dica" id="auto-explica">Com o automático ligado, o robô busca na REEF todo dia, envia o formulário e lança no VLP, confere o Kemis
           e roda a Automação nos intervalos abaixo. Qualquer erro geral (login, conexão, VLP ou Kemis fora) <b>para tudo</b>
           até alguém clicar em Iniciar de novo.</p>
@@ -220,7 +220,7 @@
       <section class="cartao">
         <div class="cartao-cab">
           <h2>Últimas tarefas</h2>
-          <a class="bt pequeno linha" href="acompanhamento.html">Ver tudo no Acompanhamento <span class="icone i-seta seta" aria-hidden="true"></span></a>
+          <a class="bt pequeno linha" href="acompanhamento.html">Ver tudo no Acompanhamento</a>
         </div>
         <div class="tabela-caixa" id="tab-tarefas"></div>
       </section>
@@ -233,7 +233,7 @@
           <div class="tags"><span class="tag">NR-12</span><span class="tag">NR-20/26</span><span class="tag">NR-11/17</span></div>
           <p>Busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
           <div id="ult-reef" class="ultima"></div>
-          <div class="rodape"><a class="bt linha" href="reef.html">Abrir tela manual <span class="icone i-seta seta" aria-hidden="true"></span></a></div>
+          <div class="rodape"><a class="bt linha" href="reef.html">Abrir tela manual</a></div>
         </section>
 
         <section class="cartao sistema">
@@ -241,7 +241,7 @@
           <div class="tags"><span class="tag">CBSP</span><span class="tag">CPSO</span><span class="tag">CA-EBS</span><span class="tag">T-HUET</span></div>
           <p>Kemis, Asurre (West) e SharePoint → VLP (Apto / Apto Parcial).</p>
           <div id="ult-automacao" class="ultima"></div>
-          <div class="rodape"><a class="bt linha" href="automacao.html">Abrir tela manual <span class="icone i-seta seta" aria-hidden="true"></span></a></div>
+          <div class="rodape"><a class="bt linha" href="automacao.html">Abrir tela manual</a></div>
         </section>
       </div>
     </main>

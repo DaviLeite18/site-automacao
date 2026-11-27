@@ -100,7 +100,7 @@
   // ------------------------------------------------------------------ Iniciar / Parar
   function mostrarSistema(e) {
     sistemaLigado = e.estado === "ligado";
-    $("#controle").className = "cartao controle " + e.estado;
+    $("#controle").className = "cartao controle placa " + e.estado;
     $("#auto-texto").textContent = e.texto;
     $("#auto-detalhe").textContent = e.estado === "erro" ? "" : e.detalhe;
     $("#bt-iniciar").hidden = sistemaLigado;
@@ -172,20 +172,82 @@
   // ------------------------------------------------------------------ o que roda sozinho
   const pad = (n) => String(n).padStart(2, "0");
   function horaDe(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
-  function proximaIntervalo(chave, minutos) {
-    if (!sistemaLigado) return "—";
+  // próximas execuções como horário (null = automático desligado); "agora" quando já passou da hora
+  function proximaIntervaloData(chave, minutos) {
+    if (!sistemaLigado) return null;
     const ult = agenda[chave];
-    if (!ult) return "em instantes";
+    const agora = new Date();
+    if (!ult) return agora;
     const prox = new Date(new Date(ult).getTime() + Math.max(minutos || 30, 10) * 60000);
-    return prox <= new Date() ? "em instantes" : `às ${horaDe(prox)}`;
+    return prox <= agora ? agora : prox;
   }
-  function proximaBusca(hora) {
-    if (!sistemaLigado) return "—";
-    const hoje = SMS.isoLocal(new Date());
+  function proximaBuscaData(hora) {
+    if (!sistemaLigado) return null;
     const [h, m] = String(hora || "07:00").split(":").map(Number);
     const alvo = new Date(); alvo.setHours(h || 0, m || 0, 0, 0);
-    if (agenda.reef_busca_dia === hoje) return `amanhã às ${hora || "07:00"}`;
-    return alvo <= new Date() ? "em instantes" : `hoje às ${hora || "07:00"}`;
+    if (agenda.reef_busca_dia === SMS.isoLocal(new Date())) { alvo.setDate(alvo.getDate() + 1); return alvo; }
+    return alvo <= new Date() ? new Date() : alvo;
+  }
+  function textoProxima(d) {
+    if (!d) return "—";
+    const agora = new Date();
+    if (d - agora < 60000) return "em instantes";
+    return SMS.isoLocal(d) === SMS.isoLocal(agora) ? `às ${horaDe(d)}` : `amanhã às ${horaDe(d)}`;
+  }
+  function proximaIntervalo(chave, minutos) { return textoProxima(proximaIntervaloData(chave, minutos)); }
+  function proximaBusca(hora) { return textoProxima(proximaBuscaData(hora)); }
+
+  // ------------------------------------------------------------------ linha do dia (24 h, em quartos de 4 h)
+  let deHoje = [];         // tarefas criadas hoje
+  const NOME_SIT = { concluida: "concluída", erro: "erro", cancelada: "cancelada", rodando: "rodando", pendente: "na fila" };
+  function fracaoDoDia(d) { return (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 1440; }
+  function desenharDia() {
+    const caixa = $("#linha-dia");
+    if (!caixa) return;
+    const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
+    const agora = new Date();
+    const raias = [
+      { rotulo: "REEF", inc: b.ligado !== false, prox: proximaBuscaData(b.hora), de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
+      { rotulo: "Kemis", inc: k.ligado !== false, prox: proximaIntervaloData("reef_kemis", k.minutos), de: (t) => t.sistema === "reef" && t.acao === "kemis" },
+      { rotulo: "Automação", inc: a.ligado !== false, prox: proximaIntervaloData("automacao", a.minutos), de: (t) => t.sistema === "automacao" },
+    ];
+    caixa.style.setProperty("--agora", fracaoDoDia(agora).toFixed(4));
+    const escala = el("div", { class: "dia-escala", "aria-hidden": "true" },
+      el("span"),
+      el("div", { class: "dia-horas" },
+        ...[0, 4, 8, 12, 16, 20, 24].map((h) => el("span", { class: "dia-hora", style: `--x:${h / 24}`, text: pad(h % 24 === 0 && h ? 24 : h) })),
+        el("span", { class: "dia-agora", text: "agora " + horaDe(agora) })),
+      el("span", { class: "dia-prox dia-cab", text: "Próxima" }));
+    const linhas = raias.map((r) => {
+      const tarefas = deHoje.filter(r.de);
+      const conta = {};
+      tarefas.forEach((t) => { conta[t.status] = (conta[t.status] || 0) + 1; });
+      const trilha = el("div", { class: "trilha", "aria-hidden": "true" },
+        ...tarefas.map((t) => {
+          const m = el("span", { class: "marca-dia " + t.status, style: `--x:${fracaoDoDia(new Date(t.criado_em)).toFixed(4)}` });
+          SMS.dica(m, `${SMS.nomeAcao(t)}${t.automatica ? " (automático)" : ""}: ${NOME_SIT[t.status] || t.status} às ${horaDe(new Date(t.criado_em))}`, { semFoco: true });
+          return m;
+        }));
+      const prox = r.inc ? r.prox : null;
+      if (prox && SMS.isoLocal(prox) === SMS.isoLocal(agora)) {
+        const m = el("span", { class: "marca-dia futura", style: `--x:${fracaoDoDia(prox).toFixed(4)}` });
+        SMS.dica(m, `Próxima ${r.rotulo}: ${textoProxima(prox)}`, { semFoco: true });
+        trilha.append(m);
+      }
+      const resumo = tarefas.length
+        ? `${tarefas.length} hoje (${Object.entries(conta).map(([s, n]) => `${n} ${NOME_SIT[s] || s}`).join(", ")})`
+        : "nada hoje";
+      const quando = !r.inc ? "fora do automático" : (prox ? textoProxima(prox) : "desligado");
+      return el("div", { class: "dia-raia" + (r.inc ? "" : " fora") },
+        el("span", { class: "dia-rotulo", text: r.rotulo }),
+        trilha,
+        el("span", { class: "dia-prox", text: quando }),
+        el("span", { class: "so-leitor", text: `${r.rotulo}: ${resumo}; próxima: ${quando}.` }));
+    });
+    const legenda = el("div", { class: "legenda dia-legenda", "aria-hidden": "true" },
+      ...[["concluida", "concluída"], ["erro", "erro"], ["cancelada", "cancelada"], ["rodando", "rodando"], ["futura", "próxima"]]
+        .map(([c, t]) => el("span", { class: "dia-leg " + c, text: t })));
+    caixa.replaceChildren(el("h2", { class: "so-leitor", text: "Hoje" }), escala, ...linhas, legenda);
   }
 
   let ultimas = {};
@@ -208,6 +270,7 @@
       el("div", { class: "rotina-quando" },
         el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "—", i.ult ? SMS.seloStatus(i.ult.status) : ""),
         el("span", { class: "dica" }, "Próxima: ", el("b", { text: i.inc ? i.prox : "—" }))))));
+    desenharDia();
   }
 
   // ------------------------------------------------------------------ configurações
@@ -420,13 +483,18 @@
     ], lista, (t) => (t.status === "erro" ? "erro" : ""));
     for (const [sistema, alvo] of [["reef", "#ult-reef"], ["automacao", "#ult-automacao"]]) {
       const t = lista.find((x) => x.sistema === sistema);
-      $(alvo).replaceChildren(t ? el("span", {}, "Última: " + SMS.nomeAcao(t) + " · " + SMS.dataHora(t.criado_em), SMS.seloStatus(t.status)) : "Nenhuma tarefa ainda.");
+      $(alvo).replaceChildren(t ? el("span", {}, `Última: ${SMS.nomeAcao(t)} em ${SMS.dataHora(t.criado_em)} `, SMS.seloStatus(t.status)) : "Nenhuma tarefa ainda.");
     }
     // última execução automática de cada rotina
     const { data } = await sb.from("tarefas").select("sistema,acao,status,criado_em").eq("automatica", true)
       .in("acao", ["buscar", "kemis", "executar"]).order("criado_em", { ascending: false }).limit(30);
     ultimas = {};
     for (const t of data || []) { const k = `${t.sistema}/${t.acao}`; if (!ultimas[k]) ultimas[k] = t; }
+    // tudo o que o robô fez hoje, para a linha do dia
+    const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
+    const r = await sb.from("tarefas").select("sistema,acao,status,criado_em,automatica").gte("criado_em", inicio.toISOString())
+      .order("criado_em", { ascending: true }).limit(500);
+    deHoje = r.data || [];
     desenharRotina();
   }
 

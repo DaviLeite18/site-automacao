@@ -1,6 +1,9 @@
 /*
  * SMS Web – tokens de design (Fratelli Cosulich)
  *
+ * Mundo visual: sinalização de convés e diário de bordo. Chapas brancas sobre aço, tipo DIN (Bahnschrift),
+ * cor só com significado (verde seguro, amarelo de sinalização, vermelho de parada) e o marinho da Fratelli.
+ *
  * Três camadas. Cada uma só aponta para a de baixo:
  *   1. PRIMITIVOS   valores crus (paleta, escala de espaço, tipo, raio, tempo). Sem significado.
  *   2. SEMÂNTICOS   o papel da cor/medida (fundo, texto, ação, situação...). O modo escuro troca só esta camada.
@@ -13,11 +16,13 @@
 
 /* ================================================================ 1. PRIMITIVOS */
 :root {
-  /* marinho: a cor da marca */
+  /* marinho: a cor da marca (casco) */
+  --marinho-975: #061629;
   --marinho-950: #0a1d36;
   --marinho-925: #10294a;
   --marinho-900: #002855;
   --marinho-800: #0b3b74;
+  --marinho-700: #1d4f8c;
 
   /* névoa: tintas claras do marinho */
   --nevoa-50: #e8eef6;
@@ -27,74 +32,73 @@
   --nevoa-300: #a9bad0;
   --nevoa-400: #8fa2bb;
 
-  /* aço: azuis apagados do modo escuro */
+  /* aço: o convés. Claros para o fundo, escuros para o modo escuro */
+  --aco-0: #ffffff;
+  --aco-50: #f4f6f7;
+  --aco-75: #eceff1;
+  --aco-100: #e3e8eb;
+  --aco-150: #d5dce1;
+  --aco-200: #c4cdd4;
+  --aco-500: #6f7d8a;
+  --aco-600: #4f5d6b;
   --aco-700: #263853;
   --aco-750: #22344f;
   --aco-800: #1f2e45;
 
-  /* cobalto: foco, links ativos e "rodando" */
+  /* tinta e noite (texto e fundos do modo escuro) */
+  --tinta-900: #0f1b26;
+  --noite-50: #e6ecf1;
+  --noite-200: #c5d2de;
+  --noite-400: #9db0c0;
+  --noite-500: #5b7186;
+  --noite-700: #24384b;
+  --noite-750: #1b2d3e;
+  --noite-800: #182838;
+  --noite-850: #13212f;
+  --noite-900: #0e1a26;
+  --noite-950: #0b1622;
+
+  /* cobalto: "rodando" e ação no escuro */
   --cobalto-50: #e3ecfb;
   --cobalto-300: #8fb8f5;
-  --cobalto-350: #6fa3ec;
   --cobalto-500: #3b78d1;
   --cobalto-550: #2f6bc4;
   --cobalto-700: #1a4fa0;
   --cobalto-900: #172a47;
 
-  /* cinza (ardósia azulada) */
-  --cinza-0: #ffffff;
-  --cinza-25: #f7f9fc;
-  --cinza-50: #f3f5f9;
-  --cinza-75: #f1f3f6;
-  --cinza-100: #e3e9f1;
-  --cinza-125: #d7e3f0;
-  --cinza-150: #dde3ec;
-  --cinza-300: #c3cdda;
-  --cinza-400: #9aa8ba;
-  --cinza-500: #7f8ea3;
-  --cinza-600: #5c6878;
-  --cinza-700: #34445c;
-  --cinza-750: #253247;
-  --cinza-800: #1d2633;
-  --cinza-825: #1a2230;
-  --cinza-850: #182334;
-  --cinza-875: #141d2b;
-  --cinza-900: #0f1720;
-  --cinza-950: #0d141f;
-
-  /* vermelho: o acento da marca e o erro */
+  /* sinalização (cores de segurança) */
+  --amarelo-300: #ffd75e;
+  --amarelo-400: #f5b800;          /* amarelo de sinalização: foco e atenção */
+  --amarelo-50: #fff4d1;
+  --amarelo-200: #f0d68a;
+  --amarelo-800: #6b4e00;
+  --amarelo-900: #5c4a12;
+  --amarelo-950: #33290c;
+  --verde-50: #e1f2ea;
+  --verde-200: #a9d9c3;
+  --verde-300: #6fd3a5;
+  --verde-400: #2ecf86;
+  --verde-600: #00875a;            /* verde seguro */
+  --verde-700: #006647;
+  --verde-750: #0b5a3e;
+  --verde-900: #1d4d3a;
+  --verde-950: #10291f;
   --vermelho-50: #fde6e3;
   --vermelho-200: #f3b9b3;
   --vermelho-300: #ff9c93;
   --vermelho-350: #ff8f86;
   --vermelho-400: #ff6b61;
-  --vermelho-600: #d6241a;
+  --vermelho-600: #d6241a;         /* vermelho Fratelli: parar e marca */
   --vermelho-700: #af1c14;
   --vermelho-800: #a3190f;
   --vermelho-850: #8f160d;
   --vermelho-900: #6b2620;
   --vermelho-950: #3a1714;
 
-  /* verde */
-  --verde-50: #e4f4e9;
-  --verde-200: #b5dcc1;
-  --verde-300: #7fd69b;
-  --verde-400: #3ccf6e;
-  --verde-500: #2fb85f;
-  --verde-700: #1a6b34;
-  --verde-750: #17602f;
-  --verde-900: #24533a;
-  --verde-950: #13301f;
-
-  /* âmbar */
-  --ambar-50: #fff5d6;
-  --ambar-200: #f1dc95;
-  --ambar-300: #f0cf6b;
-  --ambar-400: #ffc531;
-  --ambar-500: #e9a800;
-  --ambar-800: #6e5200;
-  --ambar-900: #5c4a12;
-  --ambar-950: #33290c;
+  /* console */
+  --console-900: #0f1720;
+  --console-125: #d7e3f0;
+  --console-500: #7f8ea3;
 
   /* espaço (base 4px) */
   --esp-0-5: 2px;
@@ -112,37 +116,44 @@
   --esp-8: 32px;
   --esp-9: 36px;
   --esp-10: 40px;
+  --esp-12: 48px;
   --esp-14: 56px;
 
-  /* tipo */
-  --familia-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-  --familia-mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
-  --tam-2xs: 11.5px;
+  /* tipo: Bahnschrift (a DIN do Windows). No Mac cai na DIN Alternate */
+  --familia-sans: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+  --familia-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --largura-normal: normal;
+  --largura-semi: semi-condensed;   /* títulos */
+  --largura-estreita: condensed;    /* a palavra grande do estado */
+  /* escala clássica (Bringhurst), com 15px de corpo porque a DIN é miúda */
+  --tam-2xs: 12px;
   --tam-xs: 12px;
-  --tam-sm: 12.5px;
-  --tam-md: 13px;
-  --tam-base: 14px;
-  --tam-lg: 15px;
-  --tam-xl: 16px;
-  --tam-2xl: 18px;
-  --tam-3xl: 20px;
-  --tam-4xl: 24px;
-  --tam-5xl: 26px;
+  --tam-sm: 13px;
+  --tam-md: 14px;
+  --tam-base: 15px;
+  --tam-lg: 16px;
+  --tam-xl: 18px;
+  --tam-2xl: 21px;
+  --tam-3xl: 24px;
+  --tam-4xl: 36px;
+  --tam-5xl: 48px;
+  --tam-6xl: 60px;
+  --peso-leve: 300;
   --peso-normal: 400;
   --peso-medio: 500;
   --peso-forte: 600;
   --peso-titulo: 700;
-  --entrelinha-justa: 1.2;
-  --entrelinha-titulo: 1.25;
+  --entrelinha-justa: 1.15;
+  --entrelinha-titulo: 1.15;
   --entrelinha-texto: 1.5;
   --entrelinha-console: 1.6;
 
-  /* raio */
-  --raio-xs: 4px;
-  --raio-sm: 6px;
-  --raio-md: 8px;
-  --raio-lg: 10px;
-  --raio-xl: 14px;
+  /* raio: chapa cortada, quase reta */
+  --raio-xs: 2px;
+  --raio-sm: 3px;
+  --raio-md: 4px;
+  --raio-lg: 6px;
+  --raio-xl: 8px;
   --raio-pilula: 999px;
   --raio-circulo: 50%;
 
@@ -151,6 +162,7 @@
   --traco-2: 2px;
   --traco-3: 3px;
   --traco-4: 4px;
+  --traco-6: 6px;
 
   /* tempo */
   --dur-instante: .08s;
@@ -164,6 +176,7 @@
 
   /* camadas */
   --z-tabela: 1;
+  --z-agulha: 2;
   --z-topo: 20;
   --z-avisos: 50;
   --z-pular: 60;
@@ -179,80 +192,84 @@
   --marca-2: var(--marinho-800);
   --vermelho: var(--vermelho-600);
   --vermelho-escuro: var(--vermelho-700);
-  --sobre-marca: var(--cinza-0);          /* texto em cima do azul da marca ou do vermelho */
+  --sobre-marca: var(--aco-0);            /* texto em cima do azul da marca ou do vermelho */
 
-  /* superfícies e texto */
-  --fundo: var(--cinza-50);
-  --superficie: var(--cinza-0);
-  --superficie-2: var(--cinza-25);
-  --linha: var(--cinza-150);
-  --borda: var(--cinza-300);
-  --texto: var(--cinza-800);
-  --suave: var(--cinza-600);
+  /* superfícies e texto: chapa branca sobre aço */
+  --fundo: var(--aco-100);
+  --superficie: var(--aco-0);
+  --superficie-2: var(--aco-50);
+  --linha: var(--aco-150);
+  --borda: var(--aco-500);                /* borda de campo: 3:1 contra o branco */
+  --texto: var(--tinta-900);
+  --suave: var(--aco-600);
   --titulo: var(--marinho-900);
 
   /* ação */
   --acao: var(--marinho-900);
   --acao-hover: var(--marinho-800);
-  --acao-texto: var(--cinza-0);
+  --acao-texto: var(--aco-0);
   --acao-suave: var(--nevoa-50);
   --acao-suave-hover: var(--nevoa-100);
-  --foco: var(--cobalto-550);
-  --anel-foco: color-mix(in srgb, var(--foco) 22%, transparent);
-  --selecao: color-mix(in srgb, var(--cobalto-550) 25%, transparent);
+  /* foco: anel amarelo de sinalização com contorno marinho; aparece em qualquer fundo */
+  --foco: var(--amarelo-400);
+  --foco-par: var(--marinho-900);
+  --anel-foco: color-mix(in srgb, var(--amarelo-400) 45%, transparent);
+  --selecao: color-mix(in srgb, var(--amarelo-400) 40%, transparent);
   --realce-linha: color-mix(in srgb, var(--titulo) 3.5%, transparent);   /* passar o mouse numa linha de tabela */
+  --selecionado: var(--marinho-900);
 
-  /* sobre o topo azul */
+  /* sobre o trilho/topo azul */
   --topo-texto: var(--nevoa-100);
   --topo-suave: var(--nevoa-300);
-  --topo-realce: color-mix(in srgb, var(--cinza-0) 9%, transparent);
-  --topo-realce-forte: color-mix(in srgb, var(--cinza-0) 16%, transparent);
-  --topo-divisor: color-mix(in srgb, var(--cinza-0) 16%, transparent);
-  --topo-contorno: color-mix(in srgb, var(--cinza-0) 30%, transparent);
-  --topo-contorno-forte: color-mix(in srgb, var(--cinza-0) 50%, transparent);
-  --nav-ativo-fundo: var(--cinza-0);
+  --topo-realce: color-mix(in srgb, var(--aco-0) 9%, transparent);
+  --topo-realce-forte: color-mix(in srgb, var(--aco-0) 16%, transparent);
+  --topo-divisor: color-mix(in srgb, var(--aco-0) 16%, transparent);
+  --topo-contorno: color-mix(in srgb, var(--aco-0) 30%, transparent);
+  --topo-contorno-forte: color-mix(in srgb, var(--aco-0) 50%, transparent);
+  --nav-ativo-fundo: var(--aco-0);
   --nav-ativo-texto: var(--marinho-900);
 
-  /* situação (mesmas tintas das linhas dos programas) */
+  /* situação (mesmo significado das linhas dos programas) */
   --ok: var(--verde-50);          --ok-texto: var(--verde-700);          --ok-borda: var(--verde-200);
-  --atencao: var(--ambar-50);     --atencao-texto: var(--ambar-800);     --atencao-borda: var(--ambar-200);
+  --atencao: var(--amarelo-50);   --atencao-texto: var(--amarelo-800);   --atencao-borda: var(--amarelo-200);
   --erro: var(--vermelho-50);     --erro-texto: var(--vermelho-800);     --erro-borda: var(--vermelho-200);
-  --neutra: var(--cinza-75);      --neutra-texto: var(--cinza-600);
+  --neutra: var(--aco-75);        --neutra-texto: var(--aco-600);
   --info: var(--cobalto-50);      --info-texto: var(--cobalto-700);
 
   /* sinal do robô e do automático */
-  --sinal-ligado: var(--verde-500);
-  --sinal-ocupado: var(--ambar-500);
+  --sinal-ligado: var(--verde-600);
+  --sinal-ocupado: var(--amarelo-400);
   --sinal-desligado: var(--vermelho-600);
-  --sinal-nulo: var(--cinza-400);
-  --sinal-topo-ligado: var(--verde-400);       /* versões mais vivas, para o fundo azul do topo */
-  --sinal-topo-ocupado: var(--ambar-400);
+  --sinal-nulo: var(--aco-200);
+  --sinal-rodando: var(--cobalto-550);
+  --sinal-topo-ligado: var(--verde-400);       /* versões mais vivas, para o fundo azul */
+  --sinal-topo-ocupado: var(--amarelo-300);
   --sinal-topo-desligado: var(--vermelho-400);
 
   /* console (sempre escuro) */
-  --console: var(--cinza-900);
-  --console-texto: var(--cinza-125);
-  --console-hora: var(--cinza-500);
+  --console: var(--console-900);
+  --console-texto: var(--console-125);
+  --console-hora: var(--console-500);
   --console-erro: var(--vermelho-350);
 
   /* aviso flutuante (sempre escuro) */
-  --toast: var(--cinza-800);
+  --toast: var(--tinta-900);
   --toast-erro: var(--vermelho-850);
   --toast-ok: var(--verde-750);
   --toast-erro-faixa: var(--vermelho-350);
   --toast-ok-faixa: var(--verde-300);
 
   /* véu atrás de janelas (confirmação) */
-  --veu: color-mix(in srgb, var(--marinho-950) 55%, transparent);
+  --veu: color-mix(in srgb, var(--marinho-975) 60%, transparent);
 
   /* forma e tipo */
   --raio: var(--raio-lg);
   --raio-p: var(--raio-md);
-  --sombra: 0 1px 2px color-mix(in srgb, var(--marinho-900) 6%, transparent), 0 4px 14px color-mix(in srgb, var(--marinho-900) 5%, transparent);
-  --sombra-alta: 0 12px 40px color-mix(in srgb, var(--marinho-950) 22%, transparent);
+  --sombra: none;                         /* chapas: borda, não sombra */
+  --sombra-alta: 0 12px 40px color-mix(in srgb, var(--marinho-975) 28%, transparent);
   --fonte: var(--familia-sans);
   --mono: var(--familia-mono);
-  --largura: 1240px;
+  --largura: 1120px;
   --opacidade-desativado: .45;
 }
 
@@ -260,31 +277,34 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --marca: var(--marinho-950);
+    --marca: var(--marinho-975);
     --marca-2: var(--marinho-925);
-    --fundo: var(--cinza-950);
-    --superficie: var(--cinza-875);
-    --superficie-2: var(--cinza-850);
-    --linha: var(--cinza-750);
-    --borda: var(--cinza-700);
-    --texto: var(--cinza-100);
-    --suave: var(--cinza-400);
-    --titulo: var(--nevoa-200);
+    --fundo: var(--noite-950);
+    --superficie: var(--noite-850);
+    --superficie-2: var(--noite-800);
+    --linha: var(--noite-700);
+    --borda: var(--noite-500);
+    --texto: var(--noite-50);
+    --suave: var(--noite-400);
+    --titulo: var(--noite-200);
     --acao: var(--cobalto-550);
     --acao-hover: var(--cobalto-500);
     --acao-suave: var(--aco-800);
     --acao-suave-hover: var(--aco-700);
-    --foco: var(--cobalto-350);
+    --foco-par: var(--noite-950);
+    --selecionado: var(--noite-200);
     --topo-texto: var(--nevoa-250);
     --topo-suave: var(--nevoa-400);
     --nav-ativo-fundo: var(--aco-750);
-    --nav-ativo-texto: var(--cinza-0);
+    --nav-ativo-texto: var(--aco-0);
     --ok: var(--verde-950);         --ok-texto: var(--verde-300);          --ok-borda: var(--verde-900);
-    --atencao: var(--ambar-950);    --atencao-texto: var(--ambar-300);     --atencao-borda: var(--ambar-900);
+    --atencao: var(--amarelo-950);  --atencao-texto: var(--amarelo-300);   --atencao-borda: var(--amarelo-900);
     --erro: var(--vermelho-950);    --erro-texto: var(--vermelho-300);     --erro-borda: var(--vermelho-900);
-    --neutra: var(--cinza-825);     --neutra-texto: var(--cinza-400);
+    --neutra: var(--noite-750);     --neutra-texto: var(--noite-400);
     --info: var(--cobalto-900);     --info-texto: var(--cobalto-300);
-    --sombra: 0 1px 2px color-mix(in srgb, black 30%, transparent);
+    --sinal-ligado: var(--verde-400);
+    --sinal-nulo: var(--noite-500);
+    --sinal-rodando: var(--cobalto-300);
     --sombra-alta: 0 12px 40px color-mix(in srgb, black 50%, transparent);
     --veu: color-mix(in srgb, black 65%, transparent);
   }
@@ -296,9 +316,13 @@
   --alvo-toque: 44px;                 /* alvo mínimo no celular (Apple 44pt / Material 48dp) */
   --icone-tamanho: 1.15em;
 
+  /* foco */
+  --foco-largura: var(--traco-3);
+  --foco-folga: var(--traco-2);
+
   /* página */
   --pagina-largura: var(--largura);
-  --pagina-padding: var(--esp-7) var(--esp-5) var(--esp-14);
+  --pagina-padding: var(--esp-8) var(--esp-10) var(--esp-14);
   --pagina-padding-celular: var(--esp-5) var(--esp-4) var(--esp-10);
   --pagina-gutter: var(--esp-5);
   --secao-gap: var(--esp-4);
@@ -306,17 +330,21 @@
   /* tipo de página */
   --h1-tam: var(--tam-4xl);
   --h1-tam-celular: var(--tam-3xl);
+  --h1-largura: var(--largura-semi);
   --h2-tam: var(--tam-xl);
-  --h3-tam: var(--tam-base);
+  --h2-largura: var(--largura-semi);
+  --h3-tam: var(--tam-lg);
   --corpo-tam: var(--tam-base);
   --dica-tam: var(--tam-sm);
 
-  /* topo */
+  /* topo (telas médias e celular) e trilho lateral (telas grandes) */
   --topo-fundo: var(--marca);
   --topo-faixa: var(--traco-3) solid var(--vermelho);
   --topo-altura: 60px;
-  --marca-tam: var(--tam-lg);
-  --marca-sub-tam: var(--tam-2xs);
+  --trilho-largura: 232px;
+  --trilho-faixa: var(--traco-4) solid var(--vermelho);
+  --marca-tam: var(--tam-xl);
+  --marca-sub-tam: var(--tam-xs);
   --nav-padding: var(--esp-2) var(--esp-3);
   --nav-raio: var(--raio-md);
   --usuario-largura-max: 220px;
@@ -329,21 +357,36 @@
   --robo-sinal: var(--esp-2);
   --robo-halo: var(--traco-3);
 
-  /* cartão */
+  /* chapa (cartão) */
   --cartao-fundo: var(--superficie);
   --cartao-borda: var(--linha);
   --cartao-raio: var(--raio);
   --cartao-sombra: var(--sombra);
-  --cartao-padding: var(--esp-5) var(--esp-6);
+  --cartao-padding: var(--esp-6) var(--esp-6);
   --cartao-padding-celular: var(--esp-4);
-  --cartao-titulo-gap: var(--esp-3-5);
+  --cartao-titulo-gap: var(--esp-4);
   --cartao-estreito: 640px;
   --passo-fundo: var(--vermelho);
   --passo-texto: var(--sobre-marca);
   --passo-tamanho: var(--esp-6);
 
+  /* placa de estado + linha do dia (o destaque do Painel) */
+  --placa-faixa: var(--traco-6);
+  --placa-palavra-tam: var(--tam-5xl);
+  --placa-palavra-tam-celular: var(--tam-4xl);
+  --placa-palavra-largura: var(--largura-estreita);
+  --dia-rotulo-largura: 112px;
+  --dia-prox-largura: 128px;
+  --dia-raia-altura: var(--esp-7);
+  --dia-marca-largura: var(--traco-3);
+  --dia-marca-altura: var(--esp-4);
+  --dia-quarto-a: var(--superficie-2);
+  --dia-quarto-b: var(--superficie);
+  --dia-agulha: var(--titulo);
+  --dia-futuro: var(--borda);
+
   /* botão */
-  --bt-altura: 38px;
+  --bt-altura: 40px;
   --bt-altura-celular: var(--alvo-toque);
   --bt-padding: var(--esp-2) var(--esp-4);
   --bt-raio: var(--raio-md);
@@ -360,28 +403,28 @@
   --bt-linha-fundo: var(--superficie);
   --bt-linha-fundo-hover: var(--superficie-2);
   --bt-linha-borda: var(--borda);
-  --bt-linha-borda-hover: var(--suave);
+  --bt-linha-borda-hover: var(--texto);
   --bt-linha-texto: var(--texto);
-  --bt-pequeno-altura: 30px;
+  --bt-pequeno-altura: 32px;
   --bt-pequeno-altura-celular: var(--alvo-toque);
   --bt-pequeno-padding: var(--esp-1) var(--esp-3);
   --bt-pequeno-tam: var(--tam-sm);
   --bt-pequeno-raio: var(--raio-md);
-  --bt-grande-altura: 46px;
+  --bt-grande-altura: 48px;
   --bt-grande-padding: var(--esp-3) var(--esp-6);
   --bt-grande-tam: var(--tam-lg);
   --bt-desativado: var(--opacidade-desativado);
 
   /* campo (input, select, textarea) */
-  --campo-altura: 38px;
+  --campo-altura: 40px;
   --campo-altura-celular: var(--alvo-toque);
-  --campo-tam-celular: var(--tam-xl);      /* 16px: abaixo disso o iPhone dá zoom ao tocar no campo */
+  --campo-tam-celular: var(--tam-lg);      /* 16px: abaixo disso o iPhone dá zoom ao tocar no campo */
   --campo-padding: var(--esp-2) var(--esp-2-5);
   --campo-raio: var(--raio-p);
   --campo-fundo: var(--superficie);
   --campo-borda: var(--borda);
-  --campo-borda-hover: var(--suave);
-  --campo-borda-foco: var(--foco);
+  --campo-borda-hover: var(--texto);
+  --campo-borda-foco: var(--foco-par);
   --campo-anel-foco: 0 0 0 var(--traco-3) var(--anel-foco);
   --campo-texto: var(--texto);
   --campo-placeholder: var(--suave);
@@ -400,13 +443,14 @@
   --aba-fundo-hover: var(--acao-suave);
   --aba-indicador: var(--traco-3) solid var(--vermelho);
 
-  /* pílulas: chip, status, tag */
-  --pilula-padding: var(--esp-0-5) var(--esp-2-5);
+  /* plaquetas: chip, status, tag */
+  --pilula-padding: var(--esp-0-5) var(--esp-2);
+  --pilula-raio: var(--raio-sm);
   --chip-tam: var(--tam-sm);
-  --status-tam: var(--tam-xs);
-  --status-padding: var(--esp-0-5) var(--esp-2-5) var(--esp-0-5) var(--esp-2);
-  --status-ponto: var(--esp-1-5);
-  --tag-tam: var(--tam-2xs);
+  --status-tam: var(--tam-sm);
+  --status-padding: var(--esp-0-5) var(--esp-2) var(--esp-0-5) var(--esp-1-5);
+  --status-ponto: var(--esp-2);
+  --tag-tam: var(--tam-xs);
   --tag-padding: var(--esp-0-5) var(--esp-2);
   --tag-raio: var(--raio-xs);
 
@@ -429,7 +473,7 @@
 
   /* tabela */
   --tabela-tam: var(--tam-md);
-  --tabela-cab-tam: var(--tam-xs);
+  --tabela-cab-tam: var(--tam-sm);
   --tabela-cab-fundo: var(--superficie-2);
   --tabela-cab-texto: var(--suave);
   --tabela-cab-padding: var(--esp-2) var(--esp-3);
@@ -447,27 +491,28 @@
   --sinal-halo: 5px;
 
   /* login */
-  --login-largura: 780px;
-  --login-largura-celular: 420px;
+  --login-largura: 880px;
+  --login-largura-celular: 440px;
   --login-raio: var(--raio-xl);
-  --login-padding: var(--esp-9) var(--esp-8);
+  --login-padding: var(--esp-10) var(--esp-9);
   --login-padding-celular: var(--esp-6);
-  --login-titulo-tam: var(--tam-5xl);
+  --login-titulo-tam: var(--tam-6xl);
+  --login-titulo-tam-celular: var(--tam-5xl);
 
   /* janela de confirmação (padrão AlertDialog) */
-  --dialogo-largura: 460px;
+  --dialogo-largura: 480px;
   --dialogo-fundo: var(--superficie);
   --dialogo-borda: var(--linha);
   --dialogo-raio: var(--raio-xl);
   --dialogo-sombra: var(--sombra-alta);
   --dialogo-padding: var(--esp-6);
-  --dialogo-titulo-tam: var(--tam-2xl);
+  --dialogo-titulo-tam: var(--tam-3xl);
   --dialogo-detalhes-fundo: var(--superficie-2);
 
   /* dica (padrão Tooltip) */
   --dica-fundo: var(--toast);
   --dica-texto: var(--sobre-marca);
-  --dica-tam: var(--tam-xs);
+  --dica-tam: var(--tam-sm);
   --dica-padding: var(--esp-1-5) var(--esp-2-5);
   --dica-raio: var(--raio-sm);
   --dica-largura-max: 280px;
@@ -489,7 +534,7 @@
  * Desenhados para o SMS Web: grade 24x24, traço 2px, pontas redondas ("cheio" = preenchido).
  * São máscaras: a cor vem do texto (currentColor). Uso: <span class="icone i-NOME" aria-hidden="true"></span>
  * ou SMS.icone("NOME") no JS. Para criar um novo: some aqui (--ic-NOME) e crie .i-NOME no app.css.
- * Referência visual: ferramentas/icones.html
+ * Referência visual: web/ferramentas/icones.html
  */
 :root {
   --ic-painel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='9' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='5' rx='1.5'/%3E%3Crect x='14' y='12' width='7' height='9' rx='1.5'/%3E%3Crect x='3' y='16' width='7' height='5' rx='1.5'/%3E%3C/svg%3E");   /* Painel */

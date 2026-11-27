@@ -1,8 +1,8 @@
 """
 SMS Web – confere os tokens de design (web/assets/css/tokens.css e app.css).
 
-Uso (na pasta SMS_Web):   python ferramentas\\validar_tokens.py
-                          python ferramentas\\validar_tokens.py <pasta do css>
+Uso (na pasta SMS_Web):   python web\\ferramentas\\validar_tokens.py
+                          python web\\ferramentas\\validar_tokens.py <pasta do css>
 
 O que confere (regras em DESIGN.md):
   1. app.css sem valor cru: cor hex, rgb()/rgba(), px de 2+ dígitos logo após ":" ou rem (os @media são liberados).
@@ -23,7 +23,7 @@ try:
 except Exception:
     pass
 
-PASTA = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent / "web" / "assets" / "css"
+PASTA = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent / "assets" / "css"
 PRIM_COR = r"(marinho|nevoa|aco|cobalto|cinza|vermelho-\d|verde-\d|ambar)"
 DEF = r"(--[\w-]+)\s*:"
 
