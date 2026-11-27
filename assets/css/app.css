@@ -21,6 +21,19 @@ b, strong { font-weight: var(--peso-forte); }
 [hidden] { display: none !important; }
 :focus-visible { outline: var(--traco-2) solid var(--foco); outline-offset: var(--traco-2); }
 ::selection { background: var(--selecao); }
+main[tabindex="-1"]:focus { outline: none; }
+
+/* pular para o conteúdo: escondido até receber foco pelo teclado */
+.pular {
+  position: fixed; top: var(--esp-2); left: var(--esp-2); z-index: var(--z-pular); transform: translateY(-200%);
+  background: var(--acao); color: var(--acao-texto); padding: var(--bt-padding); border-radius: var(--bt-raio); font-weight: var(--peso-forte);
+  text-decoration: none; transition: transform var(--dur-rapida) var(--curva-saida);
+}
+.pular:focus { transform: none; }
+
+/* ícones (SVG de traço; .cheio para os preenchidos) */
+.icone { width: var(--icone-tamanho); height: var(--icone-tamanho); flex: none; fill: none; stroke: currentColor; stroke-width: var(--icone-traco); stroke-linecap: round; stroke-linejoin: round; }
+.icone.cheio { fill: currentColor; stroke: none; }
 
 /* ================================================================ topo */
 .topo { background: var(--topo-fundo); color: var(--sobre-marca); border-bottom: var(--topo-faixa); position: sticky; top: 0; z-index: var(--z-topo); }
@@ -209,6 +222,12 @@ td { padding: var(--tabela-celula-padding); border-top: 1px solid var(--tabela-b
 tbody tr:first-child td { border-top: 0; }
 tbody tr:hover td { background-image: linear-gradient(var(--tabela-realce), var(--tabela-realce)); }
 td input[type=checkbox] { width: var(--marcador-tamanho); height: var(--marcador-tamanho); margin: 1px 0 0; accent-color: var(--marcador-cor); cursor: pointer; }
+/* a caixinha continua pequena, mas a área clicável em volta passa do mínimo, sem aumentar a linha */
+.marcador-celula {
+  display: inline-grid; place-items: center; cursor: pointer; vertical-align: top;
+  width: var(--marcador-celula); height: var(--marcador-celula); margin: calc((var(--marcador-celula) - var(--marcador-tamanho)) / -2);
+}
+.marcador-celula input[type=checkbox] { margin: 0; }
 tr.ok td { background-color: var(--ok); }
 tr.atencao td { background-color: var(--atencao); }
 tr.erro td { background-color: var(--erro); }
@@ -383,11 +402,28 @@ p.dica.secao-dica { margin: 0 0 var(--esp-3); }
   .tarefa-cab .bt { margin-left: 0; }
   .controle-botoes, .controle-botoes .bt { flex: 1 1 100%; }
   .rotina-quando { align-items: flex-start; text-align: left; }
+
+  /* toque: alvos de 44px e campos com 16px */
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=time], textarea, select {
+    font-size: var(--campo-tam-celular); min-height: var(--campo-altura-celular);
+  }
+  .marca-opcao { min-height: var(--alvo-toque); }
+  .marcas { gap: 0 var(--esp-4-5); }
+  .marcador-celula { --marcador-celula: var(--alvo-toque); }
+  .nav a { min-height: var(--alvo-toque); display: inline-flex; align-items: center; }
+  /* no topo o botão e os selos ficam com o tamanho visual de antes; a área de toque cresce por fora */
+  .topo .bt.pequeno { min-height: var(--bt-pequeno-altura); }
+  .pular { min-height: var(--alvo-toque); display: inline-flex; align-items: center; }
+  .topo .bt, a.robo, .marca { position: relative; }
+  .topo .bt::after, a.robo::after, .marca::after {
+    content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: max(100%, var(--alvo-toque)); height: var(--alvo-toque);
+  }
 }
 @media (max-width: 480px) {
-  /* só o sinal colorido; o texto continua para leitores de tela e no title */
-  .robo { padding: var(--esp-2); }
-  .robo > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* os selos mostram o texto (não só a cor); quebram linha se não couber */
+  .topo-dir { flex-wrap: wrap; row-gap: var(--esp-2); }
+  .robo { font-size: var(--tam-xs); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

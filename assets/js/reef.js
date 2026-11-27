@@ -62,8 +62,8 @@
       return !txt || norm([l.nome, l.funcao, l.unidade, l.cursos, l.motivo, l.obs].join(" ")).includes(txt);
     });
     SMS.tabela($("#tab-colab"), [
-      { titulo: "Form.", fmt: (l) => el("input", { type: "checkbox", checked: statusEfetivo(l) === "Incluído", "aria-label": "No formulário: " + l.nome,
-        onchange: (e) => { const novo = e.target.checked ? "Incluído" : "Retirado"; if (novo === l.status) mudancas.delete(l.nome); else mudancas.set(l.nome, novo); desenharColabs(); } }) },
+      { titulo: "Form.", fmt: (l) => el("label", { class: "marcador-celula" }, el("input", { type: "checkbox", checked: statusEfetivo(l) === "Incluído", "aria-label": "No formulário: " + l.nome,
+        onchange: (e) => { const novo = e.target.checked ? "Incluído" : "Retirado"; if (novo === l.status) mudancas.delete(l.nome); else mudancas.set(l.nome, novo); desenharColabs(); } })) },
       { chave: "nome", titulo: "Colaborador" }, { chave: "funcao", titulo: "Função" }, { chave: "cursos", titulo: "Curso(s)", nw: true },
       { chave: "vencimentos", titulo: "Vencimento", nw: true }, { chave: "dias_min", titulo: "Dias", num: true },
       { chave: "unidade", titulo: "Unidade (CC)" }, { chave: "situacao_emb", titulo: "Situação de embarque" },

@@ -103,7 +103,11 @@
           pill,
           el("span", { class: "usuario", text: s && s.user ? s.user.email : "" }),
           el("button", { class: "bt pequeno linha", text: "Sair", onclick: sair }))));
+    // "Pular para o conteúdo": primeiro item do Tab, leva direto ao <main> sem passar pelo menu
+    const conteudo = document.querySelector("main.pagina");
+    if (conteudo) { if (!conteudo.id) conteudo.id = "conteudo"; conteudo.setAttribute("tabindex", "-1"); }
     document.body.prepend(topo);
+    if (conteudo) document.body.prepend(el("a", { class: "pular", href: "#" + conteudo.id, text: "Pular para o conteúdo" }));
     vigiarRobo((info) => {
       pill.className = "robo " + info.estado;
       pill.lastChild.textContent = info.texto;
@@ -186,11 +190,21 @@
   }
 
   // ------------------------------------------------------------------ tarefas
+  /** Trava o botão que disparou a ação enquanto o pedido vai ao banco (evita pedir a mesma tarefa duas vezes). */
+  async function comBotaoOcupado(fn) {
+    const bt = document.activeElement && document.activeElement.closest ? document.activeElement.closest("button") : null;
+    const estava = bt ? bt.disabled : false;
+    if (bt) { bt.disabled = true; bt.setAttribute("aria-busy", "true"); }
+    try { return await fn(); }
+    finally { if (bt) { bt.disabled = estava; bt.removeAttribute("aria-busy"); } }
+  }
   async function criarTarefa(sistema, acao, parametros) {
-    const { data, error } = await sb.from("tarefas").insert({ sistema, acao, parametros: parametros || {} }).select().single();
-    if (error) { avisar("Não consegui pedir a tarefa: " + error.message, "erro"); throw error; }
-    avisar("Pedido enviado ao robô.", "ok");
-    return data;
+    return comBotaoOcupado(async () => {
+      const { data, error } = await sb.from("tarefas").insert({ sistema, acao, parametros: parametros || {} }).select().single();
+      if (error) { avisar("Não consegui pedir a tarefa: " + error.message, "erro"); throw error; }
+      avisar("Pedido enviado ao robô.", "ok");
+      return data;
+    });
   }
   async function cancelarTarefa(id) {
     const { error } = await sb.from("tarefas").update({ cancelar: true }).eq("id", id);
@@ -363,15 +377,32 @@
     const a = el("a", { href: data.signedUrl, rel: "noopener" });
     document.body.append(a); a.click(); a.remove();
   }
+  // ícones em SVG (traço, herdam a cor do texto); sempre decorativos ao lado de um texto
+  const ICONES = {
+    baixar: "M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14",
+    play: "M8 5.5v13l10.5-6.5z",
+  };
+  function icone(nome) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", nome === "play" ? "icone cheio" : "icone");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", ICONES[nome]);
+    svg.append(p);
+    return svg;
+  }
   function botoesArquivos(arquivos) {
-    return (arquivos || []).map((a) => el("button", { class: "bt pequeno linha", type: "button", onclick: () => baixar(a.caminho) }, "⬇ " + a.nome));
+    return (arquivos || []).map((a) => el("button", { class: "bt pequeno linha", type: "button", onclick: () => baixar(a.caminho) }, icone("baixar"), a.nome));
   }
   async function lerConfig(chave) {
     const { data } = await sb.from("configuracoes").select("valor,atualizado_em,atualizado_por").eq("chave", chave).maybeSingle();
     return data || { valor: {} };
   }
   async function salvarConfig(chave, valor) {
-    const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", chave).select();
+    const { data, error } = await comBotaoOcupado(() => sb.from("configuracoes").update({ valor }).eq("chave", chave).select());
     if (error || !data || !data.length) {
       avisar("Não consegui salvar" + (error ? ": " + error.message : " (rode o 01_estrutura.sql e ligue o robô uma vez)."), "erro");
       return false;
@@ -382,16 +413,36 @@
 
   // ------------------------------------------------------------------ abas
   function abas(container, nomes, aoTrocar) {
-    const botoes = nomes.map(([id, txt]) => el("button", { type: "button", role: "tab", dataset: { aba: id }, text: txt }));
+    const botoes = nomes.map(([id, txt]) => el("button", { type: "button", role: "tab", id: "aba-" + id, "aria-controls": "painel-" + id, dataset: { aba: id }, text: txt }));
     container.replaceChildren(...botoes);
     container.setAttribute("role", "tablist");
+    document.querySelectorAll("[data-painel]").forEach((p) => {
+      p.id = p.id || "painel-" + p.dataset.painel;
+      p.setAttribute("role", "tabpanel");
+      p.setAttribute("aria-labelledby", "aba-" + p.dataset.painel);
+    });
     function ativar(id) {
-      botoes.forEach((b) => { const sim = b.dataset.aba === id; b.classList.toggle("ativa", sim); b.setAttribute("aria-selected", sim); });
+      botoes.forEach((b) => {
+        const sim = b.dataset.aba === id;
+        b.classList.toggle("ativa", sim);
+        b.setAttribute("aria-selected", sim);
+        b.tabIndex = sim ? 0 : -1;     // Tab entra na aba ativa; as setas andam entre as abas
+      });
       document.querySelectorAll("[data-painel]").forEach((p) => { p.hidden = p.dataset.painel !== id; });
       try { sessionStorage.setItem("aba:" + location.pathname, id); } catch (e) { /* sem armazenamento */ }
       if (aoTrocar) aoTrocar(id);
     }
-    botoes.forEach((b) => b.addEventListener("click", () => ativar(b.dataset.aba)));
+    botoes.forEach((b, i) => {
+      b.addEventListener("click", () => ativar(b.dataset.aba));
+      b.addEventListener("keydown", (e) => {
+        const alvo = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: botoes.length - 1 }[e.key];
+        if (alvo === undefined) return;
+        e.preventDefault();
+        const b2 = botoes[(alvo + botoes.length) % botoes.length];
+        ativar(b2.dataset.aba);
+        b2.focus();
+      });
+    });
     let inicial = nomes[0][0];
     try { inicial = sessionStorage.getItem("aba:" + location.pathname) || inicial; } catch (e) { /* idem */ }
     if (!nomes.some(([id]) => id === inicial)) inicial = nomes[0][0];
@@ -414,6 +465,6 @@
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
-    QuadroTarefa, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas,
+    QuadroTarefa, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado,
   };
 })();

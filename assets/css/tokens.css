@@ -166,6 +166,7 @@
   --z-tabela: 1;
   --z-topo: 20;
   --z-avisos: 50;
+  --z-pular: 60;
 }
 
 /* ================================================================ 2. SEMÂNTICOS (claro) */
@@ -286,6 +287,11 @@
 
 /* ================================================================ 3. COMPONENTES */
 :root {
+  /* toque e ícones */
+  --alvo-toque: 44px;                 /* alvo mínimo no celular (Apple 44pt / Material 48dp) */
+  --icone-tamanho: 1.15em;
+  --icone-traco: 2;
+
   /* página */
   --pagina-largura: var(--largura);
   --pagina-padding: var(--esp-7) var(--esp-5) var(--esp-14);
@@ -334,7 +340,7 @@
 
   /* botão */
   --bt-altura: 38px;
-  --bt-altura-celular: 42px;
+  --bt-altura-celular: var(--alvo-toque);
   --bt-padding: var(--esp-2) var(--esp-4);
   --bt-raio: var(--raio-md);
   --bt-peso: var(--peso-forte);
@@ -353,7 +359,7 @@
   --bt-linha-borda-hover: var(--suave);
   --bt-linha-texto: var(--texto);
   --bt-pequeno-altura: 30px;
-  --bt-pequeno-altura-celular: 34px;
+  --bt-pequeno-altura-celular: var(--alvo-toque);
   --bt-pequeno-padding: var(--esp-1) var(--esp-3);
   --bt-pequeno-tam: var(--tam-sm);
   --bt-pequeno-raio: var(--raio-md);
@@ -364,6 +370,8 @@
 
   /* campo (input, select, textarea) */
   --campo-altura: 38px;
+  --campo-altura-celular: var(--alvo-toque);
+  --campo-tam-celular: var(--tam-xl);      /* 16px: abaixo disso o iPhone dá zoom ao tocar no campo */
   --campo-padding: var(--esp-2) var(--esp-2-5);
   --campo-raio: var(--raio-p);
   --campo-fundo: var(--superficie);
@@ -379,6 +387,7 @@
   --area-altura: 72px;
   --marcador-tamanho: var(--esp-4);
   --marcador-cor: var(--acao);
+  --marcador-celula: 28px;                 /* área clicável da caixinha dentro da tabela */
 
   /* abas */
   --aba-padding: var(--esp-3) var(--esp-4);
