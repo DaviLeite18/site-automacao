@@ -73,6 +73,13 @@
           </div>
         </div>
         <div class="aviso erro" id="auto-erro" hidden></div>
+        <div class="aviso codigo-kemis" id="kemis-codigo" hidden>
+          <span><b>Código do Kemis:</b> o Kemis pediu código de verificação e mandou para o e-mail da conta do Kemis. Digite aqui e depois clique em Iniciar.</span>
+          <form id="form-kemis-codigo">
+            <input type="text" id="kemis-codigo-valor" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Código do Kemis" required>
+            <button class="bt primario" type="submit">Enviar código</button>
+          </form>
+        </div>
         <p class="dica" id="auto-explica">Com o automático ligado, o robô busca na REEF todo dia, envia o formulário e lança no VLP, confere o Kemis
           e roda a Automação nos intervalos abaixo. Qualquer erro geral (login, conexão, VLP ou Kemis fora) <b>para tudo</b>
           até alguém clicar em Iniciar de novo.</p>
@@ -83,6 +90,62 @@
         <h2>O que roda sozinho</h2>
         <ul class="rotina" id="rotina"></ul>
       </section>
+
+      <!-- Acessos do robô (logins e senhas) -->
+      <details class="cartao config" id="acessos">
+        <summary><span class="config-titulo">Acessos do robô</span><span class="dica" id="a-resumo">logins e senhas que o robô usa</span></summary>
+        <div class="config-corpo">
+          <p class="dica intro">O robô não usa mais os executáveis: os logins ficam aqui. A senha é criptografada <b>no seu navegador</b> com a chave
+            do robô antes de ser salva, e só o robô consegue abrir (ninguém lê de volta, nem no Supabase). Para trocar, digite a nova;
+            senha em branco mantém a atual.</p>
+          <p class="aviso" id="a-sem-chave" hidden></p>
+          <div class="grade">
+            <fieldset class="bloco">
+              <legend>VLP</legend>
+              <div class="campos">
+                <label class="campo"><span>Usuário</span><input type="text" id="a-vlp-usuario" autocomplete="off" spellcheck="false"></label>
+                <label class="campo"><span>Senha</span><input type="password" id="a-vlp-senha" autocomplete="new-password"></label>
+              </div>
+              <p class="dica acesso-estado" id="a-vlp-estado"></p>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>Kemis</legend>
+              <div class="campos">
+                <label class="campo"><span>E-mail</span><input type="email" id="a-kemis-usuario" autocomplete="off" spellcheck="false"></label>
+                <label class="campo"><span>Senha</span><input type="password" id="a-kemis-senha" autocomplete="new-password"></label>
+              </div>
+              <p class="dica acesso-estado" id="a-kemis-estado"></p>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>Asurre</legend>
+              <div class="campos">
+                <label class="campo"><span>Usuário</span><input type="text" id="a-asurre-usuario" autocomplete="off" spellcheck="false"></label>
+                <label class="campo"><span>Senha</span><input type="password" id="a-asurre-senha" autocomplete="new-password"></label>
+              </div>
+              <p class="dica acesso-estado" id="a-asurre-estado"></p>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>Conta Microsoft (SharePoint)</legend>
+              <div class="campos">
+                <label class="campo"><span>E-mail</span><input type="email" id="a-microsoft-usuario" autocomplete="off" spellcheck="false"></label>
+                <label class="campo"><span>Senha</span><input type="password" id="a-microsoft-senha" autocomplete="new-password"></label>
+              </div>
+              <p class="dica acesso-estado" id="a-microsoft-estado"></p>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>Gmail que envia o e-mail da REEF</legend>
+              <div class="campos">
+                <label class="campo"><span>E-mail</span><input type="email" id="a-gmail-usuario" autocomplete="off" spellcheck="false"></label>
+                <label class="campo"><span>Senha de app (16 letras)</span><input type="password" id="a-gmail-senha" autocomplete="new-password"></label>
+              </div>
+              <p class="dica acesso-estado" id="a-gmail-estado"></p>
+            </fieldset>
+          </div>
+          <div class="botoes">
+            <button class="bt primario" id="bt-salvar-acessos" type="button"><span class="icone i-salvar" aria-hidden="true"></span> Salvar acessos</button>
+          </div>
+        </div>
+      </details>
 
       <!-- Configurações -->
       <details class="cartao config" id="config">

@@ -10,7 +10,9 @@
 
   let confs = {};          // chave -> valor
   let agenda = {};         // robo_status.info.agenda
+  let chaveRobo = null;    // robo_status.info.chave = { id, jwk } (chave PÚBLICA do robô)
   let sistemaLigado = false;
+  const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"]];
 
   // ================================================================== login
   function mostrarLogin(novaSenha) {
@@ -77,12 +79,16 @@
       $("#robo-texto").textContent = info.texto;
       $("#robo-detalhe").textContent = info.detalhe + (info.r ? ` (versão ${info.r.versao || "?"}, sinal ${SMS.haQuanto(info.r.visto_em)})` : "");
       agenda = (info.r && info.r.info && info.r.info.agenda) || {};
+      chaveRobo = (info.r && info.r.info && info.r.info.chave) || null;
       desenharRotina();
+      desenharAcessos();
     });
     SMS.vigiarSistema(mostrarSistema);
     $("#bt-iniciar").addEventListener("click", ligar);
     $("#bt-parar").addEventListener("click", parar);
     $("#bt-salvar-config").addEventListener("click", salvarConfig);
+    $("#bt-salvar-acessos").addEventListener("click", salvarAcessos);
+    $("#form-kemis-codigo").addEventListener("submit", enviarCodigoKemis);
 
     await carregarConfig();
     await carregarTarefas();
@@ -107,6 +113,7 @@
         el("span", {}, el("b", { text: "Parado por erro" }), e.v.parado_em ? ` em ${SMS.dataHora(e.v.parado_em)}` : "", ": "),
         el("span", { text: e.v.parado_por_erro }),
         el("a", { href: "acompanhamento.html" + (e.v.tarefa_erro ? "#tarefa=" + encodeURIComponent(e.v.tarefa_erro) : ""), text: "Ver no Acompanhamento" }));
+      carregarKemisCodigo();
     }
     desenharRotina();
   }
@@ -120,11 +127,29 @@
     return p;
   }
 
+  /** Acessos que o automático precisa e ainda não estão salvos (ou foram salvos para outra chave do robô). */
+  function acessosFaltando() {
+    const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
+    const autoLig = a.ligado !== false;
+    const precisa = {
+      vlp: true,
+      kemis: k.ligado !== false || (autoLig && a.kemis !== false),
+      asurre: autoLig && a.asurre !== false,
+      gmail: b.ligado !== false,
+    };
+    return ACESSOS.filter(([sec]) => precisa[sec] && estadoAcesso(sec).classe !== "ok").map(([, nome]) => nome);
+  }
+
   async function ligar() {
     const p = problemasConfig();
     if (p.length) {
       $("#config").open = true;
       return avisar("Antes de iniciar: " + p.join("; ") + ".", "erro");
+    }
+    const falta = acessosFaltando();
+    if (falta.length) {
+      $("#acessos").open = true;
+      return avisar(`Antes de iniciar, preencha em Acessos do robô: ${falta.join(", ")}.`, "erro");
     }
     const bt = $("#bt-iniciar");
     bt.disabled = true;
@@ -208,7 +233,14 @@
     $("#c-assunto").value = e.assunto || "SOLICITAÇÃO DE ACESSO";
     $("#c-mensagem").value = e.mensagem || "";
     $("#c-msgapp").checked = e.msg_app !== false;
-    $("#c-remetente").textContent = e.remetente ? `Enviado pelo Gmail de ${e.remetente} (senha de app salva no servidor).` : "";
+    const gm = (confs.acessos || {}).gmail || {};
+    $("#c-remetente").textContent = gm.usuario ? `Enviado pelo Gmail ${gm.usuario} (Acessos do robô).` : "O Gmail que envia fica em Acessos do robô.";
+    for (const [sec] of ACESSOS) {
+      $(`#a-${sec}-usuario`).value = ((confs.acessos || {})[sec] || {}).usuario || "";
+      $(`#a-${sec}-senha`).value = "";
+    }
+    desenharAcessos();
+    mostrarKemisCodigo(confs.kemis_codigo || {});
     $("#c-kemis-inc").checked = k.ligado !== false;
     $("#c-kemis-min").value = k.minutos || 30;
     $("#c-kemis-dias").value = k.dias || 60;
@@ -251,6 +283,130 @@
     bt.disabled = false;
     if (ok) avisar("Configurações salvas. Valem a partir da próxima rodada.", "ok");
     carregarConfig();
+  }
+
+  // ------------------------------------------------------------------ acessos do robô (senhas criptografadas no navegador)
+  function estadoAcesso(sec) {
+    const a = (confs.acessos || {})[sec] || {};
+    if (!a.usuario || !a.senha) {
+      return sec === "microsoft"
+        ? { classe: "", rotulo: "Não salva (opcional)", texto: "Só precisa se o SharePoint pedir login de novo." }
+        : { classe: "erro", rotulo: "Falta", texto: "" };
+    }
+    if (chaveRobo && a.chave !== chaveRobo.id) {
+      return { classe: "atencao", rotulo: "Digite a senha de novo", texto: "Foi salva para outra chave do robô (robô reinstalado ou outro usuário do Windows)." };
+    }
+    return { classe: "ok", rotulo: "Salva", texto: a.em ? `em ${SMS.dataHora(a.em)}${a.por ? " por " + a.por : ""}` : "" };
+  }
+
+  function desenharAcessos() {
+    const ruins = [];
+    for (const [sec, nome] of ACESSOS) {
+      const e = estadoAcesso(sec);
+      if (e.classe === "erro" || e.classe === "atencao") ruins.push(nome);
+      $(`#a-${sec}-estado`).replaceChildren(el("span", { class: ("chip " + e.classe).trim() }, el("b", { text: e.rotulo })), e.texto ? el("span", { text: e.texto }) : "");
+    }
+    $("#a-resumo").textContent = ruins.length ? `falta: ${ruins.join(", ")}` : "todos salvos";
+    const aviso = $("#a-sem-chave");
+    const semCripto = !(window.crypto && crypto.subtle);
+    aviso.hidden = !!chaveRobo && !semCripto;
+    aviso.textContent = semCripto
+      ? "Este navegador não deixa criptografar aqui (abra o site pelo endereço https)."
+      : "O robô ainda não mandou a chave dele. Ligue o INICIAR_ROBO.bat no servidor e espere aparecer \"Robô ligado\" para salvar senhas.";
+    $("#bt-salvar-acessos").disabled = !chaveRobo || semCripto;
+    if (!abriuAcessos && confs.acessos && acessosFaltando().length && !sistemaLigado) {
+      abriuAcessos = true;                       // abre sozinho uma vez; depois fica como a pessoa deixar
+      $("#acessos").open = true;
+    }
+  }
+  let abriuAcessos = false;
+
+  let chaveImportada = null, idImportada = null;
+  async function cifrar(texto) {
+    if (idImportada !== chaveRobo.id) {
+      chaveImportada = await crypto.subtle.importKey("jwk", chaveRobo.jwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+      idImportada = chaveRobo.id;
+    }
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: "RSA-OAEP" }, chaveImportada, new TextEncoder().encode(texto)));
+    let bin = "";
+    for (const b of c) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+
+  async function salvarAcessos() {
+    if (!chaveRobo) return avisar("O robô ainda não mandou a chave dele. Ligue o robô no servidor.", "erro");
+    const bt = $("#bt-salvar-acessos");
+    bt.disabled = true;
+    try {
+      const { data, error } = await sb.from("configuracoes").select("valor").eq("chave", "acessos").maybeSingle();
+      if (error || !data) return avisar("Não achei os acessos no Supabase" + (error ? ": " + error.message : " (ligue o robô uma vez para criar)."), "erro");
+      const s = await SMS.sessao();
+      const quem = s && s.user ? s.user.email : "";
+      const novo = { ...(data.valor || {}) };
+      let mudou = 0;
+      for (const [sec, nome] of ACESSOS) {
+        const usuario = $(`#a-${sec}-usuario`).value.trim();
+        const senha = $(`#a-${sec}-senha`).value;
+        const antes = novo[sec] || {};
+        if (senha) {
+          if (!usuario) return avisar(`Preencha o usuário do ${nome}.`, "erro");
+          if (new TextEncoder().encode(senha).length > 180) return avisar(`A senha do ${nome} é grande demais.`, "erro");
+          novo[sec] = { usuario, senha: await cifrar(senha), chave: chaveRobo.id, em: new Date().toISOString(), por: quem };
+          mudou++;
+        } else if (!usuario && antes.usuario) {
+          delete novo[sec];                       // apagou o usuário: tira o acesso
+          mudou++;
+        } else if (usuario && usuario !== (antes.usuario || "")) {
+          if (antes.senha) { novo[sec] = { ...antes, usuario, em: new Date().toISOString(), por: quem }; mudou++; }
+          else return avisar(`Digite também a senha do ${nome}.`, "erro");
+        }
+      }
+      if (!mudou) return avisar("Nada mudou. Para trocar uma senha, digite a nova.", "");
+      const r = await sb.from("configuracoes").update({ valor: novo }).eq("chave", "acessos").select();
+      if (r.error || !r.data || !r.data.length) return avisar("Não consegui salvar os acessos" + (r.error ? ": " + r.error.message : "."), "erro");
+      avisar("Acessos salvos. O robô usa a partir da próxima tarefa.", "ok");
+      await carregarConfig();
+    } catch (e) {
+      avisar("Não consegui criptografar a senha: " + e.message, "erro");
+    } finally {
+      bt.disabled = !chaveRobo;
+    }
+  }
+
+  // ------------------------------------------------------------------ código do Kemis (verificação em duas etapas)
+  let kemisEsperando = null;
+  function mostrarKemisCodigo(v) {
+    $("#kemis-codigo").hidden = !v.pendente || !!v.codigo;
+  }
+  async function carregarKemisCodigo() {
+    const { data } = await sb.from("configuracoes").select("valor").eq("chave", "kemis_codigo").maybeSingle();
+    confs.kemis_codigo = (data && data.valor) || {};
+    mostrarKemisCodigo(confs.kemis_codigo);
+    return confs.kemis_codigo;
+  }
+  async function enviarCodigoKemis(ev) {
+    ev.preventDefault();
+    const codigo = $("#kemis-codigo-valor").value.trim();
+    if (!codigo) return;
+    const atual = await carregarKemisCodigo();
+    if (!atual.pendente) return avisar("O Kemis não está esperando código agora.", "");
+    const s = await SMS.sessao();
+    const valor = { ...atual, codigo, enviado_em: new Date().toISOString(), enviado_por: s && s.user ? s.user.email : "" };
+    const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", "kemis_codigo").select();
+    if (error || !data || !data.length) return avisar("Não consegui enviar o código" + (error ? ": " + error.message : "."), "erro");
+    $("#kemis-codigo-valor").value = "";
+    $("#kemis-codigo").hidden = true;
+    avisar("Código enviado ao robô. Aguarde a confirmação...", "");
+    clearInterval(kemisEsperando);
+    const inicio = Date.now();
+    kemisEsperando = setInterval(async () => {
+      const v = await carregarKemisCodigo();
+      if (v.pendente && Date.now() - inicio < 90000) return;
+      clearInterval(kemisEsperando);
+      if (v.pendente) avisar("O robô ainda não respondeu. Confira se ele está ligado.", "erro");
+      else if (v.ok) avisar("Código aceito: o robô entrou no Kemis. Agora clique em Iniciar.", "ok");
+      else avisar(v.resultado || "O Kemis recusou o código.", "erro");
+    }, 3000);
   }
 
   // ------------------------------------------------------------------ últimas tarefas
