@@ -1,0 +1,193 @@
+/* SMS Web – Acompanhamento: estado do automático, tarefa de agora, histórico e detalhe com resultado */
+(function () {
+  "use strict";
+  const { sb, el, $ } = SMS;
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada)/;
+
+  // ------------------------------------------------------------------ resultado de cada tipo de tarefa
+  const RESULTADOS = {
+    "reef/buscar": {
+      tabela: "reef_colaboradores", id: (t) => t.id,
+      colunas: [{ chave: "nome", titulo: "Colaborador" }, { chave: "funcao", titulo: "Função" }, { chave: "cursos", titulo: "Curso(s)", nw: true },
+        { chave: "vencimentos", titulo: "Vencimento", nw: true }, { chave: "dias_min", titulo: "Dias", num: true }, { chave: "unidade", titulo: "Unidade (CC)" },
+        { chave: "status", titulo: "Status" }, { chave: "motivo", titulo: "Motivo" }, { chave: "obs", titulo: "Observação" }],
+      classe: (l) => (l.status === "Incluído" ? (l.obs ? "atencao" : "ok") : "neutra"),
+      legenda: [["ok", "No formulário"], ["atencao", "No formulário – conferir observação"], ["neutra", "Retirado"]],
+    },
+    "reef/enviar": {
+      tabela: "reef_lancamentos", id: (t) => t.id,
+      colunas: [{ chave: "nome", titulo: "Colaborador" }, { chave: "curso", titulo: "Curso", nw: true }, { chave: "unidade", titulo: "Unidade" },
+        { chave: "data_curso", titulo: "Data curso", nw: true }, { chave: "situacao", titulo: "Situação" }, { chave: "solicitacao", titulo: "Solicitação", nw: true }],
+      classe: (l) => (/^ERRO/.test(l.situacao) ? "erro" : /^Criada/.test(l.situacao) ? "ok" : /^A lançar/.test(l.situacao) ? "atencao" : "neutra"),
+      legenda: [["ok", "Criada no VLP"], ["atencao", "A lançar"], ["neutra", "Já existia / nada a fazer"], ["erro", "Erro"]],
+    },
+    "reef/kemis": {
+      tabela: "reef_certificados", id: (t) => t.id,
+      colunas: [{ chave: "nome", titulo: "Colaborador" }, { chave: "sit_colab", titulo: "Situação do colaborador" }, { chave: "curso", titulo: "Curso", nw: true },
+        { chave: "inicio", titulo: "Início", nw: true }, { chave: "fim", titulo: "Fim", nw: true }, { chave: "validade", titulo: "Validade", nw: true },
+        { chave: "situacao", titulo: "Situação" }, { chave: "solicitacao", titulo: "Solicitação", nw: true }],
+      classe: (l) => {
+        const s = l.situacao || "";
+        if (/^ERRO|ainda não emitiu|não achado/i.test(s)) return "erro";
+        if (/^A atualizar/.test(s)) return "atencao";
+        if (/atualizada para Apto/i.test(s)) return "ok";
+        return "neutra";
+      },
+      legenda: [["ok", "Atualizada para Apto"], ["atencao", "Vai atualizar"], ["neutra", "Nada a fazer"], ["erro", "Erro / pendência"]],
+    },
+    "automacao/executar": {
+      tabela: "automacao_registros", id: (t) => t.id,
+      colunas: [{ chave: "origem", titulo: "Origem" }, { chave: "nome", titulo: "Colaborador" }, { chave: "curso", titulo: "Curso", nw: true },
+        { chave: "data_curso", titulo: "Data curso", nw: true }, { chave: "acao", titulo: "Ação" }, { chave: "solicitacao", titulo: "Solicitação", nw: true },
+        { chave: "unidade", titulo: "Unidade" }, { chave: "observacao", titulo: "Observação" }],
+      classe: (l) => {
+        const a = l.acao || "";
+        if (a === "ERRO") return "erro";
+        if (GRAVOU.test(a)) return "ok";
+        if (/^(Pendente|Conferir|Não encontrado|Desligado)/.test(a)) return "atencao";
+        return "neutra";
+      },
+      legenda: [["ok", "Gravado no VLP"], ["atencao", "Pendente / conferir"], ["neutra", "Nada a fazer"], ["erro", "Erro"]],
+    },
+  };
+  RESULTADOS["reef/regerar"] = { ...RESULTADOS["reef/buscar"], id: (t) => (t.parametros || {}).busca_id };
+  RESULTADOS["reef/lancar"] = RESULTADOS["reef/enviar"];
+
+  function chips(t) {
+    const r = t.resumo || {};
+    const k = `${t.sistema}/${t.acao}`;
+    if (k === "reef/buscar" || k === "reef/regerar") return [["No relatório", r.total ?? "?"], ["No formulário", r.no_formulario ?? "?", "ok"], ["Retirados", r.retirados ?? "?"],
+      ["Com observação", r.com_obs ?? 0, r.com_obs ? "atencao" : ""]].concat(r.aviso ? [["Aviso", r.aviso, "atencao"]] : []);
+    if (k === "reef/enviar" || k === "reef/lancar") {
+      const c = [];
+      if (r.enviado_para) c.push(["E-mail enviado para", r.enviado_para.join(", "), "ok"]);
+      if (r.itens !== undefined) c.push(["Itens", r.itens], [r.criar === false ? "Para lançar" : "Criadas no VLP", r.criar === false ? r.a_lancar : r.criadas, "ok"]);
+      if (r.erros) c.push(["Com erro", r.erros, "erro"]);
+      if (r.msg_app) c.push(["App", r.msg_app]);
+      return c;
+    }
+    if (k === "reef/kemis") return [["Período", r.periodo || "—"], ["Aprovados", r.aprovados ?? 0], ["Atualizados p/ Apto", r.atualizados ?? 0, r.atualizados ? "ok" : ""],
+      ["Para atualizar", r.para_atualizar ?? 0, r.para_atualizar ? "atencao" : ""], ["Sem certificado ainda", r.sem_certificado ?? 0], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
+    if (k === "automacao/executar") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
+      ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
+    return [];
+  }
+  const errosItens = (t) => ((t.resumo || {}).erros || 0);
+
+  // ------------------------------------------------------------------ estado do automático
+  function mostrarEstado(e) {
+    $("#estado").className = "cartao controle compacto " + e.estado;
+    $("#estado-texto").textContent = e.texto;
+    $("#estado-detalhe").textContent = e.estado === "erro" ? "Corrija o problema e clique em Iniciar de novo no Painel." : e.detalhe;
+    const caixa = $("#estado-erro");
+    caixa.hidden = e.estado !== "erro";
+    if (e.estado === "erro") {
+      caixa.replaceChildren(el("span", {}, el("b", { text: "Parado por erro" }), e.v.parado_em ? ` em ${SMS.dataHora(e.v.parado_em)}` : "", ": "),
+        el("span", { text: e.v.parado_por_erro }),
+        e.v.tarefa_erro ? el("button", { class: "link", type: "button", text: "Ver a tarefa que falhou", onclick: () => abrirDetalhe(e.v.tarefa_erro) }) : null);
+    }
+  }
+
+  // ------------------------------------------------------------------ agora
+  let quadroAgora, tarefaAgora = null;
+  // mostra a tarefa que está rodando; quando ela termina, continua na tela até começar a próxima
+  async function seguirAgora(id) {
+    const vazio = $("#agora-vazio");
+    vazio.hidden = !!id;
+    vazio.textContent = tarefaAgora ? "Nada rodando agora. Abaixo, a última tarefa." : "Nada rodando agora.";
+    if (!id || id === tarefaAgora) return;
+    tarefaAgora = id;
+    const { data } = await sb.from("tarefas").select("*").eq("id", id).maybeSingle();
+    if (data) quadroAgora.seguir(data);
+  }
+  async function contarFila() {
+    const { data } = await sb.from("tarefas").select("id,status").in("status", ["pendente", "rodando"]).limit(50);
+    const fila = (data || []).filter((t) => t.status === "pendente").length;
+    const rodando = (data || []).find((t) => t.status === "rodando");
+    $("#fila").replaceChildren(el("span", { class: "chip " + (fila ? "atencao" : "") }, "Na fila: ", el("b", { text: String(fila) })));
+    seguirAgora(rodando ? rodando.id : null);
+  }
+
+  // ------------------------------------------------------------------ histórico
+  let selecionada = null;
+  async function carregarHistorico() {
+    let q = sb.from("tarefas").select("*");
+    if ($("#f-sistema").value) q = q.eq("sistema", $("#f-sistema").value);
+    if ($("#f-status").value) q = q.eq("status", $("#f-status").value);
+    if ($("#f-auto").checked) q = q.eq("automatica", true);
+    const { data } = await q.order("criado_em", { ascending: false }).limit(60);
+    SMS.tabela($("#tab-hist"), [
+      { titulo: "", fmt: (t) => el("button", { class: "bt pequeno linha", type: "button", text: "Ver", "aria-label": "Ver detalhes", onclick: () => abrirDetalhe(t.id) }) },
+      { chave: "criado_em", titulo: "Quando", nw: true, fmt: (t) => SMS.dataHora(t.criado_em) },
+      { chave: "acao", titulo: "Tarefa", fmt: (t) => SMS.nomeAcao(t) },
+      { chave: "automatica", titulo: "Origem", fmt: (t) => (t.automatica ? "automático" : t.criado_por_email || "site") },
+      { chave: "status", titulo: "Situação", fmt: (t) => SMS.seloStatus(t.status) },
+      { chave: "duracao", titulo: "Duração", nw: true, fmt: (t) => duracao(t) },
+      { chave: "resumo", titulo: "Resultado", fmt: (t) => SMS.resumoCurto(t) },
+    ], data || [], (t) => (t.status === "erro" ? "erro" : errosItens(t) ? "atencao" : "") + (t.id === selecionada ? " selecionada" : ""));
+  }
+  function duracao(t) {
+    if (!t.iniciado_em) return "";
+    const s = Math.round(((t.terminado_em ? new Date(t.terminado_em) : new Date()) - new Date(t.iniciado_em)) / 1000);
+    return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
+  }
+
+  // ------------------------------------------------------------------ detalhe
+  let quadroDetalhe, linhas = [], defAtual = null;
+  async function abrirDetalhe(id) {
+    const { data: t } = await sb.from("tarefas").select("*").eq("id", id).maybeSingle();
+    if (!t) return SMS.avisar("Tarefa não encontrada.", "erro");
+    selecionada = id;
+    history.replaceState(null, "", "#tarefa=" + encodeURIComponent(id));
+    $("#detalhe").hidden = false;
+    $("#detalhe-titulo").textContent = `${SMS.nomeAcao(t)} – ${SMS.dataHora(t.criado_em)}`;
+    $("#detalhe-arquivos").replaceChildren(...SMS.botoesArquivos((t.resumo || {}).arquivos));
+    defAtual = RESULTADOS[`${t.sistema}/${t.acao}`] || null;
+    linhas = [];
+    desenharDetalhe();
+    quadroDetalhe.seguir(t);
+    $("#detalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+    carregarHistorico();
+  }
+  async function carregarLinhas(t) {
+    $("#detalhe-arquivos").replaceChildren(...SMS.botoesArquivos((t.resumo || {}).arquivos));
+    if (!defAtual) { linhas = []; return desenharDetalhe(); }
+    linhas = await SMS.linhasDe(defAtual.tabela, defAtual.id(t));
+    desenharDetalhe();
+  }
+  function desenharDetalhe() {
+    const caixa = $("#tab-detalhe");
+    if (!defAtual) { caixa.replaceChildren(el("div", { class: "vazio", text: "Esta tarefa não tem tabela de resultado." })); $("#d-legenda").replaceChildren(); return; }
+    const txt = norm($("#d-filtro").value);
+    const so = $("#d-problemas").checked;
+    const vis = linhas.filter((l) => (!so || ["erro", "atencao"].includes(defAtual.classe(l)))
+      && (!txt || norm(defAtual.colunas.map((c) => l[c.chave]).join(" ")).includes(txt)));
+    SMS.tabela(caixa, defAtual.colunas, vis, defAtual.classe);
+    $("#d-legenda").replaceChildren(...defAtual.legenda.map(([c, t]) => el("span", { class: c, text: t })));
+  }
+
+  // ------------------------------------------------------------------ início
+  async function iniciar() {
+    if (!(await SMS.iniciarPagina("acompanhamento"))) return;
+    quadroAgora = SMS.QuadroTarefa($("#agora"), { resumo: chips, aoTerminar: () => setTimeout(contarFila, 1000) });
+    quadroDetalhe = SMS.QuadroTarefa($("#detalhe-quadro"), { resumo: chips, aoTerminar: carregarLinhas });
+    SMS.vigiarSistema(mostrarEstado);
+    SMS.vigiarRobo((info) => { if (info.r && info.r.tarefa) seguirAgora(info.r.tarefa); });
+    for (const id of ["#f-sistema", "#f-status", "#f-auto"]) $(id).addEventListener("change", carregarHistorico);
+    $("#d-filtro").addEventListener("input", desenharDetalhe);
+    $("#d-problemas").addEventListener("change", desenharDetalhe);
+    await carregarHistorico();
+    contarFila();
+    let espera = null;
+    sb.channel("acomp-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { carregarHistorico(); contarFila(); }, 400);
+    }).subscribe();
+    setInterval(() => { carregarHistorico(); contarFila(); }, 15000);
+    const m = /tarefa=([^&]+)/.exec(location.hash);
+    if (m) abrirDetalhe(decodeURIComponent(m[1]));
+  }
+
+  iniciar();
+})();

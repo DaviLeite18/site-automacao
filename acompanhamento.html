@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Acompanhamento</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Acompanhamento</h1>
+        <p>O que o robô está fazendo agora, o que já fez e o que deu errado. Atualiza sozinho.</p>
+      </div>
+    </div>
+
+    <!-- estado do automático -->
+    <section class="cartao controle compacto" id="estado">
+      <div class="controle-linha">
+        <span class="bola" aria-hidden="true"></span>
+        <div class="estado">
+          <div class="dica">Modo automático</div>
+          <b id="estado-texto" aria-live="polite">…</b>
+          <div class="dica" id="estado-detalhe"></div>
+        </div>
+        <div class="controle-botoes"><a class="bt linha" href="index.html">Painel (Iniciar / Parar) <span class="seta" aria-hidden="true">→</span></a></div>
+      </div>
+      <div class="aviso erro" id="estado-erro" hidden></div>
+    </section>
+
+    <!-- agora -->
+    <section class="cartao">
+      <div class="cartao-cab">
+        <h2>Agora</h2>
+        <div class="resumo solto sem-espaco" id="fila"></div>
+      </div>
+      <p class="vazio-agora" id="agora-vazio">Nada rodando agora.</p>
+      <div id="agora"></div>
+    </section>
+
+    <!-- histórico -->
+    <section class="cartao">
+      <h2>Histórico</h2>
+      <div class="ferramentas">
+        <select id="f-sistema" aria-label="Sistema">
+          <option value="">Todos os sistemas</option><option value="reef">Agendamento REEF</option><option value="automacao">Automação de Treinamentos</option>
+        </select>
+        <select id="f-status" aria-label="Situação">
+          <option value="">Todas as situações</option><option value="erro">Com erro</option><option value="concluida">Concluídas</option>
+          <option value="rodando">Rodando</option><option value="pendente">Na fila</option><option value="cancelada">Canceladas</option>
+        </select>
+        <label class="marca-opcao"><input type="checkbox" id="f-auto"> Só automáticas</label>
+      </div>
+      <div class="tabela-caixa historico" id="tab-hist"></div>
+      <div class="legenda"><span class="erro">Terminou com erro (o automático para)</span><span class="atencao">Concluiu, mas algum colaborador deu erro</span></div>
+    </section>
+
+    <!-- detalhe -->
+    <section class="cartao" id="detalhe" hidden>
+      <div class="cartao-cab">
+        <h2 id="detalhe-titulo">Detalhe da tarefa</h2>
+        <div class="botoes junto" id="detalhe-arquivos"></div>
+      </div>
+      <div id="detalhe-quadro"></div>
+      <div class="ferramentas">
+        <input type="text" class="busca" id="d-filtro" placeholder="Filtrar por nome / curso / situação..." aria-label="Filtrar resultado">
+        <label class="marca-opcao"><input type="checkbox" id="d-problemas"> Só erros e pendências</label>
+      </div>
+      <div class="tabela-caixa" id="tab-detalhe"></div>
+      <div class="legenda" id="d-legenda"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/acompanhamento.js"></script>
+</body>
+</html>

@@ -64,33 +64,7 @@
     await carregarExecucoes(t.id);
   }
 
-  async function carregarAuto() {
-    const c = await SMS.lerConfig("automacao_auto");
-    const v = c.valor || {};
-    $("#a-ligado").checked = !!v.ligado;
-    $("#a-min").value = v.minutos || 30;
-    $("#a-dias").value = v.dias || 30;
-    $("#a-kemis").checked = v.kemis !== false;
-    $("#a-asurre").checked = v.asurre !== false;
-    $("#a-sp").checked = v.sharepoint !== false;
-    const { data } = await sb.from("tarefas").select("criado_em,status").eq("sistema", "automacao").eq("automatica", true)
-      .order("criado_em", { ascending: false }).limit(1);
-    const ult = data && data[0];
-    $("#a-info").textContent = (c.atualizado_por ? `Alterado por ${c.atualizado_por} em ${SMS.dataHora(c.atualizado_em)}. ` : "")
-      + (ult ? `Última rodada automática: ${SMS.dataHora(ult.criado_em)} (${SMS.nomeStatus(ult.status).toLowerCase()}).` : "");
-  }
-
-  async function salvarAuto() {
-    const kemis = $("#a-kemis").checked, asurre = $("#a-asurre").checked, sharepoint = $("#a-sp").checked;
-    if ($("#a-ligado").checked && !kemis && !asurre && !sharepoint) return avisar("Marque pelo menos uma origem.", "erro");
-    const valor = {
-      ligado: $("#a-ligado").checked,
-      minutos: Math.min(Math.max(parseInt($("#a-min").value, 10) || 30, 10), 720),
-      dias: Math.min(Math.max(parseInt($("#a-dias").value, 10) || 30, 1), 365),
-      kemis, asurre, sharepoint,
-    };
-    if (await SMS.salvarConfig("automacao_auto", valor)) carregarAuto();
-  }
+  // (o automático agora fica no Painel: Iniciar / Parar e Configurações do automático)
 
   async function iniciar() {
     if (!(await SMS.iniciarPagina("automacao"))) return;
@@ -108,14 +82,11 @@
         desenhar();
       },
     });
-    SMS.abas($("#abas"), [["rodar", "Buscar e lançar"], ["auto", "Automático"]]);
     $("#bt-iniciar").addEventListener("click", iniciarExec);
     $("#sel-exec").addEventListener("change", (e) => carregarExecucoes(e.target.value));
     $("#filtro").addEventListener("input", desenhar);
     $("#filtro-acao").addEventListener("change", desenhar);
-    $("#bt-auto").addEventListener("click", salvarAuto);
     await carregarExecucoes();
-    carregarAuto();
   }
 
   iniciar();

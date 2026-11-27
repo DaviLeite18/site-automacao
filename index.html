@@ -52,9 +52,93 @@
       <div class="cabeca">
         <div>
           <h1>Painel</h1>
-          <p>Peça as tarefas aqui; o robô no servidor executa e o resultado aparece ao vivo.</p>
+          <p>Clique em <b>Iniciar</b> e o robô faz tudo sozinho. Veja o que está acontecendo em <a href="acompanhamento.html">Acompanhamento</a>.</p>
         </div>
       </div>
+
+      <!-- Iniciar / Parar -->
+      <section class="cartao controle" id="controle" aria-labelledby="auto-texto">
+        <div class="controle-linha">
+          <span class="bola" aria-hidden="true"></span>
+          <div class="estado">
+            <div class="dica">Modo automático</div>
+            <b id="auto-texto" aria-live="polite">…</b>
+            <div class="dica" id="auto-detalhe"></div>
+          </div>
+          <div class="controle-botoes">
+            <button class="bt primario grande" id="bt-iniciar" type="button" hidden><span aria-hidden="true">▶</span> Iniciar</button>
+            <button class="bt perigo grande" id="bt-parar" type="button" hidden><span aria-hidden="true">■</span> Parar</button>
+            <a class="bt linha" href="acompanhamento.html">Acompanhamento <span class="seta" aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="aviso erro" id="auto-erro" hidden></div>
+        <p class="dica" id="auto-explica">Com o automático ligado, o robô busca na REEF todo dia, envia o formulário e lança no VLP, confere o Kemis
+          e roda a Automação nos intervalos abaixo. Qualquer erro geral (login, conexão, VLP ou Kemis fora) <b>para tudo</b>
+          até alguém clicar em Iniciar de novo.</p>
+      </section>
+
+      <!-- O que roda sozinho -->
+      <section class="cartao">
+        <h2>O que roda sozinho</h2>
+        <ul class="rotina" id="rotina"></ul>
+      </section>
+
+      <!-- Configurações -->
+      <details class="cartao config" id="config">
+        <summary><span class="config-titulo">Configurações do automático</span><span class="dica">horários, intervalos e e-mail da REEF</span></summary>
+        <div class="config-corpo">
+          <div class="grade">
+            <fieldset class="bloco">
+              <legend>REEF – busca diária + e-mail</legend>
+              <label class="marca-opcao"><input type="checkbox" id="c-busca-inc"> Incluir no automático</label>
+              <div class="campos">
+                <label class="campo"><span>Horário</span><input type="time" id="c-busca-hora"></label>
+                <div class="campo"><span>Treinamentos</span><div class="marcas" id="c-busca-cursos"></div></div>
+                <label class="marca-opcao"><input type="checkbox" id="c-busca-kemis"> Conferir antes no Kemis</label>
+              </div>
+              <p class="dica">Busca no VLP (a vencer 90 dias + vencidos 120), gera o formulário, envia o e-mail para a REEF e cria as solicitações "Em andamento" no VLP.</p>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>E-mail para a REEF</legend>
+              <div class="campos">
+                <label class="campo largo"><span>Para</span><input type="text" id="c-para" placeholder="e-mail da REEF"></label>
+                <label class="campo largo"><span>Cópia (Cc)</span><input type="text" id="c-cc"></label>
+                <label class="campo largo"><span>Assunto</span><input type="text" id="c-assunto"></label>
+                <label class="campo largo"><span>Mensagem</span><textarea id="c-mensagem" rows="3"></textarea></label>
+              </div>
+              <div class="marcas"><label class="marca-opcao"><input type="checkbox" id="c-msgapp"> Avisar os colaboradores pelo app do VLP</label></div>
+              <p class="dica" id="c-remetente"></p>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>Certificados Kemis → VLP</legend>
+              <label class="marca-opcao"><input type="checkbox" id="c-kemis-inc"> Incluir no automático</label>
+              <div class="campos">
+                <label class="campo"><span>A cada (min)</span><input type="number" id="c-kemis-min" min="10" max="720" step="10"></label>
+                <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="c-kemis-dias" min="1" max="365"></label>
+              </div>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>Automação de Treinamentos</legend>
+              <label class="marca-opcao"><input type="checkbox" id="c-auto-inc"> Incluir no automático</label>
+              <div class="campos">
+                <label class="campo"><span>A cada (min)</span><input type="number" id="c-auto-min" min="10" max="720" step="10"></label>
+                <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="c-auto-dias" min="1" max="365"></label>
+                <div class="campo"><span>Origens</span>
+                  <div class="marcas">
+                    <label class="marca-opcao"><input type="checkbox" id="c-auto-kemis"> Kemis</label>
+                    <label class="marca-opcao"><input type="checkbox" id="c-auto-asurre"> Asurre</label>
+                    <label class="marca-opcao"><input type="checkbox" id="c-auto-sp"> SharePoint</label>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+          </div>
+          <div class="botoes">
+            <button class="bt primario" id="bt-salvar-config" type="button">Salvar configurações</button>
+            <span class="dica" id="c-info"></span>
+          </div>
+        </div>
+      </details>
 
       <section class="cartao" aria-labelledby="robo-texto">
         <div class="robo-grande" id="robo-grande">
@@ -69,13 +153,23 @@
         </div>
       </section>
 
+      <section class="cartao">
+        <div class="cartao-cab">
+          <h2>Últimas tarefas</h2>
+          <a class="bt pequeno linha" href="acompanhamento.html">Ver tudo no Acompanhamento <span class="seta" aria-hidden="true">→</span></a>
+        </div>
+        <div class="tabela-caixa" id="tab-tarefas"></div>
+      </section>
+
+      <h2 class="secao-titulo">Telas manuais (avançado)</h2>
+      <p class="dica secao-dica">Para casos especiais: pedir uma etapa na mão, tirar alguém do formulário, conferir antes de gravar.</p>
       <div class="grade">
         <section class="cartao sistema">
           <h2>Agendamento REEF</h2>
           <div class="tags"><span class="tag">NR-12</span><span class="tag">NR-20/26</span><span class="tag">NR-11/17</span></div>
           <p>Busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
           <div id="ult-reef" class="ultima"></div>
-          <div class="rodape"><a class="bt primario" href="reef.html">Abrir <span class="seta" aria-hidden="true">→</span></a></div>
+          <div class="rodape"><a class="bt linha" href="reef.html">Abrir tela manual <span class="seta" aria-hidden="true">→</span></a></div>
         </section>
 
         <section class="cartao sistema">
@@ -83,14 +177,9 @@
           <div class="tags"><span class="tag">CBSP</span><span class="tag">CPSO</span><span class="tag">CA-EBS</span><span class="tag">T-HUET</span></div>
           <p>Kemis, Asurre (West) e SharePoint → VLP (Apto / Apto Parcial).</p>
           <div id="ult-automacao" class="ultima"></div>
-          <div class="rodape"><a class="bt primario" href="automacao.html">Abrir <span class="seta" aria-hidden="true">→</span></a></div>
+          <div class="rodape"><a class="bt linha" href="automacao.html">Abrir tela manual <span class="seta" aria-hidden="true">→</span></a></div>
         </section>
       </div>
-
-      <section class="cartao">
-        <h2>Últimas tarefas</h2>
-        <div class="tabela-caixa" id="tab-tarefas"></div>
-      </section>
     </main>
   </div>
 

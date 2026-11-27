@@ -190,36 +190,7 @@
     await carregarKemis(t.id);
   }
 
-  // ================================================================== 4. automáticos
-  async function carregarAuto() {
-    const k = await SMS.lerConfig("reef_auto_kemis");
-    const b = await SMS.lerConfig("reef_auto_busca");
-    $("#a-k-ligado").checked = !!k.valor.ligado;
-    $("#a-k-min").value = k.valor.minutos || 30;
-    $("#a-k-dias").value = k.valor.dias || 60;
-    $("#a-b-ligado").checked = !!b.valor.ligado;
-    $("#a-b-hora").value = b.valor.hora || "07:00";
-    $("#a-b-kemis").checked = b.valor.conferir_kemis !== false;
-    marcasCursos("#a-b-cursos", b.valor.cursos, "ab-");
-    for (const [alvo, conf, acao] of [["#a-k-info", k, "kemis"], ["#a-b-info", b, "buscar"]]) {
-      const { data } = await sb.from("tarefas").select("criado_em,status").eq("sistema", "reef").eq("acao", acao).eq("automatica", true)
-        .order("criado_em", { ascending: false }).limit(1);
-      const ult = data && data[0];
-      $(alvo).textContent = (conf.atualizado_por ? `Alterado por ${conf.atualizado_por} em ${SMS.dataHora(conf.atualizado_em)}. ` : "")
-        + (ult ? `Última execução automática: ${SMS.dataHora(ult.criado_em)} (${SMS.nomeStatus(ult.status).toLowerCase()}).` : "");
-    }
-  }
-  async function salvarAutoKemis() {
-    const min = Math.min(Math.max(parseInt($("#a-k-min").value, 10) || 30, 10), 720);
-    const dias = Math.min(Math.max(parseInt($("#a-k-dias").value, 10) || 60, 1), 365);
-    if (await SMS.salvarConfig("reef_auto_kemis", { ligado: $("#a-k-ligado").checked, minutos: min, dias })) carregarAuto();
-  }
-  async function salvarAutoBusca() {
-    const cursos = cursosMarcados("#a-b-cursos");
-    if (!cursos.length) return avisar("Marque pelo menos um treinamento.", "erro");
-    if (await SMS.salvarConfig("reef_auto_busca", { ligado: $("#a-b-ligado").checked, hora: $("#a-b-hora").value || "07:00",
-      cursos, conferir_kemis: $("#a-b-kemis").checked })) carregarAuto();
-  }
+  // (os automáticos agora ficam no Painel: Iniciar / Parar e Configurações do automático)
 
   // ================================================================== início
   async function iniciar() {
@@ -255,7 +226,7 @@
       },
     });
 
-    SMS.abas($("#abas"), [["buscar", "1  Buscar no VLP"], ["enviar", "2  Enviar e-mail"], ["kemis", "3  Certificados (Kemis)"], ["auto", "Automáticos"]]);
+    SMS.abas($("#abas"), [["buscar", "1  Buscar no VLP"], ["enviar", "2  Enviar e-mail"], ["kemis", "3  Certificados (Kemis)"]]);
     $("#bt-buscar").addEventListener("click", buscar);
     $("#sel-busca").addEventListener("change", async (e) => {
       const { data } = await sb.from("tarefas").select("*").eq("id", e.target.value).single();
@@ -273,8 +244,6 @@
     $("#sel-kemis").addEventListener("change", (e) => carregarKemis(e.target.value));
     $("#k-filtro").addEventListener("input", desenharCerts);
     $("#k-filtro-sit").addEventListener("change", desenharCerts);
-    $("#bt-a-k").addEventListener("click", salvarAutoKemis);
-    $("#bt-a-b").addEventListener("click", salvarAutoBusca);
 
     // estado inicial: última busca/ajuste em andamento ou concluída, último envio, última verificação do Kemis
     const { data: ultBusca } = await sb.from("tarefas").select("*").eq("sistema", "reef").in("acao", ["buscar", "regerar"])
@@ -286,7 +255,6 @@
     if (ultEnv && ultEnv[0]) quadroEnviar.seguir(ultEnv[0]);
     carregarEmail();
     carregarKemis();
-    carregarAuto();
   }
 
   iniciar();

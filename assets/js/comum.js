@@ -88,13 +88,18 @@
   // ------------------------------------------------------------------ topo + robô
   function montarTopo(ativo, s) {
     const pill = el("span", { class: "robo", title: "Robô no servidor" }, el("i"), el("span", { text: "Robô…" }));
+    const pillAuto = el("a", { class: "robo", href: "index.html", title: "Automático (Iniciar / Parar no Painel)" }, el("i"), el("span", { text: "Automático…" }));
     const topo = el("header", { class: "topo" },
       el("div", { class: "topo-dentro" },
         el("a", { class: "marca", href: "index.html" }, el("b", { text: "SMS · Treinamentos" }), el("small", { text: "Fratelli Cosulich" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
-          ...[["painel", "index.html", "Painel"], ["reef", "reef.html", "Agendamento REEF"], ["automacao", "automacao.html", "Automação de Treinamentos"]]
-            .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", text: txt }))),
+          ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
+            .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", text: txt })),
+          el("span", { class: "nav-sep", "aria-hidden": "true" }),
+          ...[["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"]]
+            .map(([id, href, txt]) => el("a", { href, class: "avancado" + (id === ativo ? " ativo" : ""), text: txt, title: "Tela manual (avançado)" }))),
         el("div", { class: "topo-dir" },
+          pillAuto,
           pill,
           el("span", { class: "usuario", text: s && s.user ? s.user.email : "" }),
           el("button", { class: "bt pequeno linha", text: "Sair", onclick: sair }))));
@@ -104,6 +109,55 @@
       pill.lastChild.textContent = info.texto;
       pill.title = info.detalhe;
     });
+    vigiarSistema((e) => {
+      pillAuto.className = "robo " + ({ ligado: "ligado", erro: "desligado", desligado: "" })[e.estado];
+      pillAuto.lastChild.textContent = e.texto;
+      pillAuto.title = e.detalhe;
+    });
+  }
+
+  // ------------------------------------------------------------------ automático (Iniciar / Parar)
+  const ouvintesSistema = [];
+  let sistemaAtual = null;
+  function estadoSistema(v) {
+    v = v || {};
+    if (v.ligado) return { estado: "ligado", texto: "Automático ligado", v,
+      detalhe: `Ligado${v.ligado_por ? " por " + v.ligado_por : ""}${v.ligado_em ? " em " + dataHora(v.ligado_em) : ""}.` };
+    if (v.parado_por_erro) return { estado: "erro", texto: "Parado por erro", v,
+      detalhe: `Parado ${v.parado_em ? "em " + dataHora(v.parado_em) : ""}: ${v.parado_por_erro}` };
+    return { estado: "desligado", texto: "Automático desligado", v,
+      detalhe: v.desligado_por ? `Desligado por ${v.desligado_por}${v.desligado_em ? " em " + dataHora(v.desligado_em) : ""}.` : "Clique em Iniciar no Painel." };
+  }
+  function vigiarSistema(cb) {
+    ouvintesSistema.push(cb);
+    if (ouvintesSistema.length > 1) { if (sistemaAtual) cb(estadoSistema(sistemaAtual)); return; }
+    const avisarTodos = () => ouvintesSistema.forEach((f) => f(estadoSistema(sistemaAtual)));
+    const carregar = async () => {
+      const { data } = await sb.from("configuracoes").select("valor").eq("chave", "sistema").maybeSingle();
+      sistemaAtual = (data && data.valor) || { ligado: false };
+      avisarTodos();
+    };
+    carregar();
+    sb.channel("sistema").on("postgres_changes", { event: "UPDATE", schema: "public", table: "configuracoes", filter: "chave=eq.sistema" }, (p) => {
+      if (p.new && p.new.valor) { sistemaAtual = p.new.valor; avisarTodos(); }
+    }).subscribe();
+    setInterval(carregar, 10000);
+  }
+  async function ligarSistema(ligar) {
+    const s = await sessao();
+    const quem = s && s.user ? s.user.email : "";
+    const valor = ligar
+      ? { ligado: true, ligado_por: quem, ligado_em: new Date().toISOString(), parado_por_erro: null }
+      : { ligado: false, desligado_por: quem, desligado_em: new Date().toISOString(), parado_por_erro: null };
+    const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", "sistema").select();
+    if (error || !data || !data.length) {
+      avisar("Não consegui " + (ligar ? "ligar" : "parar") + (error ? ": " + error.message : " (rode o 03_modo_automatico.sql no Supabase)."), "erro");
+      return false;
+    }
+    sistemaAtual = valor;
+    ouvintesSistema.forEach((f) => f(estadoSistema(sistemaAtual)));
+    avisar(ligar ? "Automático ligado. O robô começa em instantes." : "Automático parado.", ligar ? "ok" : "");
+    return true;
   }
 
   const ouvintesRobo = [];
@@ -157,6 +211,20 @@
     return data || [];
   }
   function nomeAcao(t) { return NOMES_ACAO[`${t.sistema}/${t.acao}`] || `${t.sistema}/${t.acao}`; }
+  function resumoCurto(t) {
+    const r = t.resumo || {};
+    if (t.status === "erro") return t.erro || "erro";
+    if (t.status === "cancelada") return t.erro || "cancelada";
+    if (t.status === "pendente") return "esperando o robô";
+    if (t.status === "rodando") return t.progresso ? `${t.progresso.atual}/${t.progresso.total}` : "rodando…";
+    const k = `${t.sistema}/${t.acao}`;
+    if (k === "reef/buscar" || k === "reef/regerar") return `${r.no_formulario ?? "?"} no formulário, ${r.retirados ?? "?"} retirados`;
+    if (k === "reef/enviar") return `e-mail enviado; ${r.criadas ?? 0} solicitação(ões) criada(s)` + (r.erros ? `, ${r.erros} com erro` : "");
+    if (k === "reef/lancar") return (r.criar ? `${r.criadas ?? 0} criada(s)` : `${r.a_lancar ?? 0} para lançar`) + (r.erros ? `, ${r.erros} com erro` : "");
+    if (k === "reef/kemis") return `${r.aprovados ?? 0} aprovados, ${r.atualizados ?? 0} → Apto` + (r.erros ? `, ${r.erros} com erro` : "");
+    if (k === "automacao/executar") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
+    return "";
+  }
   function nomeStatus(status) { return NOMES_STATUS[status] || status; }
   function seloStatus(status) { return el("span", { class: "status " + status, text: NOMES_STATUS[status] || status }); }
   const terminou = (t) => t && ["concluida", "erro", "cancelada"].includes(t.status);
@@ -345,7 +413,7 @@
 
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina,
-    vigiarRobo, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou,
+    vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
     QuadroTarefa, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas,
   };
 })();
