@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Ícones do SMS Web</title>
+  <link rel="stylesheet" href="../web/assets/css/tokens.css">
+  <link rel="stylesheet" href="../web/assets/css/app.css">
+  <style>
+    .folha { display: grid; gap: var(--esp-3); grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .item { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: var(--esp-4); display: grid; gap: var(--esp-2-5); }
+    .item.falta { border-color: var(--erro-borda); background: var(--erro); }
+    .tamanhos { display: flex; align-items: flex-end; gap: var(--esp-4); color: var(--titulo); min-height: 52px; }
+    .tamanhos .icone { --icone-tamanho: var(--t); }
+    .item code { font: var(--tam-xs)/1.4 var(--mono); color: var(--suave); }
+    .item b { color: var(--texto); }
+    .faixa-topo { background: var(--marca); border-bottom: var(--topo-faixa); border-radius: var(--raio); padding: var(--esp-2-5) var(--esp-3); }
+    .faixa-topo .nav { flex-wrap: wrap; }
+    .exemplos { display: grid; gap: var(--esp-3-5); }
+  </style>
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Ícones do SMS Web</h1>
+        <p>Grade 24×24, traço 2px, pontas redondas. A cor vem do texto. Os desenhos ficam em <code>web/assets/css/tokens.css</code>, seção 4.</p>
+      </div>
+    </div>
+
+    <section class="cartao">
+      <h2>Conjunto</h2>
+      <div class="folha" id="folha"></div>
+      <p class="dica">Tamanhos: 16, 20, 24, 32 e 48px. Um cartão vermelho indica um ícone desta lista sem o token <code>--ic-NOME</code> no tokens.css.</p>
+    </section>
+
+    <section class="cartao exemplos">
+      <h2>Em uso</h2>
+      <div class="faixa-topo">
+        <nav class="nav" aria-label="Exemplo de menu">
+          <a class="ativo" href="#"><span class="icone i-painel" aria-hidden="true"></span>Painel</a>
+          <a href="#"><span class="icone i-acompanhamento" aria-hidden="true"></span>Acompanhamento</a>
+          <a class="avancado" href="#"><span class="icone i-reef" aria-hidden="true"></span>REEF (manual)</a>
+          <a class="avancado" href="#"><span class="icone i-automacao" aria-hidden="true"></span>Automação (manual)</a>
+        </nav>
+      </div>
+      <div class="botoes junto">
+        <button class="bt primario grande" type="button"><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
+        <button class="bt perigo grande" type="button"><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
+        <button class="bt primario" type="button"><span class="icone i-salvar" aria-hidden="true"></span> Salvar configurações</button>
+        <a class="bt linha" href="#">Acompanhamento <span class="icone i-seta seta" aria-hidden="true"></span></a>
+        <button class="bt pequeno linha" type="button"><span class="icone i-baixar" aria-hidden="true"></span>Formulario_REEF.xls</button>
+        <button class="bt pequeno linha" type="button"><span class="icone i-fechar" aria-hidden="true"></span>Cancelar</button>
+        <button class="bt pequeno linha" type="button"><span class="icone i-sair" aria-hidden="true"></span>Sair</button>
+      </div>
+      <p class="aviso">Aviso: conferir a observação antes de enviar.</p>
+      <p class="aviso erro">Erro: o Kemis não respondeu (tempo esgotado).</p>
+      <p class="aviso ok">Pronto: 31 solicitações criadas no VLP.</p>
+      <details class="config"><summary><span class="config-titulo">Configurações do automático</span><span class="dica">a seta gira ao abrir</span></summary><p>Conteúdo.</p></details>
+    </section>
+  </main>
+
+  <script>
+    // mesma lista da seção 4 do tokens.css (nome, uso)
+    const ICONES = [
+      ["painel", "Painel"], ["acompanhamento", "Acompanhamento"], ["reef", "Agendamento REEF"], ["automacao", "Automação"],
+      ["robo", "Robô"], ["play", "Iniciar / rodar"], ["parar", "Parar"], ["baixar", "Baixar arquivo"], ["seta", "Ir para (botões que levam a outra tela)"],
+      ["chevron", "Abrir / fechar seção"], ["fechar", "Cancelar"], ["salvar", "Salvar"], ["sair", "Sair"],
+      ["ok", "Aviso: certo / gravado"], ["erro", "Aviso: erro"], ["atencao", "Aviso: atenção"],
+    ];
+    const raiz = getComputedStyle(document.documentElement);
+    const folha = document.getElementById("folha");
+    for (const [nome, uso] of ICONES) {
+      const item = document.createElement("div");
+      item.className = "item" + (raiz.getPropertyValue("--ic-" + nome).trim() ? "" : " falta");
+      const tam = document.createElement("div");
+      tam.className = "tamanhos";
+      for (const t of [16, 20, 24, 32, 48]) {
+        const s = document.createElement("span");
+        s.className = "icone i-" + nome;
+        s.style.setProperty("--t", t + "px");
+        s.setAttribute("aria-hidden", "true");
+        tam.append(s);
+      }
+      const b = document.createElement("b"); b.textContent = uso;
+      const c = document.createElement("code"); c.textContent = `<span class="icone i-${nome}" aria-hidden="true"></span>`;
+      const j = document.createElement("code"); j.textContent = `SMS.icone("${nome}")`;
+      item.append(tam, b, c, j);
+      folha.append(item);
+    }
+  </script>
+</body>
+</html>

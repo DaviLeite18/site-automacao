@@ -49,6 +49,107 @@
     setTimeout(() => t.remove(), tipo === "erro" ? 9000 : 4500);
   }
 
+  // ------------------------------------------------------------------ confirmação (padrão AlertDialog)
+  /**
+   * Janela de confirmação no lugar do confirm() do navegador. Devolve uma Promise<boolean>.
+   * opcoes: { titulo, texto, detalhes: [[rótulo, valor], ...], nota, confirmar, cancelar = "Voltar",
+   *           perigo (botão vermelho), icone (nome do ícone do botão de confirmar) }
+   * O foco começa no botão de voltar (o seguro); Esc ou clicar fora também volta. Ao fechar, o foco
+   * retorna para quem abriu (assim criarTarefa ainda acha o botão que disparou a ação).
+   */
+  let contaDialogo = 0;
+  function confirmar(o) {
+    const id = "dlg-" + (++contaDialogo);
+    const origem = document.activeElement;
+    const btVoltar = el("button", { class: "bt linha", type: "button", value: "nao", text: o.cancelar || "Voltar" });
+    const btOk = el("button", { class: "bt " + (o.perigo ? "perigo" : "primario"), type: "button", value: "sim" },
+      o.icone ? icone(o.icone) : null, o.confirmar || "Confirmar");
+    const dlg = el("dialog", { class: "dialogo", role: "alertdialog", "aria-modal": "true", "aria-labelledby": id + "-t", "aria-describedby": id + "-d" },
+      el("h2", { id: id + "-t", text: o.titulo }),
+      el("div", { id: id + "-d", class: "dialogo-corpo" },
+        o.texto ? el("p", { text: o.texto }) : null,
+        o.detalhes && o.detalhes.length ? el("dl", { class: "dialogo-detalhes" },
+          ...o.detalhes.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])) : null,
+        o.nota ? el("p", { class: "dica", text: o.nota }) : null),
+      el("div", { class: "dialogo-botoes" }, btVoltar, btOk));
+    document.body.append(dlg);
+    return new Promise((resolver) => {
+      let feito = false;
+      // resolve na hora (o evento "close" do navegador só chega no próximo quadro de tela)
+      const terminar = (sim) => {
+        if (feito) return;
+        feito = true;
+        if (dlg.open) dlg.close();
+        dlg.remove();
+        if (origem && origem.isConnected && origem.focus) origem.focus();
+        resolver(sim);
+      };
+      btVoltar.addEventListener("click", () => terminar(false));
+      btOk.addEventListener("click", () => terminar(true));
+      dlg.addEventListener("click", (e) => {                                             // clique no véu (fora da caixa)
+        if (e.target !== dlg) return;
+        const r = dlg.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) terminar(false);
+      });
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); terminar(false); });   // Esc
+      dlg.addEventListener("close", () => terminar(false));                             // qualquer outro fechamento
+      dlg.showModal();
+      btVoltar.focus();
+    });
+  }
+
+  // ------------------------------------------------------------------ dica (padrão Tooltip)
+  /**
+   * Dica que aparece ao passar o mouse ou ao focar pelo teclado (no lugar do title=, que não funciona
+   * com teclado nem no toque). Esc fecha. O texto também vai para o leitor de tela (aria-describedby).
+   */
+  let balao = null, alvoDica = null, timerDica = null;
+  function dica(alvo, texto) {
+    let desc = alvo._descDica;
+    if (!desc) {
+      desc = el("span", { class: "so-leitor", id: "desc-" + (++contaDialogo) });
+      alvo.after(desc);
+      alvo._descDica = desc;
+      alvo.setAttribute("aria-describedby", desc.id);
+      alvo.removeAttribute("title");
+      if (!alvo.matches("a[href], button, input, select, textarea, [tabindex]")) alvo.tabIndex = 0;
+      alvo.addEventListener("pointerenter", () => mostrarDica(alvo));
+      alvo.addEventListener("pointerleave", () => esconderDica(120));
+      alvo.addEventListener("focus", () => { if (alvo.matches(":focus-visible") || !alvo.matches("a, button")) mostrarDica(alvo); });
+      alvo.addEventListener("blur", () => esconderDica(0));
+    }
+    desc.textContent = texto;
+    alvo.dataset.dica = texto;
+    if (alvoDica === alvo && balao && !balao.hidden) balao.textContent = texto;
+  }
+  function mostrarDica(alvo) {
+    clearTimeout(timerDica);
+    if (!alvo.dataset.dica) return;
+    if (!balao) {
+      balao = el("div", { class: "dica-flutuante", "aria-hidden": "true", hidden: true });
+      balao.addEventListener("pointerenter", () => clearTimeout(timerDica));   // dá para levar o mouse até a dica
+      balao.addEventListener("pointerleave", () => esconderDica(120));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") esconderDica(0); });
+      window.addEventListener("scroll", () => esconderDica(0), { passive: true });
+      document.body.append(balao);
+    }
+    alvoDica = alvo;
+    balao.textContent = alvo.dataset.dica;
+    balao.hidden = false;
+    const r = alvo.getBoundingClientRect(), b = balao.getBoundingClientRect();
+    const margem = 8;
+    let x = r.left + r.width / 2 - b.width / 2;
+    x = Math.max(margem, Math.min(x, innerWidth - b.width - margem));
+    let y = r.bottom + margem;
+    if (y + b.height > innerHeight - margem) y = r.top - b.height - margem;
+    balao.style.left = x + "px";
+    balao.style.top = y + "px";
+  }
+  function esconderDica(atraso) {
+    clearTimeout(timerDica);
+    timerDica = setTimeout(() => { if (balao) balao.hidden = true; alvoDica = null; }, atraso);
+  }
+
   // ------------------------------------------------------------------ datas
   const pad = (n) => String(n).padStart(2, "0");
   function dataHora(iso) {
@@ -87,22 +188,28 @@
 
   // ------------------------------------------------------------------ topo + robô
   function montarTopo(ativo, s) {
-    const pill = el("span", { class: "robo", title: "Robô no servidor" }, el("i"), el("span", { text: "Robô…" }));
-    const pillAuto = el("a", { class: "robo", href: "index.html", title: "Automático (Iniciar / Parar no Painel)" }, el("i"), el("span", { text: "Automático…" }));
+    const pill = el("span", { class: "robo" }, el("i"), el("span", { text: "Robô…" }));
+    const pillAuto = el("a", { class: "robo", href: "index.html" }, el("i"), el("span", { text: "Automático…" }));
+    const manuais = [["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"]]
+      .map(([id, href, txt]) => el("a", { href, class: "avancado" + (id === ativo ? " ativo" : ""), "aria-current": id === ativo ? "page" : null }, icone(id), txt));
+    const btSair = el("button", { class: "bt pequeno linha", type: "button", onclick: sair }, icone("sair"), el("span", { class: "rotulo", text: "Sair" }));
     const topo = el("header", { class: "topo" },
       el("div", { class: "topo-dentro" },
         el("a", { class: "marca", href: "index.html" }, el("b", { text: "SMS · Treinamentos" }), el("small", { text: "Fratelli Cosulich" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
           ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
-            .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", text: txt })),
+            .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", "aria-current": id === ativo ? "page" : null }, icone(id), txt)),
           el("span", { class: "nav-sep", "aria-hidden": "true" }),
-          ...[["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"]]
-            .map(([id, href, txt]) => el("a", { href, class: "avancado" + (id === ativo ? " ativo" : ""), text: txt, title: "Tela manual (avançado)" }))),
+          ...manuais),
         el("div", { class: "topo-dir" },
           pillAuto,
           pill,
           el("span", { class: "usuario", text: s && s.user ? s.user.email : "" }),
-          el("button", { class: "bt pequeno linha", text: "Sair", onclick: sair }))));
+          btSair)));
+    manuais.forEach((a) => dica(a, "Tela manual (avançado). No dia a dia, use o Painel."));
+    dica(btSair, s && s.user ? "Sair da conta " + s.user.email : "Sair");
+    dica(pill, "Robô no servidor");
+    dica(pillAuto, "Automático: Iniciar e Parar ficam no Painel");
     // "Pular para o conteúdo": primeiro item do Tab, leva direto ao <main> sem passar pelo menu
     const conteudo = document.querySelector("main.pagina");
     if (conteudo) { if (!conteudo.id) conteudo.id = "conteudo"; conteudo.setAttribute("tabindex", "-1"); }
@@ -111,12 +218,12 @@
     vigiarRobo((info) => {
       pill.className = "robo " + info.estado;
       pill.lastChild.textContent = info.texto;
-      pill.title = info.detalhe;
+      dica(pill, info.detalhe);
     });
     vigiarSistema((e) => {
       pillAuto.className = "robo " + ({ ligado: "ligado", erro: "desligado", desligado: "" })[e.estado];
       pillAuto.lastChild.textContent = e.texto;
-      pillAuto.title = e.detalhe;
+      dica(pillAuto, e.detalhe + " Iniciar e Parar ficam no Painel.");
     });
   }
 
@@ -253,7 +360,7 @@
     const titulo = el("span", { class: "titulo" });
     const selo = el("span");
     const quando = el("span", { class: "quando" });
-    const btCancelar = el("button", { class: "bt pequeno linha", text: "Cancelar", hidden: true });
+    const btCancelar = el("button", { class: "bt pequeno linha", type: "button", hidden: true }, icone("fechar"), "Cancelar");
     const barra = el("div");
     const resumo = el("div", { class: "resumo", hidden: true });
     const consoleEl = el("div", { class: "console", role: "log", "aria-live": "off", tabindex: "0" });
@@ -318,7 +425,11 @@
       buscarLogs();
     }
     btCancelar.addEventListener("click", async () => {
-      if (!atual || !confirm("Cancelar esta tarefa? O robô para no próximo passo (o que já foi gravado no VLP continua gravado).")) return;
+      if (!atual || !(await confirmar({
+        titulo: "Cancelar esta tarefa?",
+        texto: "O robô para no próximo passo. O que já foi gravado no VLP continua gravado.",
+        confirmar: "Cancelar tarefa", cancelar: "Continuar rodando", perigo: true, icone: "fechar",
+      }))) return;
       btCancelar.disabled = true;
       await cancelarTarefa(atual.id);
       btCancelar.disabled = false;
@@ -377,22 +488,9 @@
     const a = el("a", { href: data.signedUrl, rel: "noopener" });
     document.body.append(a); a.click(); a.remove();
   }
-  // ícones em SVG (traço, herdam a cor do texto); sempre decorativos ao lado de um texto
-  const ICONES = {
-    baixar: "M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14",
-    play: "M8 5.5v13l10.5-6.5z",
-  };
+  // ícone do conjunto (desenhos em tokens.css, seção 4); sempre decorativo, ao lado de um texto
   function icone(nome) {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("class", nome === "play" ? "icone cheio" : "icone");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    const p = document.createElementNS(ns, "path");
-    p.setAttribute("d", ICONES[nome]);
-    svg.append(p);
-    return svg;
+    return el("span", { class: "icone i-" + nome, "aria-hidden": "true" });
   }
   function botoesArquivos(arquivos) {
     return (arquivos || []).map((a) => el("button", { class: "bt pequeno linha", type: "button", onclick: () => baixar(a.caminho) }, icone("baixar"), a.nome));
@@ -465,6 +563,6 @@
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
-    QuadroTarefa, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado,
+    QuadroTarefa, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica,
   };
 })();

@@ -133,7 +133,11 @@
   }
 
   async function parar() {
-    if (!confirm("Parar o automático? A tarefa que estiver rodando é interrompida no próximo passo e as da fila são canceladas.")) return;
+    if (!(await SMS.confirmar({
+      titulo: "Parar o automático?",
+      texto: "A tarefa que estiver rodando é interrompida no próximo passo e as da fila são canceladas.",
+      confirmar: "Parar", cancelar: "Deixar ligado", perigo: true, icone: "parar",
+    }))) return;
     const bt = $("#bt-parar");
     bt.disabled = true;
     await SMS.ligarSistema(false);

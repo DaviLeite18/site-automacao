@@ -118,8 +118,12 @@
     if (!para) return avisar("Preencha o destinatário.", "erro");
     const cc = $("#env-cc").value.trim();
     const lancar = $("#env-lancar").checked;
-    if (!confirm(`Enviar agora o formulário (${buscaSel.resumo.no_formulario} pessoas)?\n\nPara: ${para}\nCc: ${cc || "(nenhum)"}`
-      + (lancar ? "\n\nDepois o robô cria as solicitações \"Em andamento\" no VLP." : ""))) return;
+    if (!(await SMS.confirmar({
+      titulo: "Enviar o formulário agora?",
+      texto: `${buscaSel.resumo.no_formulario} pessoa(s) no formulário.`,
+      detalhes: [["Para", para], ["Cc", cc || "(nenhum)"], ["Depois", lancar ? "o robô cria as solicitações \"Em andamento\" no VLP" : "nada no VLP (só o e-mail)"]],
+      confirmar: "Enviar e-mail",
+    }))) return;
     const valor = { ...((await SMS.lerConfig("reef_email")).valor || {}), para, cc, assunto: $("#env-assunto").value, mensagem: $("#env-mensagem").value, msg_app: $("#env-msgapp").checked };
     await sb.from("configuracoes").update({ valor }).eq("chave", "reef_email");
     const t = await SMS.criarTarefa("reef", "enviar", { busca_id: buscaSel.id, para, cc, assunto: valor.assunto, mensagem: valor.mensagem,
@@ -130,7 +134,11 @@
 
   async function lancar(criar) {
     if (!buscaSel) return avisar("Faça uma busca primeiro.", "erro");
-    if (criar && !confirm("Criar agora as solicitações \"Em andamento\" no VLP para quem está no formulário (SEM enviar o e-mail)?")) return;
+    if (criar && !(await SMS.confirmar({
+      titulo: "Lançar no VLP sem enviar o e-mail?",
+      texto: "Cria agora as solicitações \"Em andamento\" no VLP para quem está no formulário. O e-mail para a REEF NÃO é enviado.",
+      confirmar: "Lançar no VLP",
+    }))) return;
     const t = await SMS.criarTarefa("reef", "lancar", { busca_id: buscaSel.id, criar, msg_app: criar && $("#env-msgapp").checked });
     $("#tab-lanc").hidden = true;
     quadroEnviar.seguir(t);
@@ -184,7 +192,12 @@
   async function pedirKemis(gravar) {
     const ini = $("#k-ini").value, fim = $("#k-fim").value;
     if (!ini || !fim || ini > fim) return avisar("Confira o período.", "erro");
-    if (gravar && !confirm("Passar para Apto no VLP (com o certificado do Kemis anexado) quem tiver certificado novo no período?")) return;
+    if (gravar && !(await SMS.confirmar({
+      titulo: "Atualizar para Apto no VLP?",
+      texto: "Quem tiver certificado novo no Kemis no período passa para Apto no VLP, com o certificado anexado.",
+      detalhes: [["Período", `${ini.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`]],
+      confirmar: "Atualizar no VLP",
+    }))) return;
     const nomes = $("#k-nomes").value.split(/[\n;]/).map((s) => s.trim()).filter(Boolean);
     const t = await SMS.criarTarefa("reef", "kemis", { gravar, ini, fim, nomes });
     await carregarKemis(t.id);

@@ -167,6 +167,7 @@
   --z-topo: 20;
   --z-avisos: 50;
   --z-pular: 60;
+  --z-dica: 70;
 }
 
 /* ================================================================ 2. SEMÂNTICOS (claro) */
@@ -241,6 +242,9 @@
   --toast-erro-faixa: var(--vermelho-350);
   --toast-ok-faixa: var(--verde-300);
 
+  /* véu atrás de janelas (confirmação) */
+  --veu: color-mix(in srgb, var(--marinho-950) 55%, transparent);
+
   /* forma e tipo */
   --raio: var(--raio-lg);
   --raio-p: var(--raio-md);
@@ -282,6 +286,7 @@
     --info: var(--cobalto-900);     --info-texto: var(--cobalto-300);
     --sombra: 0 1px 2px color-mix(in srgb, black 30%, transparent);
     --sombra-alta: 0 12px 40px color-mix(in srgb, black 50%, transparent);
+    --veu: color-mix(in srgb, black 65%, transparent);
   }
 }
 
@@ -290,7 +295,6 @@
   /* toque e ícones */
   --alvo-toque: 44px;                 /* alvo mínimo no celular (Apple 44pt / Material 48dp) */
   --icone-tamanho: 1.15em;
-  --icone-traco: 2;
 
   /* página */
   --pagina-largura: var(--largura);
@@ -450,9 +454,58 @@
   --login-padding-celular: var(--esp-6);
   --login-titulo-tam: var(--tam-5xl);
 
+  /* janela de confirmação (padrão AlertDialog) */
+  --dialogo-largura: 460px;
+  --dialogo-fundo: var(--superficie);
+  --dialogo-borda: var(--linha);
+  --dialogo-raio: var(--raio-xl);
+  --dialogo-sombra: var(--sombra-alta);
+  --dialogo-padding: var(--esp-6);
+  --dialogo-titulo-tam: var(--tam-2xl);
+  --dialogo-detalhes-fundo: var(--superficie-2);
+
+  /* dica (padrão Tooltip) */
+  --dica-fundo: var(--toast);
+  --dica-texto: var(--sobre-marca);
+  --dica-tam: var(--tam-xs);
+  --dica-padding: var(--esp-1-5) var(--esp-2-5);
+  --dica-raio: var(--raio-sm);
+  --dica-largura-max: 280px;
+
+  /* carregando (padrão Skeleton) */
+  --esqueleto: var(--linha);
+  --esqueleto-barra: var(--esp-3);
+  --esqueleto-passo: var(--esp-9);
+  --esqueleto-altura: calc(var(--esqueleto-passo) * 4);   /* 4 linhas inteiras */
+
   /* aviso flutuante */
   --toast-largura: 420px;
   --toast-padding: var(--esp-3) var(--esp-3-5);
   --toast-raio: var(--raio-md);
   --toast-faixa: var(--traco-4);
+}
+
+/* ================================================================ 4. ÍCONES
+ * Desenhados para o SMS Web: grade 24x24, traço 2px, pontas redondas ("cheio" = preenchido).
+ * São máscaras: a cor vem do texto (currentColor). Uso: <span class="icone i-NOME" aria-hidden="true"></span>
+ * ou SMS.icone("NOME") no JS. Para criar um novo: some aqui (--ic-NOME) e crie .i-NOME no app.css.
+ * Referência visual: ferramentas/icones.html
+ */
+:root {
+  --ic-painel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='9' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='5' rx='1.5'/%3E%3Crect x='14' y='12' width='7' height='9' rx='1.5'/%3E%3Crect x='3' y='16' width='7' height='5' rx='1.5'/%3E%3C/svg%3E");   /* Painel */
+  --ic-acompanhamento: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E");   /* Acompanhamento */
+  --ic-reef: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2'/%3E%3Cpath d='M8 2.5v4M16 2.5v4M3 9.5h18M9 15l2 2 4-4'/%3E%3C/svg%3E");   /* Agendamento REEF */
+  --ic-automacao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.5 11A8.5 8.5 0 0 0 5 7M4.5 3v4.5H9M3.5 13A8.5 8.5 0 0 0 19 17M19.5 21v-4.5H15'/%3E%3C/svg%3E");   /* Automação */
+  --ic-robo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V5M9 13.5v1.5M15 13.5v1.5M1.5 13v3M22.5 13v3'/%3E%3Ccircle cx='12' cy='3.5' r='1.25'/%3E%3C/svg%3E");   /* Robô */
+  --ic-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M7.5 4.8v14.4L19.5 12z'/%3E%3C/svg%3E");   /* Iniciar */
+  --ic-parar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12' rx='1.5'/%3E%3C/svg%3E");   /* Parar */
+  --ic-baixar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5v12M7 10.5l5 5 5-5M5 20.5h14'/%3E%3C/svg%3E");   /* Baixar arquivo */
+  --ic-seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13.5 6l6 6-6 6'/%3E%3C/svg%3E");   /* Ir para */
+  --ic-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5.5l6.5 6.5L9 18.5'/%3E%3C/svg%3E");   /* Abrir / fechar */
+  --ic-fechar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");   /* Cancelar */
+  --ic-salvar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E");   /* Salvar */
+  --ic-sair: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 20.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5h3.5M16 16.5l4.5-4.5-4.5-4.5M20.5 12H9.5'/%3E%3C/svg%3E");   /* Sair */
+  --ic-ok: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.8 2.8L16.5 9.5'/%3E%3C/svg%3E");   /* Certo / gravado */
+  --ic-erro: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E");   /* Erro */
+  --ic-atencao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9L1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9.5v4.5M12 17.5h.01'/%3E%3C/svg%3E");   /* Atenção */
 }

@@ -56,8 +56,13 @@
     const conferir = $("#conferir").checked;
     if (!conferir) {
       const origens = [kemis && "Kemis", asurre && "Asurre", sharepoint && "SharePoint"].filter(Boolean).join(", ");
-      if (!confirm(`Vou GRAVAR no VLP o que encontrar (${origens}, cursos de ${ini.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}): `
-        + "criar solicitações e marcar Apto.\n\nDica: marque \"Só conferir\" antes para ver o resultado sem gravar nada.\n\nContinuar e gravar no VLP?")) return;
+      if (!(await SMS.confirmar({
+        titulo: "Gravar no VLP?",
+        texto: "O robô vai gravar no VLP o que encontrar: criar solicitações e marcar Apto.",
+        detalhes: [["Origens", origens], ["Cursos de", `${ini.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`]],
+        nota: "Para ver o resultado sem gravar nada, marque \"Só conferir\" antes.",
+        confirmar: "Gravar no VLP",
+      }))) return;
     }
     const nomes = $("#nomes").value.split("\n").map((s) => s.trim()).filter(Boolean);
     const t = await SMS.criarTarefa("automacao", "executar", { ini, fim, kemis, asurre, sharepoint, conferir, nomes });
