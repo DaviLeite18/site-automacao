@@ -73,6 +73,9 @@
               <a class="bt linha grande" href="acompanhamento.html">Ver o Acompanhamento <span class="icone i-seta" aria-hidden="true"></span></a>
             </div>
           </div>
+          <label class="marca-opcao so-conferir"><input type="checkbox" id="so-conferir">
+            <span><b>Só conferir</b> – roda tudo, mas não grava nada no VLP, não envia o e-mail para a REEF nem mensagens no app.
+              Mostra no Acompanhamento o que faria.</span></label>
           <div class="aviso erro" id="auto-erro" hidden></div>
           <div class="aviso codigo-kemis" id="kemis-codigo" hidden>
             <span><b>Código do Kemis:</b> o Kemis pediu código de verificação e mandou para o e-mail da conta do Kemis. Digite aqui e depois clique em Iniciar.</span>
@@ -101,27 +104,10 @@
         </section>
       </div>
 
-      <!-- Linha do dia -->
-      <section class="cartao" aria-labelledby="hoje-titulo">
-        <div class="cartao-cab">
-          <h2 id="hoje-titulo"><span class="icone i-relogio" aria-hidden="true"></span>Hoje</h2>
-          <span class="dica">Cada marca é uma tarefa do robô. A agulha marca a hora atual.</span>
-        </div>
-        <div class="linha-dia" id="linha-dia"></div>
-      </section>
-
       <!-- O que roda sozinho -->
       <section class="cartao" aria-labelledby="rotina-titulo">
         <h2 id="rotina-titulo"><span class="icone i-automacao" aria-hidden="true"></span>O que roda sozinho</h2>
         <ul class="rotina" id="rotina"></ul>
-      </section>
-
-      <section class="cartao">
-        <div class="cartao-cab">
-          <h2><span class="icone i-acompanhamento" aria-hidden="true"></span>Últimas tarefas</h2>
-          <a class="bt pequeno linha" href="acompanhamento.html">Abrir o histórico <span class="icone i-seta" aria-hidden="true"></span></a>
-        </div>
-        <div class="tabela-caixa" id="tab-tarefas"></div>
       </section>
 
       <h2 class="secao-titulo">Ajustes do robô</h2>
@@ -231,6 +217,17 @@
                   </div>
                 </div>
               </div>
+            </fieldset>
+            <fieldset class="bloco">
+              <legend>REEF – prazo e cobrança pelo app</legend>
+              <label class="marca-opcao"><input type="checkbox" id="c-prazo-inc"> Incluir no automático</label>
+              <div class="campos">
+                <label class="campo"><span>Horário</span><input type="time" id="c-prazo-hora"></label>
+                <label class="campo largo"><span>Título da mensagem</span><input type="text" id="c-prazo-titulo" maxlength="100"></label>
+                <label class="campo largo"><span>Mensagem de cobrança</span><textarea id="c-prazo-texto" rows="3"></textarea></label>
+              </div>
+              <p class="dica">Solicitações REEF Em andamento dos últimos 30 dias: Data Final = solicitação + 3 dias. Passou o prazo sem certificado
+                no Kemis, o colaborador recebe esta mensagem no app (de novo a cada 3 dias). O relatório mostra quem leu (conferido por 7 dias).</p>
             </fieldset>
           </div>
           <div class="botoes">

@@ -18,19 +18,6 @@
       </div>
     </div>
 
-    <!-- estado do automático -->
-    <section class="cartao controle compacto" id="estado">
-      <div class="controle-linha">
-        <span class="bola" aria-hidden="true"></span>
-        <div class="estado">
-          <b id="estado-texto" aria-live="polite">…</b>
-          <div class="dica" id="estado-detalhe"></div>
-        </div>
-        <div class="controle-botoes"><a class="bt linha" href="index.html">Iniciar ou parar no Painel <span class="icone i-seta" aria-hidden="true"></span></a></div>
-      </div>
-      <div class="aviso erro" id="estado-erro" hidden></div>
-    </section>
-
     <!-- agora -->
     <section class="cartao">
       <div class="cartao-cab">
@@ -39,6 +26,15 @@
       </div>
       <p class="vazio-agora" id="agora-vazio">Nada rodando agora.</p>
       <div id="agora"></div>
+    </section>
+
+    <!-- linha do dia -->
+    <section class="cartao" aria-labelledby="hoje-titulo">
+      <div class="cartao-cab">
+        <h2 id="hoje-titulo"><span class="icone i-relogio" aria-hidden="true"></span>Hoje</h2>
+        <span class="dica">Cada marca é uma tarefa do robô. A agulha marca a hora atual.</span>
+      </div>
+      <div class="linha-dia" id="linha-dia"></div>
     </section>
 
     <!-- histórico -->

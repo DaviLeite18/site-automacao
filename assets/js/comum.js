@@ -17,6 +17,7 @@
     "reef/enviar": "E-mail para a REEF + lançamento",
     "reef/lancar": "Lançamento no VLP",
     "reef/kemis": "Certificados Kemis → VLP",
+    "reef/cobrar": "Prazo REEF, cobrança e leitura (app)",
     "automacao/executar": "Kemis / Asurre / SharePoint → VLP",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
@@ -242,8 +243,9 @@
   let sistemaAtual = null;
   function estadoSistema(v) {
     v = v || {};
-    if (v.ligado) return { estado: "ligado", texto: "Automático ligado", v,
-      detalhe: `Ligado${v.ligado_por ? " por " + v.ligado_por : ""}${v.ligado_em ? " em " + dataHora(v.ligado_em) : ""}.` };
+    if (v.ligado) return { estado: "ligado", texto: v.so_conferir ? "Automático ligado – só conferindo" : "Automático ligado", v,
+      detalhe: `Ligado${v.ligado_por ? " por " + v.ligado_por : ""}${v.ligado_em ? " em " + dataHora(v.ligado_em) : ""}.`
+        + (v.so_conferir ? " Não grava nada no VLP, não envia o e-mail para a REEF nem mensagens no app." : "") };
     if (v.parado_por_erro) return { estado: "erro", texto: "Parado por erro", v,
       detalhe: `Parado ${v.parado_em ? "em " + dataHora(v.parado_em) : ""}: ${v.parado_por_erro}` };
     return { estado: "desligado", texto: "Automático desligado", v,
@@ -264,11 +266,11 @@
     }).subscribe();
     setInterval(carregar, 10000);
   }
-  async function ligarSistema(ligar) {
+  async function ligarSistema(ligar, opcoes) {
     const s = await sessao();
     const quem = s && s.user ? s.user.email : "";
     const valor = ligar
-      ? { ligado: true, ligado_por: quem, ligado_em: new Date().toISOString(), parado_por_erro: null }
+      ? { ligado: true, ligado_por: quem, ligado_em: new Date().toISOString(), parado_por_erro: null, so_conferir: !!(opcoes && opcoes.so_conferir) }
       : { ligado: false, desligado_por: quem, desligado_em: new Date().toISOString(), parado_por_erro: null };
     const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", "sistema").select();
     if (error || !data || !data.length) {
@@ -277,7 +279,8 @@
     }
     sistemaAtual = valor;
     ouvintesSistema.forEach((f) => f(estadoSistema(sistemaAtual)));
-    avisar(ligar ? "Automático ligado. O robô começa em instantes." : "Automático parado.", ligar ? "ok" : "");
+    avisar(ligar ? (valor.so_conferir ? "Automático ligado em SÓ CONFERIR: nada será gravado no VLP." : "Automático ligado. O robô começa em instantes.")
+      : "Automático parado.", ligar ? "ok" : "");
     return true;
   }
 
@@ -354,6 +357,7 @@
     if (k === "reef/lancar") return (r.criar ? `${r.criadas ?? 0} criada(s)` : `${r.a_lancar ?? 0} para lançar`) + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "reef/kemis") return `${r.aprovados ?? 0} aprovados, ${r.atualizados ?? 0} → Apto` + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "automacao/executar") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
+    if (k === "reef/cobrar") return `${r.datas_acertadas ?? 0} data(s) acertada(s), ${r.cobrados ?? 0} cobrado(s); ${r.lidas ?? 0} leram, ${r.nao_lidas ?? 0} não leram`;
     return "";
   }
   function nomeStatus(status) { return NOMES_STATUS[status] || status; }
@@ -558,6 +562,101 @@
     return { ativar };
   }
 
+  // ------------------------------------------------------------------ linha do dia (24 h, em quartos de 4 h)
+  /**
+   * Desenha em `caixa` as tarefas de hoje, uma raia por rotina (REEF, Kemis, Automação), com a próxima execução.
+   * Busca sozinha as configurações, o estado do automático e a agenda do robô. Devolve { atualizar() }.
+   */
+  function linhaDoDia(caixa) {
+    const NOME_SIT = { concluida: "concluída", erro: "erro", cancelada: "cancelada", rodando: "rodando", pendente: "na fila" };
+    let confs = {}, agenda = {}, ligado = false, deHoje = [];
+    const horaDe = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fracao = (d) => (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 1440;
+    function proxIntervalo(chave, minutos) {
+      if (!ligado) return null;
+      const ult = agenda[chave], agora = new Date();
+      if (!ult) return agora;
+      const prox = new Date(new Date(ult).getTime() + Math.max(minutos || 30, 10) * 60000);
+      return prox <= agora ? agora : prox;
+    }
+    function proxBusca(hora) {
+      if (!ligado) return null;
+      const [h, m] = String(hora || "07:00").split(":").map(Number);
+      const alvo = new Date(); alvo.setHours(h || 0, m || 0, 0, 0);
+      if (agenda.reef_busca_dia === isoLocal(new Date())) { alvo.setDate(alvo.getDate() + 1); return alvo; }
+      return alvo <= new Date() ? new Date() : alvo;
+    }
+    function textoProx(d) {
+      if (!d) return "—";
+      const agora = new Date();
+      if (d - agora < 60000) return "em instantes";
+      return isoLocal(d) === isoLocal(agora) ? `às ${horaDe(d)}` : `amanhã às ${horaDe(d)}`;
+    }
+    function desenhar() {
+      const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
+      const agora = new Date();
+      const raias = [
+        { rotulo: "REEF", inc: b.ligado !== false, prox: proxBusca(b.hora), de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
+        { rotulo: "Kemis", inc: k.ligado !== false, prox: proxIntervalo("reef_kemis", k.minutos), de: (t) => t.sistema === "reef" && t.acao === "kemis" },
+        { rotulo: "Automação", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), de: (t) => t.sistema === "automacao" },
+      ];
+      caixa.style.setProperty("--agora", fracao(agora).toFixed(4));
+      const escala = el("div", { class: "dia-escala", "aria-hidden": "true" },
+        el("span"),
+        el("div", { class: "dia-horas" },
+          ...[0, 4, 8, 12, 16, 20, 24].map((h) => el("span", { class: "dia-hora", style: `--x:${h / 24}`, text: pad(h) })),
+          el("span", { class: "dia-agora", text: "agora " + horaDe(agora) })),
+        el("span", { class: "dia-prox dia-cab", text: "Próxima" }));
+      const linhas = raias.map((r) => {
+        const tarefas = deHoje.filter(r.de);
+        const conta = {};
+        tarefas.forEach((t) => { conta[t.status] = (conta[t.status] || 0) + 1; });
+        const trilha = el("div", { class: "trilha", "aria-hidden": "true" },
+          ...tarefas.map((t) => {
+            const m = el("span", { class: "marca-dia " + t.status, style: `--x:${fracao(new Date(t.criado_em)).toFixed(4)}` });
+            dica(m, `${nomeAcao(t)}${t.automatica ? " (automático)" : ""}: ${NOME_SIT[t.status] || t.status} às ${horaDe(new Date(t.criado_em))}`, { semFoco: true });
+            return m;
+          }));
+        const prox = r.inc ? r.prox : null;
+        if (prox && isoLocal(prox) === isoLocal(agora)) {
+          const m = el("span", { class: "marca-dia futura", style: `--x:${fracao(prox).toFixed(4)}` });
+          dica(m, `Próxima ${r.rotulo}: ${textoProx(prox)}`, { semFoco: true });
+          trilha.append(m);
+        }
+        const resumo = tarefas.length
+          ? `${tarefas.length} hoje (${Object.entries(conta).map(([s, n]) => `${n} ${NOME_SIT[s] || s}`).join(", ")})`
+          : "nada hoje";
+        const quando = !r.inc ? "fora do automático" : (prox ? textoProx(prox) : "desligado");
+        return el("div", { class: "dia-raia" + (r.inc ? "" : " fora") },
+          el("span", { class: "dia-rotulo", text: r.rotulo }),
+          trilha,
+          el("span", { class: "dia-prox", text: quando }),
+          el("span", { class: "so-leitor", text: `${r.rotulo}: ${resumo}; próxima: ${quando}.` }));
+      });
+      const legenda = el("div", { class: "legenda dia-legenda", "aria-hidden": "true" },
+        ...[["concluida", "concluída"], ["erro", "erro"], ["cancelada", "cancelada"], ["rodando", "rodando"], ["futura", "próxima"]]
+          .map(([c, t]) => el("span", { class: "dia-leg " + c, text: t })));
+      caixa.replaceChildren(escala, ...linhas, legenda);
+    }
+    async function atualizar() {
+      const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
+      const [c, t] = await Promise.all([
+        sb.from("configuracoes").select("chave,valor").in("chave", ["reef_auto_busca", "reef_auto_kemis", "automacao_auto"]),
+        sb.from("tarefas").select("sistema,acao,status,criado_em,automatica").gte("criado_em", inicio.toISOString())
+          .order("criado_em", { ascending: true }).limit(500),
+      ]);
+      confs = {};
+      for (const x of c.data || []) confs[x.chave] = x.valor || {};
+      deHoje = t.data || [];
+      desenhar();
+    }
+    vigiarRobo((info) => { agenda = (info.r && info.r.info && info.r.info.agenda) || {}; desenhar(); });
+    vigiarSistema((e) => { ligado = e.estado === "ligado"; desenhar(); });
+    atualizar();
+    setInterval(desenhar, 30000);   // a agulha anda
+    return { atualizar };
+  }
+
   async function iniciarPagina(ativo) {
     if (!sb) { location.replace("index.html"); return null; }
     const s = await exigirLogin();
@@ -573,6 +672,6 @@
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
-    QuadroTarefa, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica,
+    QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica,
   };
 })();

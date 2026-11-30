@@ -106,6 +106,11 @@
     $("#bt-iniciar").hidden = sistemaLigado;
     $("#bt-iniciar").lastChild.textContent = e.estado === "erro" ? " Iniciar de novo" : " Iniciar";
     $("#bt-parar").hidden = !sistemaLigado;
+    // com o automático ligado a opção mostra o modo atual; para trocar: Parar e Iniciar de novo
+    const so = $("#so-conferir");
+    if (sistemaLigado) so.checked = !!e.v.so_conferir;
+    so.disabled = sistemaLigado;
+    so.closest("label").title = sistemaLigado ? "Para trocar, clique em Parar e depois em Iniciar." : "";
     const caixa = $("#auto-erro");
     caixa.hidden = e.estado !== "erro";
     if (e.estado === "erro") {
@@ -141,19 +146,20 @@
   }
 
   async function ligar() {
-    const p = problemasConfig();
+    const soConferir = $("#so-conferir").checked;
+    const p = problemasConfig().filter((x) => !(soConferir && /destinatário/.test(x)));
     if (p.length) {
       $("#config").open = true;
       return avisar("Antes de iniciar: " + p.join("; ") + ".", "erro");
     }
-    const falta = acessosFaltando();
+    const falta = acessosFaltando().filter((n) => !(soConferir && n === "Gmail"));   // só conferir não envia e-mail
     if (falta.length) {
       $("#acessos").open = true;
       return avisar(`Antes de iniciar, preencha em Acessos do robô: ${falta.join(", ")}.`, "erro");
     }
     const bt = $("#bt-iniciar");
     bt.disabled = true;
-    await SMS.ligarSistema(true);
+    await SMS.ligarSistema(true, { so_conferir: soConferir });
     bt.disabled = false;
   }
 
@@ -181,11 +187,11 @@
     const prox = new Date(new Date(ult).getTime() + Math.max(minutos || 30, 10) * 60000);
     return prox <= agora ? agora : prox;
   }
-  function proximaBuscaData(hora) {
+  function proximaBuscaData(hora, chaveDia) {
     if (!sistemaLigado) return null;
     const [h, m] = String(hora || "07:00").split(":").map(Number);
     const alvo = new Date(); alvo.setHours(h || 0, m || 0, 0, 0);
-    if (agenda.reef_busca_dia === SMS.isoLocal(new Date())) { alvo.setDate(alvo.getDate() + 1); return alvo; }
+    if (agenda[chaveDia || "reef_busca_dia"] === SMS.isoLocal(new Date())) { alvo.setDate(alvo.getDate() + 1); return alvo; }
     return alvo <= new Date() ? new Date() : alvo;
   }
   function textoProxima(d) {
@@ -195,64 +201,14 @@
     return SMS.isoLocal(d) === SMS.isoLocal(agora) ? `às ${horaDe(d)}` : `amanhã às ${horaDe(d)}`;
   }
   function proximaIntervalo(chave, minutos) { return textoProxima(proximaIntervaloData(chave, minutos)); }
-  function proximaBusca(hora) { return textoProxima(proximaBuscaData(hora)); }
+  function proximaBusca(hora, chaveDia) { return textoProxima(proximaBuscaData(hora, chaveDia)); }
 
-  // ------------------------------------------------------------------ linha do dia (24 h, em quartos de 4 h)
-  let deHoje = [];         // tarefas criadas hoje
-  const NOME_SIT = { concluida: "concluída", erro: "erro", cancelada: "cancelada", rodando: "rodando", pendente: "na fila" };
-  function fracaoDoDia(d) { return (d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 1440; }
-  function desenharDia() {
-    const caixa = $("#linha-dia");
-    if (!caixa) return;
-    const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
-    const agora = new Date();
-    const raias = [
-      { rotulo: "REEF", inc: b.ligado !== false, prox: proximaBuscaData(b.hora), de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
-      { rotulo: "Kemis", inc: k.ligado !== false, prox: proximaIntervaloData("reef_kemis", k.minutos), de: (t) => t.sistema === "reef" && t.acao === "kemis" },
-      { rotulo: "Automação", inc: a.ligado !== false, prox: proximaIntervaloData("automacao", a.minutos), de: (t) => t.sistema === "automacao" },
-    ];
-    caixa.style.setProperty("--agora", fracaoDoDia(agora).toFixed(4));
-    const escala = el("div", { class: "dia-escala", "aria-hidden": "true" },
-      el("span"),
-      el("div", { class: "dia-horas" },
-        ...[0, 4, 8, 12, 16, 20, 24].map((h) => el("span", { class: "dia-hora", style: `--x:${h / 24}`, text: pad(h % 24 === 0 && h ? 24 : h) })),
-        el("span", { class: "dia-agora", text: "agora " + horaDe(agora) })),
-      el("span", { class: "dia-prox dia-cab", text: "Próxima" }));
-    const linhas = raias.map((r) => {
-      const tarefas = deHoje.filter(r.de);
-      const conta = {};
-      tarefas.forEach((t) => { conta[t.status] = (conta[t.status] || 0) + 1; });
-      const trilha = el("div", { class: "trilha", "aria-hidden": "true" },
-        ...tarefas.map((t) => {
-          const m = el("span", { class: "marca-dia " + t.status, style: `--x:${fracaoDoDia(new Date(t.criado_em)).toFixed(4)}` });
-          SMS.dica(m, `${SMS.nomeAcao(t)}${t.automatica ? " (automático)" : ""}: ${NOME_SIT[t.status] || t.status} às ${horaDe(new Date(t.criado_em))}`, { semFoco: true });
-          return m;
-        }));
-      const prox = r.inc ? r.prox : null;
-      if (prox && SMS.isoLocal(prox) === SMS.isoLocal(agora)) {
-        const m = el("span", { class: "marca-dia futura", style: `--x:${fracaoDoDia(prox).toFixed(4)}` });
-        SMS.dica(m, `Próxima ${r.rotulo}: ${textoProxima(prox)}`, { semFoco: true });
-        trilha.append(m);
-      }
-      const resumo = tarefas.length
-        ? `${tarefas.length} hoje (${Object.entries(conta).map(([s, n]) => `${n} ${NOME_SIT[s] || s}`).join(", ")})`
-        : "nada hoje";
-      const quando = !r.inc ? "fora do automático" : (prox ? textoProxima(prox) : "desligado");
-      return el("div", { class: "dia-raia" + (r.inc ? "" : " fora") },
-        el("span", { class: "dia-rotulo", text: r.rotulo }),
-        trilha,
-        el("span", { class: "dia-prox", text: quando }),
-        el("span", { class: "so-leitor", text: `${r.rotulo}: ${resumo}; próxima: ${quando}.` }));
-    });
-    const legenda = el("div", { class: "legenda dia-legenda", "aria-hidden": "true" },
-      ...[["concluida", "concluída"], ["erro", "erro"], ["cancelada", "cancelada"], ["rodando", "rodando"], ["futura", "próxima"]]
-        .map(([c, t]) => el("span", { class: "dia-leg " + c, text: t })));
-    caixa.replaceChildren(escala, ...linhas, legenda);   // o título "Hoje" fica no cartão (index.html)
-  }
+  // (a linha do dia agora fica no Acompanhamento: SMS.linhaDoDia em comum.js)
 
   let ultimas = {};
   function desenharRotina() {
     const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {}, e = confs.reef_email || {};
+    const pz = confs.reef_auto_prazo || {};
     const origens = [a.kemis !== false && "Kemis", a.asurre !== false && "Asurre", a.sharepoint !== false && "SharePoint"].filter(Boolean).join(", ");
     const itens = [
       { inc: b.ligado !== false, titulo: "REEF – busca diária, e-mail e lançamento", ult: ultimas["reef/buscar"],
@@ -264,13 +220,15 @@
       { inc: a.ligado !== false, titulo: "Automação de Treinamentos", ult: ultimas["automacao/executar"],
         texto: `A cada ${a.minutos || 30} min: ${origens || "nenhuma origem"} → VLP (cursos dos últimos ${a.dias || 30} dias).`,
         prox: proximaIntervalo("automacao", a.minutos) },
+      { inc: pz.ligado !== false, titulo: "REEF – prazo de 3 dias e cobrança pelo app", ult: ultimas["reef/cobrar"],
+        texto: `Todo dia às ${pz.hora || "09:00"}: Data Final = solicitação + 3 dias; sem certificado no Kemis depois do prazo, o colaborador recebe mensagem no app (de 3 em 3 dias). Confere quem leu as mensagens por 7 dias.`,
+        prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
     ];
     $("#rotina").replaceChildren(...itens.map((i) => el("li", { class: i.inc ? "" : "fora" },
       el("div", { class: "rotina-texto" }, el("b", { text: i.titulo }), el("span", { class: "dica", text: i.inc ? i.texto : "Fora do automático (Configurações)." })),
       el("div", { class: "rotina-quando" },
         el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "—", i.ult ? SMS.seloStatus(i.ult.status) : ""),
         el("span", { class: "dica" }, "Próxima: ", el("b", { text: i.inc ? i.prox : "—" }))))));
-    desenharDia();
   }
 
   // ------------------------------------------------------------------ configurações
@@ -313,6 +271,11 @@
     $("#c-auto-kemis").checked = a.kemis !== false;
     $("#c-auto-asurre").checked = a.asurre !== false;
     $("#c-auto-sp").checked = a.sharepoint !== false;
+    const pz = confs.reef_auto_prazo || {};
+    $("#c-prazo-inc").checked = pz.ligado !== false;
+    $("#c-prazo-hora").value = pz.hora || "09:00";
+    $("#c-prazo-titulo").value = pz.titulo || "Treinamento NR - prazo REEF";
+    $("#c-prazo-texto").value = pz.texto || "";
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
     desenharRotina();
@@ -333,10 +296,14 @@
     if (busca.ligado && !cursos.length) return avisar("Marque pelo menos um treinamento na busca diária.", "erro");
     if (busca.ligado && !email.para) return avisar("Preencha o destinatário do e-mail da REEF.", "erro");
     if (auto.ligado && !(auto.kemis || auto.asurre || auto.sharepoint)) return avisar("Marque pelo menos uma origem da Automação.", "erro");
+    const prazo = { ...(confs.reef_auto_prazo || {}), ligado: $("#c-prazo-inc").checked, hora: $("#c-prazo-hora").value || "09:00",
+      titulo: $("#c-prazo-titulo").value.trim(), texto: $("#c-prazo-texto").value.trim() };
+    if (prazo.ligado && (!prazo.titulo || !prazo.texto)) return avisar("Preencha o título e o texto da mensagem de cobrança.", "erro");
     const bt = $("#bt-salvar-config");
     bt.disabled = true;
     let ok = true;
-    for (const [chave, valor] of [["reef_auto_busca", busca], ["reef_email", email], ["reef_auto_kemis", kemis], ["automacao_auto", auto]]) {
+    for (const [chave, valor] of [["reef_auto_busca", busca], ["reef_email", email], ["reef_auto_kemis", kemis], ["automacao_auto", auto],
+      ["reef_auto_prazo", prazo]]) {
       const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", chave).select();
       if (error || !data || !data.length) {
         ok = false;
@@ -472,29 +439,18 @@
     }, 3000);
   }
 
-  // ------------------------------------------------------------------ últimas tarefas
+  // ------------------------------------------------------------------ últimas tarefas (para os cartões das telas manuais e o "O que roda sozinho")
   async function carregarTarefas() {
     const lista = await SMS.listarTarefas(null, null, 10);
-    SMS.tabela($("#tab-tarefas"), [
-      { chave: "criado_em", titulo: "Quando", nw: true, fmt: (t) => SMS.dataHora(t.criado_em) },
-      { chave: "acao", titulo: "Tarefa", fmt: (t) => SMS.nomeAcao(t) + (t.automatica ? " (automático)" : "") },
-      { chave: "status", titulo: "Situação", fmt: (t) => SMS.seloStatus(t.status) },
-      { chave: "resumo", titulo: "Resultado", fmt: (t) => SMS.resumoCurto(t) },
-    ], lista, (t) => (t.status === "erro" ? "erro" : ""));
     for (const [sistema, alvo] of [["reef", "#ult-reef"], ["automacao", "#ult-automacao"]]) {
       const t = lista.find((x) => x.sistema === sistema);
       $(alvo).replaceChildren(t ? el("span", {}, `Última: ${SMS.nomeAcao(t)} em ${SMS.dataHora(t.criado_em)} `, SMS.seloStatus(t.status)) : "Nenhuma tarefa ainda.");
     }
     // última execução automática de cada rotina
     const { data } = await sb.from("tarefas").select("sistema,acao,status,criado_em").eq("automatica", true)
-      .in("acao", ["buscar", "kemis", "executar"]).order("criado_em", { ascending: false }).limit(30);
+      .in("acao", ["buscar", "kemis", "executar", "cobrar"]).order("criado_em", { ascending: false }).limit(30);
     ultimas = {};
     for (const t of data || []) { const k = `${t.sistema}/${t.acao}`; if (!ultimas[k]) ultimas[k] = t; }
-    // tudo o que o robô fez hoje, para a linha do dia
-    const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
-    const r = await sb.from("tarefas").select("sistema,acao,status,criado_em,automatica").gte("criado_em", inicio.toISOString())
-      .order("criado_em", { ascending: true }).limit(500);
-    deHoje = r.data || [];
     desenharRotina();
   }
 

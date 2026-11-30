@@ -1,4 +1,4 @@
-/* SMS Web – Acompanhamento: estado do automático, tarefa de agora, histórico e detalhe com resultado */
+/* SMS Web – Acompanhamento: tarefa de agora, linha do dia, histórico e detalhe com resultado */
 (function () {
   "use strict";
   const { sb, el, $ } = SMS;
@@ -50,6 +50,14 @@
       },
       legenda: [["ok", "Gravado no VLP"], ["atencao", "Pendente / conferir"], ["neutra", "Nada a fazer"], ["erro", "Erro"]],
     },
+    "reef/cobrar": {
+      tabela: "reef_mensagens", id: (t) => t.id,
+      colunas: [{ chave: "nome", titulo: "Colaborador" }, { chave: "status", titulo: "Leitura" }, { chave: "visualizada", titulo: "Visualizada em", nw: true },
+        { chave: "mensagem", titulo: "Mensagem" }, { chave: "tipo", titulo: "Tipo" }, { chave: "enviada_em", titulo: "Enviada em", nw: true },
+        { chave: "curso", titulo: "Curso", nw: true }, { chave: "solicitacao", titulo: "Solicitação", nw: true }, { chave: "matricula", titulo: "Matrícula", nw: true }],
+      classe: (l) => (l.status === "Lida" ? "ok" : l.status === "Não lida" ? "atencao" : "erro"),
+      legenda: [["ok", "Leu"], ["atencao", "Ainda não leu"], ["erro", "Sem app / não conferido"]],
+    },
   };
   RESULTADOS["reef/regerar"] = { ...RESULTADOS["reef/buscar"], id: (t) => (t.parametros || {}).busca_id };
   RESULTADOS["reef/lancar"] = RESULTADOS["reef/enviar"];
@@ -69,25 +77,14 @@
     }
     if (k === "reef/kemis") return [["Período", r.periodo || "—"], ["Aprovados", r.aprovados ?? 0], ["Atualizados p/ Apto", r.atualizados ?? 0, r.atualizados ? "ok" : ""],
       ["Para atualizar", r.para_atualizar ?? 0, r.para_atualizar ? "atencao" : ""], ["Sem certificado ainda", r.sem_certificado ?? 0], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
+    if (k === "reef/cobrar") return [["Solicitações REEF", r.solicitacoes ?? 0], ["Data Final acertada", r.datas_acertadas ?? 0, r.datas_acertadas ? "ok" : ""],
+      ["Prazo vencido", r.vencidas ?? 0, r.vencidas ? "atencao" : ""], [r.gravar === false ? "Seriam cobrados" : "Cobrados pelo app", r.cobrados ?? 0, r.cobrados ? "atencao" : ""],
+      ["Leram", r.lidas ?? 0, "ok"], ["Não leram", r.nao_lidas ?? 0, r.nao_lidas ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     if (k === "automacao/executar") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     return [];
   }
   const errosItens = (t) => ((t.resumo || {}).erros || 0);
-
-  // ------------------------------------------------------------------ estado do automático
-  function mostrarEstado(e) {
-    $("#estado").className = "cartao controle compacto " + e.estado;
-    $("#estado-texto").textContent = e.texto;
-    $("#estado-detalhe").textContent = e.estado === "erro" ? "Corrija o problema e clique em Iniciar de novo no Painel." : e.detalhe;
-    const caixa = $("#estado-erro");
-    caixa.hidden = e.estado !== "erro";
-    if (e.estado === "erro") {
-      caixa.replaceChildren(el("span", {}, el("b", { text: "Parado por erro" }), e.v.parado_em ? ` em ${SMS.dataHora(e.v.parado_em)}` : "", ": "),
-        el("span", { text: e.v.parado_por_erro }),
-        e.v.tarefa_erro ? el("button", { class: "link", type: "button", text: "Ver a tarefa que falhou", onclick: () => abrirDetalhe(e.v.tarefa_erro) }) : null);
-    }
-  }
 
   // ------------------------------------------------------------------ agora
   let quadroAgora, tarefaAgora = null;
@@ -172,7 +169,7 @@
     if (!(await SMS.iniciarPagina("acompanhamento"))) return;
     quadroAgora = SMS.QuadroTarefa($("#agora"), { resumo: chips, aoTerminar: () => setTimeout(contarFila, 1000) });
     quadroDetalhe = SMS.QuadroTarefa($("#detalhe-quadro"), { resumo: chips, aoTerminar: carregarLinhas });
-    SMS.vigiarSistema(mostrarEstado);
+    const dia = SMS.linhaDoDia($("#linha-dia"));
     SMS.vigiarRobo((info) => { if (info.r && info.r.tarefa) seguirAgora(info.r.tarefa); });
     for (const id of ["#f-sistema", "#f-status", "#f-auto"]) $(id).addEventListener("change", carregarHistorico);
     $("#d-filtro").addEventListener("input", desenharDetalhe);
@@ -182,9 +179,9 @@
     let espera = null;
     sb.channel("acomp-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => {
       clearTimeout(espera);
-      espera = setTimeout(() => { carregarHistorico(); contarFila(); }, 400);
+      espera = setTimeout(() => { carregarHistorico(); contarFila(); dia.atualizar(); }, 400);
     }).subscribe();
-    setInterval(() => { carregarHistorico(); contarFila(); }, 15000);
+    setInterval(() => { carregarHistorico(); contarFila(); dia.atualizar(); }, 15000);
     const m = /tarefa=([^&]+)/.exec(location.hash);
     if (m) abrirDetalhe(decodeURIComponent(m[1]));
   }
