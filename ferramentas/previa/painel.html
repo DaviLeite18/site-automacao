@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Painel · prévia</title>
+  <link rel="icon" href="../../assets/img/fc.ico">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/app.css">
+</head>
+<body data-pagina="painel">
+  <!-- Prévia visual com dados de exemplo. A marcação de <main> é a mesma do index.html (#tela-painel). -->
+  <main class="pagina">
+    <div class="cabeca">
+      <h1>Painel</h1>
+    </div>
+
+    <div class="painel-grade">
+      <section class="cartao controle placa" id="controle" aria-labelledby="auto-texto">
+        <div class="controle-linha">
+          <span class="bola" aria-hidden="true"></span>
+          <div class="estado">
+            <b id="auto-texto" aria-live="polite">…</b>
+            <div class="dica" id="auto-detalhe"></div>
+          </div>
+          <div class="controle-botoes">
+            <button class="bt primario grande" id="bt-iniciar" type="button" hidden><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
+            <button class="bt perigo grande" id="bt-parar" type="button" hidden><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
+            <a class="bt linha grande" href="acompanhamento.html">Ver o Acompanhamento <span class="icone i-seta" aria-hidden="true"></span></a>
+          </div>
+        </div>
+        <label class="marca-opcao so-conferir"><input type="checkbox" id="so-conferir">
+          <span><b>Só conferir</b>: roda sem gravar nem enviar nada.</span></label>
+        <div class="aviso erro" id="auto-erro" hidden></div>
+        <div class="aviso codigo-kemis" id="kemis-codigo" hidden>
+          <span><b>Código do Kemis:</b> veja o e-mail da conta do Kemis.</span>
+          <form id="form-kemis-codigo">
+            <input type="text" id="kemis-codigo-valor" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Código do Kemis" required>
+            <button class="bt primario" type="submit">Enviar código</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="cartao robo-cartao" aria-labelledby="robo-titulo">
+        <div class="robo-grande" id="robo-grande">
+          <h2 id="robo-titulo"><span class="icone i-robo" aria-hidden="true"></span>Robô no servidor</h2>
+          <div class="estado">
+            <span class="bola" aria-hidden="true"></span>
+            <b id="robo-texto">…</b>
+          </div>
+          <div class="dica" id="robo-detalhe"></div>
+          <p class="dica ligar">Para ligar, abra <b>INICIAR_ROBO.bat</b> no servidor.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="cartao" aria-labelledby="rotina-titulo">
+      <h2 id="rotina-titulo"><span class="icone i-automacao" aria-hidden="true"></span>O que roda sozinho</h2>
+      <ul class="rotina" id="rotina"></ul>
+    </section>
+
+    <h2 class="secao-titulo">Ajustes do robô</h2>
+
+    <details class="cartao config" id="acessos">
+      <summary><span class="icone i-chave" aria-hidden="true"></span><span class="config-titulo">Acessos do robô</span><span class="dica" id="a-resumo">logins e senhas que o robô usa</span></summary>
+      <div class="config-corpo">
+        <p class="dica intro">A senha é criptografada no navegador e só o robô consegue ler. Em branco, mantém a atual.</p>
+        <p class="aviso" id="a-sem-chave" hidden></p>
+        <div class="grade">
+          <fieldset class="bloco"><legend>VLP</legend>
+            <div class="campos">
+              <label class="campo"><span>Usuário</span><input type="text" id="a-vlp-usuario" autocomplete="off" spellcheck="false"></label>
+              <label class="campo"><span>Senha</span><input type="password" id="a-vlp-senha" autocomplete="new-password"></label>
+            </div>
+            <p class="dica acesso-estado" id="a-vlp-estado"></p>
+          </fieldset>
+          <fieldset class="bloco"><legend>Kemis</legend>
+            <div class="campos">
+              <label class="campo"><span>E-mail</span><input type="email" id="a-kemis-usuario" autocomplete="off" spellcheck="false"></label>
+              <label class="campo"><span>Senha</span><input type="password" id="a-kemis-senha" autocomplete="new-password"></label>
+            </div>
+            <p class="dica acesso-estado" id="a-kemis-estado"></p>
+          </fieldset>
+          <fieldset class="bloco"><legend>Asurre</legend>
+            <div class="campos">
+              <label class="campo"><span>Usuário</span><input type="text" id="a-asurre-usuario" autocomplete="off" spellcheck="false"></label>
+              <label class="campo"><span>Senha</span><input type="password" id="a-asurre-senha" autocomplete="new-password"></label>
+            </div>
+            <p class="dica acesso-estado" id="a-asurre-estado"></p>
+          </fieldset>
+          <fieldset class="bloco"><legend>Conta Microsoft (SharePoint)</legend>
+            <div class="campos">
+              <label class="campo"><span>E-mail</span><input type="email" id="a-microsoft-usuario" autocomplete="off" spellcheck="false"></label>
+              <label class="campo"><span>Senha</span><input type="password" id="a-microsoft-senha" autocomplete="new-password"></label>
+            </div>
+            <p class="dica acesso-estado" id="a-microsoft-estado"></p>
+          </fieldset>
+          <fieldset class="bloco"><legend>Gmail que envia o e-mail da REEF</legend>
+            <div class="campos">
+              <label class="campo"><span>E-mail</span><input type="email" id="a-gmail-usuario" autocomplete="off" spellcheck="false"></label>
+              <label class="campo"><span>Senha de app (16 letras)</span><input type="password" id="a-gmail-senha" autocomplete="new-password"></label>
+            </div>
+            <p class="dica acesso-estado" id="a-gmail-estado"></p>
+          </fieldset>
+        </div>
+        <div class="botoes">
+          <button class="bt primario" id="bt-salvar-acessos" type="button"><span class="icone i-salvar" aria-hidden="true"></span> Salvar acessos</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="cartao config" id="config">
+      <summary><span class="icone i-ajustes" aria-hidden="true"></span><span class="config-titulo">Configurações do automático</span></summary>
+      <div class="config-corpo">
+        <div class="grade">
+          <fieldset class="bloco"><legend>REEF – busca diária + e-mail</legend>
+            <label class="marca-opcao"><input type="checkbox" id="c-busca-inc"> Incluir no automático</label>
+            <div class="campos">
+              <label class="campo"><span>Horário</span><input type="time" id="c-busca-hora"></label>
+              <div class="campo"><span>Treinamentos</span><div class="marcas" id="c-busca-cursos"></div></div>
+              <label class="marca-opcao"><input type="checkbox" id="c-busca-kemis"> Conferir antes no Kemis</label>
+            </div>
+          </fieldset>
+          <fieldset class="bloco"><legend>E-mail para a REEF</legend>
+            <div class="campos">
+              <label class="campo largo"><span>Para</span><input type="text" id="c-para" placeholder="e-mail da REEF"></label>
+              <label class="campo largo"><span>Cópia (Cc)</span><input type="text" id="c-cc"></label>
+              <label class="campo largo"><span>Assunto</span><input type="text" id="c-assunto"></label>
+              <label class="campo largo"><span>Mensagem</span><textarea id="c-mensagem" rows="3"></textarea></label>
+            </div>
+            <div class="marcas"><label class="marca-opcao"><input type="checkbox" id="c-msgapp"> Avisar os colaboradores pelo app do VLP</label></div>
+            <p class="dica" id="c-remetente"></p>
+          </fieldset>
+          <fieldset class="bloco"><legend>Certificados Kemis → VLP</legend>
+            <label class="marca-opcao"><input type="checkbox" id="c-kemis-inc"> Incluir no automático</label>
+            <div class="campos">
+              <label class="campo"><span>A cada (min)</span><input type="number" id="c-kemis-min" min="10" max="720" step="10"></label>
+              <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="c-kemis-dias" min="1" max="365"></label>
+            </div>
+          </fieldset>
+          <fieldset class="bloco"><legend>Automação de Treinamentos</legend>
+            <label class="marca-opcao"><input type="checkbox" id="c-auto-inc"> Incluir no automático</label>
+            <div class="campos">
+              <label class="campo"><span>A cada (min)</span><input type="number" id="c-auto-min" min="10" max="720" step="10"></label>
+              <label class="campo"><span>Período (dias até hoje)</span><input type="number" id="c-auto-dias" min="1" max="365"></label>
+              <div class="campo"><span>Origens</span>
+                <div class="marcas">
+                  <label class="marca-opcao"><input type="checkbox" id="c-auto-kemis"> Kemis</label>
+                  <label class="marca-opcao"><input type="checkbox" id="c-auto-asurre"> Asurre</label>
+                  <label class="marca-opcao"><input type="checkbox" id="c-auto-sp"> SharePoint</label>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="bloco"><legend>REEF – prazo e cobrança pelo app</legend>
+            <label class="marca-opcao"><input type="checkbox" id="c-prazo-inc"> Incluir no automático</label>
+            <div class="campos">
+              <label class="campo"><span>Horário</span><input type="time" id="c-prazo-hora"></label>
+              <label class="campo largo"><span>Título da mensagem</span><input type="text" id="c-prazo-titulo" maxlength="100"></label>
+              <label class="campo largo"><span>Mensagem de cobrança</span><textarea id="c-prazo-texto" rows="3"></textarea></label>
+            </div>
+            <p class="dica">Prazo de 3 dias após a solicitação. Sem certificado, cobra no app a cada 3 dias.</p>
+          </fieldset>
+        </div>
+        <div class="botoes">
+          <button class="bt primario" id="bt-salvar-config" type="button"><span class="icone i-salvar" aria-hidden="true"></span> Salvar configurações</button>
+          <span class="dica" id="c-info"></span>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <script src="dados.js"></script>
+  <script src="previa.js"></script>
+</body>
+</html>

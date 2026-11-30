@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>SMS Treinamentos · prévia</title>
+  <link rel="icon" href="../../assets/img/fc.ico">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/app.css">
+</head>
+<body data-pagina="login">
+  <!-- Prévia do login: mesma marcação do index.html (#tela-login). -->
+  <div class="login-fundo" id="tela-login">
+    <main class="login">
+      <section class="login-marca">
+        <img class="login-logo" src="../../assets/img/fratelli-vertical.png" alt="Fratelli Cosulich" width="600" height="198">
+        <h1>SMS Treinamentos</h1>
+        <p>Treinamentos do SMS em dia no VLP.</p>
+        <ul>
+          <li><span class="icone i-reef" aria-hidden="true"></span>Agendamento REEF</li>
+          <li><span class="icone i-automacao" aria-hidden="true"></span>Automação de Treinamentos</li>
+        </ul>
+      </section>
+
+      <section class="login-corpo">
+        <form id="form-login" autocomplete="on">
+          <h2>Entrar</h2>
+          <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
+          <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
+          <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
+          <button class="link" type="button" id="bt-esqueci">Esqueci a senha</button>
+        </form>
+
+        <form id="form-nova-senha" hidden>
+          <h2>Criar senha</h2>
+          <p class="aviso">Crie a sua senha (mínimo 8 caracteres).</p>
+          <label class="campo"><span>Nova senha</span><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" required></label>
+          <label class="campo"><span>Repita a senha</span><input type="password" id="nova-senha2" autocomplete="new-password" minlength="8" required></label>
+          <button class="bt primario" type="submit">Salvar senha e entrar</button>
+        </form>
+
+        <p class="aviso erro" id="sem-config" hidden>
+          O site ainda não foi ligado ao Supabase. Preencha <b>web/assets/js/config.js</b> (veja o LEIA-ME).
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <script src="dados.js"></script>
+  <script src="../../assets/js/efeitos.js"></script>
+  <script src="previa.js"></script>
+</body>
+</html>

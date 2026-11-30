@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agendamento REEF · prévia</title>
+  <link rel="icon" href="../../assets/img/fc.ico">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/app.css">
+</head>
+<body data-pagina="reef">
+  <!-- Prévia visual com dados de exemplo. A marcação de <main> é a mesma do reef.html. -->
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Agendamento REEF <span class="tag-avancado">tela manual</span></h1>
+        <p>NR-12, NR-20/26 e NR-11/17: formulário da REEF, lançamento no VLP e certificados do Kemis.</p>
+      </div>
+    </div>
+    <p class="aviso faixa-manual">Esta é a tela manual (avançado). No dia a dia, use <a href="painel.html">Painel → Iniciar</a>: o robô faz tudo sozinho
+      e você acompanha em <a href="acompanhamento.html">Acompanhamento</a>.</p>
+    <div class="abas" id="abas"></div>
+
+    <section data-painel="buscar" hidden>
+      <div class="cartao">
+        <h2><span class="num">1</span> Buscar no VLP e gerar o formulário</h2>
+        <p class="dica intro">Relatório do VLP: <b>a vencer em 90 dias + vencidos há até 120 dias</b>. Usa o usuário/senha do VLP salvos no servidor.</p>
+        <div class="campos">
+          <div class="campo"><span>Treinamentos</span><div class="marcas" id="cursos"></div></div>
+          <label class="marca-opcao"><input type="checkbox" id="conf-kemis" checked> Conferir antes no Kemis (já solicitado / com certificado)</label>
+        </div>
+        <div class="botoes"><button class="bt primario" id="bt-buscar" type="button">Buscar e gerar formulário</button></div>
+        <div id="quadro-busca"></div>
+      </div>
+
+      <div class="cartao">
+        <h2>Resultado da busca</h2>
+        <div class="campos">
+          <label class="campo meio"><span>Busca</span><select id="sel-busca"></select></label>
+          <div class="campo"><span>Arquivos</span><div class="botoes junto" id="arq-busca"></div></div>
+        </div>
+        <div class="resumo solto" id="chips-busca"></div>
+        <div class="ferramentas">
+          <input type="text" class="busca" id="filtro-texto" placeholder="Filtrar por nome, função, unidade..." aria-label="Filtrar">
+          <select id="filtro-status" aria-label="Mostrar">
+            <option value="todos">Todos</option><option value="inc">No formulário</option>
+            <option value="ret">Retirados</option><option value="obs">Com observação</option>
+          </select>
+          <button class="bt primario" id="bt-aplicar" type="button" disabled>Aplicar mudanças</button>
+          <button class="bt linha" id="bt-desfazer" type="button" hidden>Desfazer</button>
+        </div>
+        <div class="tabela-caixa" id="tab-colab"></div>
+        <div class="legenda"><span class="ok">No formulário</span><span class="atencao">No formulário – conferir observação</span><span class="neutra">Retirado</span></div>
+        <p class="dica">Marque/desmarque "Form." para tirar ou incluir alguém e clique em <b>Aplicar mudanças</b>: o robô gera o formulário de novo.</p>
+      </div>
+    </section>
+
+    <section data-painel="enviar" hidden>
+      <div class="cartao">
+        <h2><span class="num">2</span> Enviar o formulário e lançar no VLP</h2>
+        <div id="env-busca" class="aviso"></div>
+        <div class="campos">
+          <label class="campo meio"><span>Para</span><input type="text" id="env-para" placeholder="e-mail da REEF"></label>
+          <label class="campo meio"><span>Cópia (Cc)</span><input type="text" id="env-cc"></label>
+          <label class="campo largo"><span>Assunto</span><input type="text" id="env-assunto"></label>
+          <label class="campo largo"><span>Mensagem</span><textarea id="env-mensagem" rows="4"></textarea></label>
+        </div>
+        <div class="marcas">
+          <label class="marca-opcao"><input type="checkbox" id="env-lancar" checked> Depois do envio, criar as solicitações "Em andamento" no VLP</label>
+          <label class="marca-opcao"><input type="checkbox" id="env-msgapp" checked> Avisar os colaboradores pelo app do VLP</label>
+        </div>
+        <p class="dica" id="env-remetente"></p>
+        <div class="botoes">
+          <button class="bt primario" id="bt-enviar" type="button">Enviar e-mail e lançar</button>
+          <button class="bt linha" id="bt-conferir-lanc" type="button">Só conferir no VLP</button>
+          <button class="bt linha" id="bt-lancar" type="button">Só lançar no VLP (sem e-mail)</button>
+        </div>
+        <div id="quadro-enviar"></div>
+        <div class="tabela-caixa solta" id="tab-lanc" hidden></div>
+      </div>
+    </section>
+
+    <section data-painel="kemis" hidden>
+      <div class="cartao">
+        <h2><span class="num">3</span> Certificados (Kemis → VLP)</h2>
+        <p class="dica intro">Quem foi APROVADO no Kemis no período: baixa o certificado e passa a solicitação do VLP para Apto (se não houver, cria).</p>
+        <div class="campos">
+          <label class="campo"><span>Curso de</span><input type="date" id="k-ini"></label>
+          <label class="campo"><span>até</span><input type="date" id="k-fim"></label>
+          <label class="campo meio"><span>Só estes nomes (opcional, um por linha)</span><textarea id="k-nomes" rows="2"></textarea></label>
+        </div>
+        <div class="botoes">
+          <button class="bt linha" id="bt-k-conferir" type="button">Buscar no Kemis e conferir</button>
+          <button class="bt primario" id="bt-k-atualizar" type="button">Conferir e atualizar no VLP</button>
+        </div>
+      </div>
+      <div class="cartao">
+        <h2>Verificações</h2>
+        <div class="campos"><label class="campo meio"><span>Mostrar</span><select id="sel-kemis"></select></label></div>
+        <div id="quadro-kemis"></div>
+        <div class="ferramentas">
+          <input type="text" class="busca" id="k-filtro" placeholder="Filtrar por nome / curso..." aria-label="Filtrar">
+          <select id="k-filtro-sit" aria-label="Mostrar">
+            <option value="todos">Todos</option><option value="atencao">Vai atualizar</option>
+            <option value="ok">Atualizadas</option><option value="erro">Erro / pendência</option>
+          </select>
+        </div>
+        <div class="tabela-caixa" id="tab-cert"></div>
+        <div class="legenda"><span class="atencao">Vai atualizar</span><span class="ok">Atualizada</span><span class="neutra">Nada a fazer</span><span class="erro">Erro / pendência</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="dados.js"></script>
+  <script src="previa.js"></script>
+</body>
+</html>

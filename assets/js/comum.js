@@ -233,13 +233,27 @@
       btRecolher.lastChild.textContent = recolhido ? "Abrir o menu" : "Recolher o menu";
     }
     btRecolher.addEventListener("click", () => {
-      if (media.matches) { raiz.classList.toggle("menu-recolhido"); btRecolher.setAttribute("aria-expanded", String(!raiz.classList.contains("menu-recolhido"))); return; }
+      if (media.matches) {
+        const recolhido = raiz.classList.toggle("menu-recolhido");
+        btRecolher.setAttribute("aria-expanded", String(!recolhido));
+        btRecolher.lastChild.textContent = recolhido ? "Abrir o menu" : "Fechar o menu";
+        return;
+      }
       prefRecolhido = !prefRecolhido;
       try { localStorage.setItem("menu:recolhido", prefRecolhido ? "1" : "0"); } catch (e) { /* idem */ }
       aplicarMenu();
     });
     media.addEventListener("change", aplicarMenu);
     aplicarMenu();
+    // no celular o menu abre como uma folha de tela inteira: Esc fecha e o foco volta para o botão
+    const celular = matchMedia("(max-width: 900px)");
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !celular.matches || raiz.classList.contains("menu-recolhido")) return;
+      raiz.classList.add("menu-recolhido");
+      btRecolher.setAttribute("aria-expanded", "false");
+      btRecolher.lastChild.textContent = "Abrir o menu";
+      btRecolher.focus();
+    });
     const topo = el("header", { class: "topo", id: "menu-lateral" },
       el("div", { class: "topo-dentro" },
         btRecolher,
@@ -265,6 +279,8 @@
     const conteudo = document.querySelector("main.pagina");
     if (conteudo) { if (!conteudo.id) conteudo.id = "conteudo"; conteudo.setAttribute("tabindex", "-1"); }
     document.body.prepend(topo);
+    // só depois do primeiro quadro a folha passa a acompanhar o menu ao recolher (nada desliza ao abrir a página)
+    requestAnimationFrame(() => requestAnimationFrame(() => raiz.classList.add("menu-pronto")));
     if (conteudo) document.body.prepend(el("a", { class: "pular", href: "#" + conteudo.id, text: "Pular para o conteúdo" }));
     vigiarRobo((info) => {
       pill.className = "robo " + info.estado;

@@ -17,36 +17,20 @@
   }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { for (const k in cache) delete cache[k]; });
 
-  // ------------------------------------------------------------------ texto que decodifica
+  // ------------------------------------------------------------------ troca de texto do estado
   /**
-   * Mostra `texto` em `alvo` com caracteres embaralhados que se resolvem da esquerda para a direita.
-   * O leitor de tela recebe só o texto final (o embaralhado fica em aria-hidden). Não repete se o texto não mudou.
+   * Troca o texto de `alvo` (a palavra do estado). O texto novo entra com um fade curto (.decodifica no app.css,
+   * 120ms) e só quando muda de verdade; nada embaralha, e "reduzir movimento" troca na hora.
+   * Mantém o nome antigo porque o painel.js chama SMS.decodificar.
    */
-  const SINAIS = "01<>/#%&*+=?$";   // só ASCII: a Bahnschrift não tem os blocos gráficos
-  function decodificar(alvo, texto, duracao) {
+  function decodificar(alvo, texto) {
     if (!alvo || alvo.dataset.texto === texto) return;
+    const trocou = alvo.dataset.texto !== undefined;
     alvo.dataset.texto = texto;
-    const leitor = document.createElement("span");
-    leitor.className = "so-leitor";
-    leitor.textContent = texto;
     const visivel = document.createElement("span");
-    visivel.setAttribute("aria-hidden", "true");
-    visivel.className = "decodifica";
-    alvo.replaceChildren(leitor, visivel);
-    if (calmo.matches) { visivel.textContent = texto; return; }
-    const total = duracao || 650, inicio = performance.now();
-    const quadro = (agora) => {
-      if (alvo.dataset.texto !== texto) return;            // chegou outro texto no meio
-      const p = Math.min((agora - inicio) / total, 1);
-      const pronto = Math.floor(p * texto.length);
-      let s = texto.slice(0, pronto);
-      for (let i = pronto; i < texto.length; i++) {
-        s += texto[i] === " " ? " " : SINAIS[(Math.random() * SINAIS.length) | 0];
-      }
-      visivel.textContent = s;
-      if (p < 1) requestAnimationFrame(quadro);
-    };
-    requestAnimationFrame(quadro);
+    visivel.textContent = texto;
+    if (trocou && !calmo.matches) visivel.className = "decodifica";
+    alvo.replaceChildren(visivel);
   }
 
   // ------------------------------------------------------------------ radar do login
@@ -151,18 +135,9 @@
   // ------------------------------------------------------------------ início
   function iniciar() {
     const painel = document.querySelector(".login-marca");
-    if (painel) {
-      radar(painel);
-      // o nome decodifica quando o login aparece de fato
-      const h1 = painel.querySelector("h1"), nome = h1.textContent.trim();
-      const vigia = new ResizeObserver(() => {
-        if (!painel.getBoundingClientRect().width) return;
-        vigia.disconnect();
-        decodificar(h1, nome, 1100);
-      });
-      vigia.observe(painel);
-    }
-    holofote();
+    if (painel) radar(painel);
+    // o holofote nos cartões foi aposentado no estilo "folha emoldurada" (movimento só como resposta)
+    void holofote;
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
