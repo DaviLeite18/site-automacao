@@ -247,7 +247,7 @@
     const legenda = el("div", { class: "legenda dia-legenda", "aria-hidden": "true" },
       ...[["concluida", "concluída"], ["erro", "erro"], ["cancelada", "cancelada"], ["rodando", "rodando"], ["futura", "próxima"]]
         .map(([c, t]) => el("span", { class: "dia-leg " + c, text: t })));
-    caixa.replaceChildren(el("h2", { class: "so-leitor", text: "Hoje" }), escala, ...linhas, legenda);
+    caixa.replaceChildren(escala, ...linhas, legenda);   // o título "Hoje" fica no cartão (index.html)
   }
 
   let ultimas = {};

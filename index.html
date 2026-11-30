@@ -16,16 +16,17 @@
       <section class="login-marca">
         <span class="empresa">Fratelli Cosulich</span>
         <h1>SMS Treinamentos</h1>
-        <p>Controle de treinamentos do SMS no VLP.</p>
+        <p>Os treinamentos de segurança do SMS em dia no VLP, com o robô fazendo o trabalho repetido.</p>
         <ul>
-          <li>Agendamento REEF</li>
-          <li>Automação de Treinamentos</li>
+          <li><span class="icone i-reef" aria-hidden="true"></span>Agendamento REEF</li>
+          <li><span class="icone i-automacao" aria-hidden="true"></span>Automação de Treinamentos</li>
         </ul>
       </section>
 
       <section class="login-corpo">
         <form id="form-login" autocomplete="on">
           <h2>Entrar</h2>
+          <p class="dica">Use o e-mail liberado para a equipe do SMS.</p>
           <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
           <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
           <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
@@ -57,43 +58,78 @@
         </div>
       </div>
 
-      <!-- Iniciar / Parar -->
-      <section class="cartao controle placa" id="controle" aria-labelledby="auto-texto">
-        <div class="controle-linha">
-          <span class="bola" aria-hidden="true"></span>
-          <div class="estado">
-            <b id="auto-texto" aria-live="polite">…</b>
-            <div class="dica" id="auto-detalhe"></div>
+      <div class="painel-grade">
+        <!-- Iniciar / Parar -->
+        <section class="cartao controle placa" id="controle" aria-labelledby="auto-texto">
+          <div class="controle-linha">
+            <span class="bola" aria-hidden="true"></span>
+            <div class="estado">
+              <b id="auto-texto" aria-live="polite">…</b>
+              <div class="dica" id="auto-detalhe"></div>
+            </div>
+            <div class="controle-botoes">
+              <button class="bt primario grande" id="bt-iniciar" type="button" hidden><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
+              <button class="bt perigo grande" id="bt-parar" type="button" hidden><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
+              <a class="bt linha grande" href="acompanhamento.html">Ver o Acompanhamento <span class="icone i-seta" aria-hidden="true"></span></a>
+            </div>
           </div>
-          <div class="controle-botoes">
-            <button class="bt primario grande" id="bt-iniciar" type="button" hidden><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
-            <button class="bt perigo grande" id="bt-parar" type="button" hidden><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
-            <a class="bt linha" href="acompanhamento.html">Acompanhamento</a>
+          <div class="aviso erro" id="auto-erro" hidden></div>
+          <div class="aviso codigo-kemis" id="kemis-codigo" hidden>
+            <span><b>Código do Kemis:</b> o Kemis pediu código de verificação e mandou para o e-mail da conta do Kemis. Digite aqui e depois clique em Iniciar.</span>
+            <form id="form-kemis-codigo">
+              <input type="text" id="kemis-codigo-valor" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Código do Kemis" required>
+              <button class="bt primario" type="submit">Enviar código</button>
+            </form>
           </div>
-        </div>
-        <div class="aviso erro" id="auto-erro" hidden></div>
-        <div class="aviso codigo-kemis" id="kemis-codigo" hidden>
-          <span><b>Código do Kemis:</b> o Kemis pediu código de verificação e mandou para o e-mail da conta do Kemis. Digite aqui e depois clique em Iniciar.</span>
-          <form id="form-kemis-codigo">
-            <input type="text" id="kemis-codigo-valor" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Código do Kemis" required>
-            <button class="bt primario" type="submit">Enviar código</button>
-          </form>
+          <p class="dica" id="auto-explica">Ligado, o robô busca na REEF todo dia, envia o formulário e lança no VLP, confere o Kemis
+            e roda a Automação nos intervalos abaixo. Um erro geral (login, conexão, VLP ou Kemis fora) <b>para tudo</b>
+            até alguém clicar em Iniciar de novo.</p>
+        </section>
+
+        <!-- Robô no servidor -->
+        <section class="cartao robo-cartao" aria-labelledby="robo-titulo">
+          <div class="robo-grande" id="robo-grande">
+            <h2 id="robo-titulo"><span class="icone i-robo" aria-hidden="true"></span>Robô no servidor</h2>
+            <div class="estado">
+              <span class="bola" aria-hidden="true"></span>
+              <b id="robo-texto">…</b>
+            </div>
+            <div class="dica" id="robo-detalhe"></div>
+            <p class="dica ligar">Para ligar: no servidor, abra <b>SMS_Web\robo\INICIAR_ROBO.bat</b> e deixe a janela aberta.
+              Tarefas pedidas com o robô desligado esperam na fila.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Linha do dia -->
+      <section class="cartao" aria-labelledby="hoje-titulo">
+        <div class="cartao-cab">
+          <h2 id="hoje-titulo"><span class="icone i-relogio" aria-hidden="true"></span>Hoje</h2>
+          <span class="dica">Cada marca é uma tarefa do robô. A agulha marca a hora atual.</span>
         </div>
         <div class="linha-dia" id="linha-dia"></div>
-        <p class="dica" id="auto-explica">Com o automático ligado, o robô busca na REEF todo dia, envia o formulário e lança no VLP, confere o Kemis
-          e roda a Automação nos intervalos abaixo. Qualquer erro geral (login, conexão, VLP ou Kemis fora) <b>para tudo</b>
-          até alguém clicar em Iniciar de novo.</p>
       </section>
 
       <!-- O que roda sozinho -->
-      <section class="cartao">
-        <h2>O que roda sozinho</h2>
+      <section class="cartao" aria-labelledby="rotina-titulo">
+        <h2 id="rotina-titulo"><span class="icone i-automacao" aria-hidden="true"></span>O que roda sozinho</h2>
         <ul class="rotina" id="rotina"></ul>
       </section>
 
+      <section class="cartao">
+        <div class="cartao-cab">
+          <h2><span class="icone i-acompanhamento" aria-hidden="true"></span>Últimas tarefas</h2>
+          <a class="bt pequeno linha" href="acompanhamento.html">Abrir o histórico <span class="icone i-seta" aria-hidden="true"></span></a>
+        </div>
+        <div class="tabela-caixa" id="tab-tarefas"></div>
+      </section>
+
+      <h2 class="secao-titulo">Ajustes do robô</h2>
+      <p class="dica secao-dica">Os logins que o robô usa e os horários do automático. Valem a partir da próxima rodada.</p>
+
       <!-- Acessos do robô (logins e senhas) -->
       <details class="cartao config" id="acessos">
-        <summary><span class="config-titulo">Acessos do robô</span><span class="dica" id="a-resumo">logins e senhas que o robô usa</span></summary>
+        <summary><span class="icone i-chave" aria-hidden="true"></span><span class="config-titulo">Acessos do robô</span><span class="dica" id="a-resumo">logins e senhas que o robô usa</span></summary>
         <div class="config-corpo">
           <p class="dica intro">O robô não usa mais os executáveis: os logins ficam aqui. A senha é criptografada <b>no seu navegador</b> com a chave
             do robô antes de ser salva, e só o robô consegue abrir (ninguém lê de volta, nem no Supabase). Para trocar, digite a nova;
@@ -149,7 +185,7 @@
 
       <!-- Configurações -->
       <details class="cartao config" id="config">
-        <summary><span class="config-titulo">Configurações do automático</span><span class="dica">horários, intervalos e e-mail da REEF</span></summary>
+        <summary><span class="icone i-ajustes" aria-hidden="true"></span><span class="config-titulo">Configurações do automático</span><span class="dica">horários, intervalos e e-mail da REEF</span></summary>
         <div class="config-corpo">
           <div class="grade">
             <fieldset class="bloco">
@@ -204,44 +240,23 @@
         </div>
       </details>
 
-      <section class="cartao" aria-labelledby="robo-texto">
-        <div class="robo-grande" id="robo-grande">
-          <span class="bola" aria-hidden="true"></span>
-          <div class="estado">
-            <div class="dica">Robô no servidor</div>
-            <b id="robo-texto">…</b>
-            <div class="dica" id="robo-detalhe"></div>
-          </div>
-          <p class="dica ligar">Para ligar: no servidor, abra <b>SMS_Web\robo\INICIAR_ROBO.bat</b> e deixe a janela aberta.
-            Tarefas pedidas com o robô desligado ficam na fila e rodam quando ele ligar.</p>
-        </div>
-      </section>
-
-      <section class="cartao">
-        <div class="cartao-cab">
-          <h2>Últimas tarefas</h2>
-          <a class="bt pequeno linha" href="acompanhamento.html">Ver tudo no Acompanhamento</a>
-        </div>
-        <div class="tabela-caixa" id="tab-tarefas"></div>
-      </section>
-
-      <h2 class="secao-titulo">Telas manuais (avançado)</h2>
+      <h2 class="secao-titulo">Telas manuais</h2>
       <p class="dica secao-dica">Para casos especiais: pedir uma etapa na mão, tirar alguém do formulário, conferir antes de gravar.</p>
       <div class="grade">
         <section class="cartao sistema">
-          <h2>Agendamento REEF</h2>
+          <h2><span class="icone i-reef" aria-hidden="true"></span>Agendamento REEF</h2>
           <div class="tags"><span class="tag">NR-12</span><span class="tag">NR-20/26</span><span class="tag">NR-11/17</span></div>
           <p>Busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
           <div id="ult-reef" class="ultima"></div>
-          <div class="rodape"><a class="bt linha" href="reef.html">Abrir tela manual</a></div>
+          <div class="rodape"><a class="bt linha" href="reef.html">Abrir a tela manual <span class="icone i-seta" aria-hidden="true"></span></a></div>
         </section>
 
         <section class="cartao sistema">
-          <h2>Automação de Treinamentos</h2>
+          <h2><span class="icone i-automacao" aria-hidden="true"></span>Automação de Treinamentos</h2>
           <div class="tags"><span class="tag">CBSP</span><span class="tag">CPSO</span><span class="tag">CA-EBS</span><span class="tag">T-HUET</span></div>
           <p>Kemis, Asurre (West) e SharePoint → VLP (Apto / Apto Parcial).</p>
           <div id="ult-automacao" class="ultima"></div>
-          <div class="rodape"><a class="bt linha" href="automacao.html">Abrir tela manual</a></div>
+          <div class="rodape"><a class="bt linha" href="automacao.html">Abrir a tela manual <span class="icone i-seta" aria-hidden="true"></span></a></div>
         </section>
       </div>
     </main>
