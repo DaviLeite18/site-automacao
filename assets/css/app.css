@@ -149,6 +149,9 @@ span.robo[tabindex] { cursor: default; }
   background: var(--passo-fundo); color: var(--passo-texto); border-radius: var(--raio-sm); width: var(--passo-tamanho); height: var(--passo-tamanho); flex: none;
   display: inline-grid; place-items: center; font-size: var(--tam-sm); font-weight: var(--peso-titulo); font-variant-numeric: tabular-nums;
 }
+/* holofote: uma luz suave segue o mouse no cartão (--mx/--my vêm do efeitos.js) */
+.cartao { --mx: 50%; --my: 50%; }
+.cartao:hover { background-image: radial-gradient(var(--holofote-raio) circle at var(--mx) var(--my), var(--holofote), transparent 70%); }
 .cartao.estreito { max-width: var(--cartao-estreito); }
 .cartao-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2-5) var(--esp-4); flex-wrap: wrap; margin-bottom: var(--cartao-titulo-gap); }
 .cartao-cab > h2 { margin: 0; }
@@ -260,6 +263,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--c
 }
 .console:focus-visible { outline-offset: calc(-1 * var(--traco-2)); }
 .console .h { color: var(--console-hora); }
+.console::after { content: "▍"; color: var(--cursor-console); animation: piscar-cursor var(--dur-pulso) steps(1) infinite; }   /* cursor de terminal */
+@keyframes piscar-cursor { 50% { opacity: 0; } }
 .console .e { color: var(--console-erro); }
 .resumo { display: flex; flex-wrap: wrap; gap: var(--esp-1-5) var(--esp-2); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--linha); }
 .resumo.solto { padding: var(--esp-4) 0 0; border: 0; }
@@ -550,7 +555,12 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
   background: radial-gradient(closest-side, var(--login-marca-luz), transparent);
   animation: luz-varre var(--dur-varredura) var(--curva-vai-volta) infinite alternate;
 }
-.login-marca > * { position: relative; animation: login-entra var(--dur-entrada) var(--curva-saida) both; }
+.login-marca > * { position: relative; z-index: 1; animation: login-entra var(--dur-entrada) var(--curva-saida) both; }
+/* radar (canvas desenhado pelo efeitos.js) atrás do texto */
+.login-marca > canvas.radar {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  animation: surgir calc(var(--dur-entrada) * 2) var(--curva-saida) both;
+}
 .login-marca > :nth-child(2) { animation-delay: calc(var(--dur-entrada) * .15); }
 .login-marca > :nth-child(3) { animation-delay: calc(var(--dur-entrada) * .3); }
 .login-marca > :nth-child(4) { animation-delay: calc(var(--dur-entrada) * .45); }
@@ -800,6 +810,14 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
   .menu-recolhido .topo .nav a:hover::after, .menu-recolhido .topo .nav a:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
 }
 
+/* transição entre páginas (navegadores com View Transitions): o conteúdo cruza, o menu fica parado */
+@view-transition { navigation: auto; }
+.topo { view-transition-name: menu; }
+::view-transition-old(root) { animation: var(--dur-media) var(--curva-saida) both sumir-pagina; }
+::view-transition-new(root) { animation: var(--dur-lenta) var(--curva-saida) both entrar-pagina; }
+@keyframes sumir-pagina { to { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

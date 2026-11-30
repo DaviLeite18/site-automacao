@@ -268,6 +268,13 @@
   --login-marca-suave: var(--marinho-300);
   --login-marca-grade: color-mix(in srgb, var(--aco-0) 6%, transparent);
   --login-marca-luz: color-mix(in srgb, var(--cobalto-300) 22%, transparent);   /* a luz que passa devagar pela carta */
+  /* radar do login (efeitos.js lê estes tokens) */
+  --radar-linha: color-mix(in srgb, var(--aco-0) 7%, transparent);
+  --radar-varredura: color-mix(in srgb, var(--cobalto-300) 22%, transparent);
+  --radar-ponto: var(--verde-300);
+  --radar-alerta: var(--vermelho-400);
+  /* holofote que segue o mouse nos cartões */
+  --holofote: color-mix(in srgb, var(--marinho-500) 7%, transparent);
   --login-marca-divisor: color-mix(in srgb, var(--aco-0) 14%, transparent);
 }
 
@@ -312,6 +319,7 @@
     --sombra-alta: 0 24px 48px -12px color-mix(in srgb, black 60%, transparent);
     --veu: color-mix(in srgb, black 60%, transparent);
     --login-marca-fundo: var(--noite-900);
+    --holofote: color-mix(in srgb, var(--cobalto-300) 7%, transparent);
     --login-marca-fundo-2: var(--noite-950);
   }
 }
@@ -346,6 +354,8 @@
   --lateral-borda: var(--linha);
   --lateral-largura: 252px;
   --lateral-largura-recolhido: 72px;
+  --holofote-raio: 420px;
+  --cursor-console: var(--console-hora);
   --logo-altura-recolhido: 26px;
   --bt-recolher-tamanho: 36px;
   --topo-altura: 60px;

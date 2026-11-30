@@ -76,7 +76,7 @@
 
     SMS.vigiarRobo((info) => {
       $("#robo-grande").className = "robo-grande " + info.estado;
-      $("#robo-texto").textContent = info.texto;
+      SMS.decodificar($("#robo-texto"), info.texto);
       $("#robo-detalhe").textContent = info.detalhe;
       agenda = (info.r && info.r.info && info.r.info.agenda) || {};
       chaveRobo = (info.r && info.r.info && info.r.info.chave) || null;
@@ -101,7 +101,7 @@
   function mostrarSistema(e) {
     sistemaLigado = e.estado === "ligado";
     $("#controle").className = "cartao controle placa " + e.estado;
-    $("#auto-texto").textContent = e.texto;
+    SMS.decodificar($("#auto-texto"), e.texto);
     $("#auto-detalhe").textContent = e.estado === "erro" ? "" : e.detalhe;
     $("#bt-iniciar").hidden = sistemaLigado;
     $("#bt-iniciar").lastChild.textContent = e.estado === "erro" ? " Iniciar de novo" : " Iniciar";
