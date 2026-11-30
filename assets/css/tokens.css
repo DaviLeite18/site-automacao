@@ -166,6 +166,9 @@
   --dur-lenta: .4s;
   --dur-pulso: 1.6s;
   --dur-pulso-lento: 2.4s;
+  --dur-entrada: .8s;
+  --dur-varredura: 14s;
+  --dur-deriva: 60s;
   --curva-saida: cubic-bezier(.2, .7, .3, 1);
   --curva-vai-volta: ease-in-out;
 
@@ -255,7 +258,7 @@
   --fonte: var(--familia-texto);
   --fonte-display: var(--familia-display);
   --mono: var(--familia-mono);
-  --largura: 1240px;
+  --largura: 1680px;
   --opacidade-desativado: .45;
 
   /* login: painel da marca, sempre marinho */
@@ -264,6 +267,7 @@
   --login-marca-texto: var(--marinho-100);
   --login-marca-suave: var(--marinho-300);
   --login-marca-grade: color-mix(in srgb, var(--aco-0) 6%, transparent);
+  --login-marca-luz: color-mix(in srgb, var(--cobalto-300) 22%, transparent);   /* a luz que passa devagar pela carta */
   --login-marca-divisor: color-mix(in srgb, var(--aco-0) 14%, transparent);
 }
 
@@ -341,6 +345,9 @@
   --lateral-fundo: var(--superficie);
   --lateral-borda: var(--linha);
   --lateral-largura: 252px;
+  --lateral-largura-recolhido: 72px;
+  --logo-altura-recolhido: 26px;
+  --bt-recolher-tamanho: 36px;
   --topo-altura: 60px;
   --logo-placa-fundo: var(--login-marca-fundo);   /* a logo é branca: sempre sobre marinho */
   --logo-altura-topo: 22px;
@@ -436,6 +443,8 @@
   /* campo */
   --campo-altura: 40px;
   --campo-altura-celular: var(--alvo-toque);
+  --edicao-nome-largura: 16rem;            /* tabela de conferência (Anexar arquivos): nome do colaborador */
+  --edicao-data-largura: 7.5rem;           /* ...e as datas dd/mm/aaaa */
   --campo-tam-celular: 16px;               /* abaixo disso o iPhone dá zoom ao tocar no campo */
   --campo-padding: var(--esp-2) var(--esp-3);
   --campo-raio: var(--raio-p);
@@ -469,7 +478,8 @@
   --pilula-raio: var(--raio-sm);
   --chip-tam: var(--tam-sm);
   --status-tam: var(--tam-xs);
-  --status-padding: var(--esp-0-5) var(--esp-2-5) var(--esp-0-5) var(--esp-2);
+  --status-padding: var(--esp-0-5) 0;
+  --status-brilho: var(--esp-2);
   --status-raio: var(--raio-pilula);
   --status-ponto: var(--esp-1-5);
   --tag-tam: var(--tam-xs);
@@ -579,5 +589,6 @@
   --ic-atencao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9L1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9.5v4.5M12 17.5h.01'/%3E%3C/svg%3E");   /* Atenção */
   --ic-chave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4.5'/%3E%3Cpath d='M11.2 11.8L20 3M16.5 6.5l2.5 2.5M14 9l2 2'/%3E%3C/svg%3E");   /* Acessos do robô */
   --ic-ajustes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1'/%3E%3Ccircle cx='15' cy='6' r='2'/%3E%3Ccircle cx='9' cy='12' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E");   /* Configurações */
+  --ic-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5h16M4 12h16M4 17.5h16'/%3E%3C/svg%3E");   /* Recolher / abrir o menu */
   --ic-relogio: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");   /* Hoje / horário */
 }

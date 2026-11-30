@@ -58,6 +58,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .i-chave { --icone: var(--ic-chave); }
 .i-ajustes { --icone: var(--ic-ajustes); }
 .i-relogio { --icone: var(--ic-relogio); }
+.i-menu { --icone: var(--ic-menu); }
 @media (forced-colors: active) {
   .icone, .aviso::before, details.config > summary::after { forced-color-adjust: none; background-color: CanvasText; }
 }
@@ -101,6 +102,13 @@ main[tabindex="-1"]:focus { outline: none; }
 .nav-sub { display: flex; gap: var(--esp-0-5); }
 .nav-sub:not([hidden]) { animation: surgir var(--dur-media) var(--curva-saida); }
 .topo-dir { margin-left: auto; display: flex; align-items: center; gap: var(--esp-2); flex: none; }
+/* botão de recolher o menu lateral (só existe com o menu do lado) */
+.bt-recolher {
+  display: none; place-items: center; flex: none; width: var(--bt-recolher-tamanho); height: var(--bt-recolher-tamanho); padding: 0;
+  background: none; border: 0; border-radius: var(--raio-md); color: var(--suave); cursor: pointer; font-size: var(--tam-xl);
+  transition: background-color var(--dur-rapida), color var(--dur-rapida);
+}
+.bt-recolher:hover { background: var(--nav-fundo-hover); color: var(--texto); }
 .usuario { color: var(--suave); font-size: var(--tam-sm); max-width: var(--usuario-largura-max); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* selos do automático e do robô */
@@ -272,12 +280,22 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--c
   font-size: var(--status-tam); font-weight: var(--peso-forte); white-space: nowrap; line-height: var(--entrelinha-texto); vertical-align: middle;
 }
 .status::before { content: ""; width: var(--status-ponto); height: var(--status-ponto); border-radius: var(--raio-circulo); background: currentColor; flex: none; }
-.status.pendente { background: var(--neutra); color: var(--neutra-texto); }
-.status.rodando { background: var(--info); color: var(--info-texto); }
+/* status: cor só na letra e no ponto; concluída brilha devagar (aumenta e diminui) */
+.status.pendente { color: var(--neutra-texto); }
+.status.rodando { color: var(--info-texto); }
 .status.rodando::before { animation: pulsar var(--dur-pulso) var(--curva-vai-volta) infinite; }
-.status.concluida { background: var(--ok); color: var(--ok-texto); }
-.status.erro { background: var(--erro); color: var(--erro-texto); }
-.status.cancelada { background: var(--atencao); color: var(--atencao-texto); }
+.status.concluida { color: var(--ok-texto); animation: brilhar var(--dur-pulso-lento) var(--curva-vai-volta) infinite; }
+.status.concluida::before { animation: brilhar-ponto var(--dur-pulso-lento) var(--curva-vai-volta) infinite; }
+.status.erro { color: var(--erro-texto); }
+.status.cancelada { color: var(--atencao-texto); }
+@keyframes brilhar {
+  0%, 100% { text-shadow: 0 0 0 transparent; }
+  50% { text-shadow: 0 0 var(--status-brilho) color-mix(in srgb, currentColor 70%, transparent); }
+}
+@keyframes brilhar-ponto {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 var(--status-brilho) var(--esp-0-5) color-mix(in srgb, currentColor 60%, transparent); }
+}
 
 .tag {
   font-size: var(--tag-tam); font-weight: var(--peso-forte); color: var(--acao-suave-texto); background: var(--acao-suave);
@@ -359,6 +377,12 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .placa.erro .estado b::before { background: var(--sinal-desligado); }
 .placa .estado .dica { margin-top: var(--esp-2); font-size: var(--tam-md); }
 .placa > .aviso, .placa > .codigo-kemis { margin: 0 var(--esp-6) var(--esp-5); }
+/* tabela de conferência editável (Automação > Anexar certificados e declarações) */
+.tabela-edicao td { vertical-align: middle; }
+.tabela-edicao input[type=text] { width: var(--edicao-nome-largura); }
+.tabela-edicao input.data { width: var(--edicao-data-largura); font-variant-numeric: tabular-nums; }
+.tabela-edicao input.invalido { border-color: var(--erro-borda); background: var(--erro); }
+#anexar h3 { margin: var(--esp-5) 0 var(--esp-1-5); }
 /* opção "Só conferir" do Iniciar (marcada: o nome fica na cor de atenção) */
 .placa > .so-conferir { margin: 0 var(--esp-6) var(--esp-5); align-items: flex-start; }
 .placa > .so-conferir span { color: var(--suave); }
@@ -514,8 +538,33 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
     repeating-linear-gradient(to bottom, var(--login-marca-grade) 0 1px, transparent 1px var(--login-grade-passo)),
     linear-gradient(160deg, var(--login-marca-fundo), var(--login-marca-fundo-2));
 }
-.login-marca::after {   /* traço vermelho da marca, no pé */
+.login-marca::after {   /* traço vermelho da marca, no pé: cresce ao abrir */
   content: ""; position: absolute; left: var(--login-padding); bottom: 0; width: var(--esp-16); height: var(--traco-4); background: var(--vermelho);
+  transform-origin: left; animation: traco-cresce var(--dur-entrada) var(--curva-saida) calc(var(--dur-entrada) * .75) both;
+}
+
+/* animação do login: a grade da carta anda devagar, uma luz varre o painel e o conteúdo entra em sequência */
+.login-marca { animation: grade-deriva var(--dur-deriva) linear infinite; }
+.login-marca::before {
+  content: ""; position: absolute; width: 140%; aspect-ratio: 1; left: -70%; top: -70%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--login-marca-luz), transparent);
+  animation: luz-varre var(--dur-varredura) var(--curva-vai-volta) infinite alternate;
+}
+.login-marca > * { position: relative; animation: login-entra var(--dur-entrada) var(--curva-saida) both; }
+.login-marca > :nth-child(2) { animation-delay: calc(var(--dur-entrada) * .15); }
+.login-marca > :nth-child(3) { animation-delay: calc(var(--dur-entrada) * .3); }
+.login-marca > :nth-child(4) { animation-delay: calc(var(--dur-entrada) * .45); }
+.login-logo { animation-name: logo-entra; }
+.login-corpo > form { animation: login-entra var(--dur-entrada) var(--curva-saida) calc(var(--dur-entrada) * .3) both; }
+@keyframes login-entra { from { opacity: 0; transform: translateY(var(--esp-5)); } }
+@keyframes logo-entra { from { opacity: 0; transform: translateX(calc(-1 * var(--esp-6))) scale(.96); } }
+@keyframes traco-cresce { from { transform: scaleX(0); } }
+@keyframes grade-deriva {
+  to { background-position: var(--login-grade-passo) 0, 0 var(--login-grade-passo), 0 0; }
+}
+@keyframes luz-varre {
+  from { transform: translate(0, 0); }
+  to { transform: translate(60%, 90%); }
 }
 .login-logo { display: block; width: var(--logo-login-largura); max-width: 100%; height: auto; }
 .login-marca h1 {
@@ -570,7 +619,7 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 @keyframes entrar-pagina { from { opacity: 0; transform: translateY(var(--esp-1-5)); } }
 
 /* entrada única da página ao carregar (cabeçalho e primeira linha); nada aparece ao rolar */
-.pagina > .cabeca, .painel-grade, .login-corpo > form { animation: entrar-pagina var(--dur-lenta) var(--curva-saida) both; }
+.pagina > .cabeca, .painel-grade { animation: entrar-pagina var(--dur-lenta) var(--curva-saida) both; }
 .painel-grade { animation-delay: var(--dur-instante); }
 
 /* ================================================================ dica (padrão Tooltip) */
@@ -610,7 +659,8 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 @media (max-width: 1400px) {
   .usuario { display: none; }   /* o e-mail continua na dica do botão Sair */
 }
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
+  /* celular e tablet em pé: barra no alto, com o menu numa segunda linha */
   .topo-dentro { flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); padding: var(--esp-3) var(--esp-4) 0; min-height: 0; }
   .topo-dir { order: 2; }
   .nav { order: 3; flex: 1 1 100%; margin: 0 calc(-1 * var(--esp-4)); padding: var(--esp-1) var(--esp-4) var(--esp-2); }
@@ -689,13 +739,14 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
   .topo .bt .rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* ================================================================ telas grandes: menu lateral */
-@media (min-width: 1201px) {
-  body:has(> .topo) { padding-left: var(--lateral-largura); }
+/* ================================================================ a partir de 901px: menu lateral (recolhível) */
+@media (min-width: 901px) {
+  body:has(> .topo) { padding-left: var(--lateral-largura); transition: padding-left var(--dur-media) var(--curva-saida); }
   .topo {
-    position: fixed; inset: 0 auto 0 0; width: var(--lateral-largura); overflow-y: auto;
-    border-bottom: 0; border-right: 1px solid var(--lateral-borda);
+    position: fixed; inset: 0 auto 0 0; width: var(--lateral-largura); overflow-x: hidden; overflow-y: auto;
+    border-bottom: 0; border-right: 1px solid var(--lateral-borda); transition: width var(--dur-media) var(--curva-saida);
   }
+  .bt-recolher { display: grid; margin: calc(-1 * var(--esp-3)) 0 calc(-1 * var(--esp-5)); }
   .topo-dentro {
     flex-direction: column; align-items: stretch; height: 100%; min-height: 0; max-width: none; margin: 0;
     padding: var(--esp-6) var(--esp-4) var(--esp-5); gap: var(--esp-8);
@@ -720,6 +771,33 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
     border-top: 1px solid var(--linha);
   }
   .topo .bt.pequeno { justify-content: flex-start; margin: 0 var(--esp-1); align-self: flex-start; }
+
+  /* recolhido: só os ícones; o conteúdo ganha a largura. O nome de cada item aparece ao passar o mouse */
+  .menu-recolhido body:has(> .topo) { padding-left: var(--lateral-largura-recolhido); }
+  .menu-recolhido .topo { width: var(--lateral-largura-recolhido); overflow: visible; }
+  .menu-recolhido .topo-dentro { padding-left: var(--esp-3); padding-right: var(--esp-3); }
+  .menu-recolhido .bt-recolher { align-self: center; }
+  .menu-recolhido .topo .marca b, .menu-recolhido .topo .nav-txt, .menu-recolhido .topo .nav-grupo > span,
+  .menu-recolhido .topo .robo > span, .menu-recolhido .topo .bt .rotulo {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .menu-recolhido .topo .usuario { display: none; }
+  .menu-recolhido .topo .marca-placa { padding: var(--esp-2); display: grid; place-items: center; }
+  .menu-recolhido .topo .marca-placa img {   /* só a bandeira: o quadrado da direita da logo */
+    width: var(--logo-altura-recolhido); height: var(--logo-altura-recolhido); object-fit: cover; object-position: right center;
+  }
+  .menu-recolhido .topo .nav a, .menu-recolhido .topo .nav-grupo { justify-content: center; padding-left: 0; padding-right: 0; }
+  .menu-recolhido .topo .nav a.ativo::before { left: calc(-1 * var(--esp-3)); }
+  .menu-recolhido .topo .nav-grupo { border-top: 1px solid var(--linha); border-radius: 0; }
+  .menu-recolhido .topo .robo { justify-content: center; padding: var(--esp-2-5) 0; }
+  .menu-recolhido .topo .bt.pequeno { align-self: center; margin: 0; }
+  .menu-recolhido .topo .nav a::after {
+    content: attr(data-rotulo); position: absolute; left: calc(100% + var(--esp-3)); top: 50%; transform: translate(calc(-1 * var(--esp-1)), -50%);
+    background: var(--dica-fundo); color: var(--dica-texto); font-size: var(--dica-flutuante-tam); font-weight: var(--peso-medio);
+    padding: var(--dica-padding); border-radius: var(--dica-raio); box-shadow: var(--sombra-alta); white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-rapida), transform var(--dur-rapida) var(--curva-saida); z-index: var(--z-dica);
+  }
+  .menu-recolhido .topo .nav a:hover::after, .menu-recolhido .topo .nav a:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

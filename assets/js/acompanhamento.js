@@ -61,6 +61,7 @@
   };
   RESULTADOS["reef/regerar"] = { ...RESULTADOS["reef/buscar"], id: (t) => (t.parametros || {}).busca_id };
   RESULTADOS["reef/lancar"] = RESULTADOS["reef/enviar"];
+  RESULTADOS["automacao/anexar"] = RESULTADOS["automacao/executar"];
 
   function chips(t) {
     const r = t.resumo || {};
@@ -80,7 +81,9 @@
     if (k === "reef/cobrar") return [["Solicitações REEF", r.solicitacoes ?? 0], ["Data Final acertada", r.datas_acertadas ?? 0, r.datas_acertadas ? "ok" : ""],
       ["Prazo vencido", r.vencidas ?? 0, r.vencidas ? "atencao" : ""], [r.gravar === false ? "Seriam cobrados" : "Cobrados pelo app", r.cobrados ?? 0, r.cobrados ? "atencao" : ""],
       ["Leram", r.lidas ?? 0, "ok"], ["Não leram", r.nao_lidas ?? 0, r.nao_lidas ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
-    if (k === "automacao/executar") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
+    if (k === "automacao/ler_arquivos") return [["PDFs lidos", r.total ?? 0], ["Para conferir", r.conferir_leitura ?? 0, r.conferir_leitura ? "atencao" : "ok"],
+      ["Próximo passo", "conferir e enviar em Automação (manual)"]];
+    if (k === "automacao/executar" || k === "automacao/anexar") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     return [];
   }
