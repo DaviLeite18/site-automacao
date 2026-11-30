@@ -64,13 +64,15 @@
       deriva: (Math.random() - 0.5) * 0.00004, alerta: Math.random() < 0.2,
     }));
     function medir() {
-      const r = painel.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+      const r = painel.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5);
       w = r.width; h = r.height;
       tela.width = w * dpr; tela.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cx = w * 0.74; cy = h * 0.4; raio = Math.max(w, h) * 0.48;
     }
+    const QUADRO = 1000 / 30;                               // 30 quadros por segundo bastam para o radar
     function desenhar(t) {
+      if (rodando && ultimo && t - ultimo < QUADRO) { requestAnimationFrame(desenhar); return; }
       const dt = ultimo ? t - ultimo : 16;
       ultimo = t;
       const anterior = angulo;
@@ -128,12 +130,21 @@
   // a posição do mouse vai para --mx/--my do cartão; o CSS desenha a luz (app.css, "holofote")
   function holofote() {
     if (calmo.matches || !matchMedia("(hover: hover)").matches) return;
+    // no máximo uma atualização por quadro, e só no cartão sob o mouse
+    let pendente = null;
     document.addEventListener("pointermove", (e) => {
-      const c = e.target.closest && e.target.closest(".cartao");
-      if (!c) return;
-      const r = c.getBoundingClientRect();
-      c.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      c.style.setProperty("--my", `${e.clientY - r.top}px`);
+      const primeiro = !pendente;
+      pendente = e;
+      if (!primeiro) return;
+      requestAnimationFrame(() => {
+        const ev = pendente;
+        pendente = null;
+        const c = ev.target.closest && ev.target.closest(".cartao");
+        if (!c) return;
+        const r = c.getBoundingClientRect();
+        c.style.setProperty("--mx", `${ev.clientX - r.left}px`);
+        c.style.setProperty("--my", `${ev.clientY - r.top}px`);
+      });
     }, { passive: true });
   }
 

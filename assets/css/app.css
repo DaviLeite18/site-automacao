@@ -131,7 +131,6 @@ a.robo.desligado:hover { background: var(--selo-fundo-desligado); border-color: 
 span.robo[tabindex] { cursor: default; }
 
 @keyframes pulsar { 50% { opacity: .35; } }
-@keyframes halo { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sinal-ligado) 45%, transparent); } 100% { box-shadow: 0 0 0 var(--esp-2-5) color-mix(in srgb, var(--sinal-ligado) 0%, transparent); } }
 
 /* ================================================================ página */
 .pagina { max-width: var(--pagina-largura); margin: 0 auto; padding: var(--pagina-padding); }
@@ -289,18 +288,15 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--c
 .status.pendente { color: var(--neutra-texto); }
 .status.rodando { color: var(--info-texto); }
 .status.rodando::before { animation: pulsar var(--dur-pulso) var(--curva-vai-volta) infinite; }
-.status.concluida { color: var(--ok-texto); animation: brilhar var(--dur-pulso-lento) var(--curva-vai-volta) infinite; }
-.status.concluida::before { animation: brilhar-ponto var(--dur-pulso-lento) var(--curva-vai-volta) infinite; }
+/* o brilho é fixo (não repinta); só a opacidade do ponto pulsa, que a placa de vídeo faz sozinha */
+.status.concluida { color: var(--ok-texto); text-shadow: 0 0 var(--status-brilho) color-mix(in srgb, currentColor 45%, transparent); }
+.status.concluida::before {
+  box-shadow: 0 0 var(--status-brilho) var(--esp-0-5) color-mix(in srgb, currentColor 55%, transparent);
+  animation: respirar var(--dur-pulso-lento) var(--curva-vai-volta) infinite; will-change: opacity;
+}
+@keyframes respirar { 50% { opacity: .35; } }
 .status.erro { color: var(--erro-texto); }
 .status.cancelada { color: var(--atencao-texto); }
-@keyframes brilhar {
-  0%, 100% { text-shadow: 0 0 0 transparent; }
-  50% { text-shadow: 0 0 var(--status-brilho) color-mix(in srgb, currentColor 70%, transparent); }
-}
-@keyframes brilhar-ponto {
-  0%, 100% { box-shadow: 0 0 0 0 transparent; }
-  50% { box-shadow: 0 0 var(--status-brilho) var(--esp-0-5) color-mix(in srgb, currentColor 60%, transparent); }
-}
 
 .tag {
   font-size: var(--tag-tam); font-weight: var(--peso-forte); color: var(--acao-suave-texto); background: var(--acao-suave);
@@ -361,7 +357,7 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .controle.compacto .estado b { font-size: var(--tam-2xl); }
 .controle-botoes { display: flex; gap: var(--esp-2-5); flex-wrap: wrap; align-items: center; }
 .controle > .aviso { margin-top: var(--esp-4); }
-.controle.ligado .bola { background: var(--sinal-ligado); animation: halo var(--dur-pulso-lento) var(--curva-saida) infinite; }
+.controle.ligado .bola { background: var(--sinal-ligado); box-shadow: 0 0 0 var(--sinal-halo) color-mix(in srgb, var(--sinal-ligado) 20%, transparent); animation: respirar var(--dur-pulso-lento) var(--curva-vai-volta) infinite; }
 .controle.erro .bola { background: var(--sinal-desligado); box-shadow: 0 0 0 var(--sinal-halo) color-mix(in srgb, var(--sinal-desligado) 16%, transparent); }
 
 /* placa: a frase do estado em DIN grande, com o ponto de sinal; sem faixa colorida */
@@ -377,7 +373,10 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .placa .estado b::before {
   content: ""; width: var(--sinal-placa); height: var(--sinal-placa); border-radius: var(--raio-circulo); background: var(--sinal-nulo); flex: none;
 }
-.placa.ligado .estado b::before { background: var(--sinal-ligado); animation: halo var(--dur-pulso-lento) var(--curva-saida) infinite; }
+.placa.ligado .estado b::before {
+  background: var(--sinal-ligado); box-shadow: 0 0 0 var(--sinal-halo) color-mix(in srgb, var(--sinal-ligado) 20%, transparent);
+  animation: respirar var(--dur-pulso-lento) var(--curva-vai-volta) infinite; will-change: opacity;
+}
 .placa.erro .estado b { color: var(--erro-texto); }
 .placa.erro .estado b::before { background: var(--sinal-desligado); }
 .placa .estado .dica { margin-top: var(--esp-2); font-size: var(--tam-md); }
@@ -538,10 +537,7 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 .login-marca {
   position: relative; overflow: hidden; color: var(--login-marca-texto); padding: var(--login-padding);
   display: flex; flex-direction: column; gap: var(--esp-4);
-  background:
-    repeating-linear-gradient(to right, var(--login-marca-grade) 0 1px, transparent 1px var(--login-grade-passo)),
-    repeating-linear-gradient(to bottom, var(--login-marca-grade) 0 1px, transparent 1px var(--login-grade-passo)),
-    linear-gradient(160deg, var(--login-marca-fundo), var(--login-marca-fundo-2));
+  background: linear-gradient(160deg, var(--login-marca-fundo), var(--login-marca-fundo-2));
 }
 .login-marca::after {   /* traço vermelho da marca, no pé: cresce ao abrir */
   content: ""; position: absolute; left: var(--login-padding); bottom: 0; width: var(--esp-16); height: var(--traco-4); background: var(--vermelho);
@@ -549,11 +545,14 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 }
 
 /* animação do login: a grade da carta anda devagar, uma luz varre o painel e o conteúdo entra em sequência */
-.login-marca { animation: grade-deriva var(--dur-deriva) linear infinite; }
+/* a grade fica numa camada própria, um passo maior que o painel, e anda com transform (sem repintar) */
 .login-marca::before {
-  content: ""; position: absolute; width: 140%; aspect-ratio: 1; left: -70%; top: -70%; pointer-events: none;
-  background: radial-gradient(closest-side, var(--login-marca-luz), transparent);
-  animation: luz-varre var(--dur-varredura) var(--curva-vai-volta) infinite alternate;
+  content: ""; position: absolute; pointer-events: none; will-change: transform;
+  inset: calc(-1 * var(--login-grade-passo)) 0 0 calc(-1 * var(--login-grade-passo));
+  background:
+    repeating-linear-gradient(to right, var(--login-marca-grade) 0 1px, transparent 1px var(--login-grade-passo)),
+    repeating-linear-gradient(to bottom, var(--login-marca-grade) 0 1px, transparent 1px var(--login-grade-passo));
+  animation: grade-deriva var(--dur-deriva) linear infinite;
 }
 .login-marca > * { position: relative; z-index: 1; animation: login-entra var(--dur-entrada) var(--curva-saida) both; }
 /* radar (canvas desenhado pelo efeitos.js) atrás do texto */
@@ -569,13 +568,7 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 @keyframes login-entra { from { opacity: 0; transform: translateY(var(--esp-5)); } }
 @keyframes logo-entra { from { opacity: 0; transform: translateX(calc(-1 * var(--esp-6))) scale(.96); } }
 @keyframes traco-cresce { from { transform: scaleX(0); } }
-@keyframes grade-deriva {
-  to { background-position: var(--login-grade-passo) 0, 0 var(--login-grade-passo), 0 0; }
-}
-@keyframes luz-varre {
-  from { transform: translate(0, 0); }
-  to { transform: translate(60%, 90%); }
-}
+@keyframes grade-deriva { to { transform: translate(var(--login-grade-passo), var(--login-grade-passo)); } }
 .login-logo { display: block; width: var(--logo-login-largura); max-width: 100%; height: auto; }
 .login-marca h1 {
   color: var(--sobre-marca); font-size: var(--login-titulo-tam); font-stretch: var(--largura-estreita); font-weight: var(--peso-titulo);
@@ -612,7 +605,7 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
   background: var(--dialogo-fundo); color: var(--texto); box-shadow: var(--dialogo-sombra);
 }
 .dialogo[open] { animation: aparecer var(--dur-media) var(--curva-saida); }
-.dialogo::backdrop { background: var(--veu); backdrop-filter: blur(2px); }
+.dialogo::backdrop { background: var(--veu); }
 .dialogo[open]::backdrop { animation: surgir var(--dur-media) var(--curva-saida); }
 .dialogo h2 { font-size: var(--dialogo-titulo-tam); margin-bottom: var(--esp-2); }
 .dialogo-corpo > p { margin: 0 0 var(--esp-3); }
