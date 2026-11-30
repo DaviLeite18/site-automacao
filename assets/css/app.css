@@ -66,18 +66,14 @@ main[tabindex="-1"]:focus { outline: none; }
 .topo { background: var(--lateral-fundo); color: var(--texto); border-bottom: 1px solid var(--lateral-borda); position: sticky; top: 0; z-index: var(--z-topo); }
 .topo-dentro { max-width: var(--pagina-largura); margin: 0 auto; padding: 0 var(--pagina-gutter); min-height: var(--topo-altura); display: flex; align-items: center; gap: var(--esp-6); }
 
-/* marca: monograma marinho + nome */
+/* marca: logo da Fratelli (branca) numa placa marinho + nome do sistema */
 .marca {
-  display: grid; grid-template-columns: var(--monograma-tamanho) auto; grid-template-rows: auto auto; column-gap: var(--esp-2-5); align-items: center;
+  display: flex; align-items: center; gap: var(--esp-3);
   color: var(--titulo); text-decoration: none; line-height: var(--entrelinha-justa); flex: none; border-radius: var(--raio-md);
 }
-.marca::before {
-  content: "SMS"; grid-row: 1 / 3; width: var(--monograma-tamanho); height: var(--monograma-tamanho); border-radius: var(--raio-md);
-  display: grid; place-items: center; background: var(--monograma-fundo); color: var(--monograma-texto);
-  font-family: var(--fonte-display); font-size: var(--monograma-tam); font-weight: var(--peso-titulo); font-stretch: var(--largura-estreita); letter-spacing: var(--espaco-letra-rotulo);
-}
-.marca b { font-family: var(--fonte-display); font-size: var(--marca-tam); font-weight: var(--peso-forte); font-stretch: var(--largura-semi); align-self: end; }
-.marca small { color: var(--suave); font-size: var(--marca-sub-tam); align-self: start; }
+.marca-placa { display: block; flex: none; background: var(--logo-placa-fundo); border-radius: var(--raio-md); padding: var(--esp-1-5) var(--esp-2-5); }
+.marca-placa img { display: block; height: var(--logo-altura-topo); width: auto; }
+.marca b { font-family: var(--fonte-display); font-size: var(--marca-tam); font-weight: var(--peso-forte); font-stretch: var(--largura-semi); }
 
 .nav { display: flex; gap: var(--esp-0-5); min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .nav a {
@@ -91,7 +87,19 @@ main[tabindex="-1"]:focus { outline: none; }
 .nav a.ativo { background: var(--nav-ativo-fundo); color: var(--nav-ativo-texto); font-weight: var(--peso-forte); }
 .nav a.ativo .icone { color: var(--nav-ativo-texto); }
 .nav a:focus-visible { outline-offset: calc(-1 * var(--foco-largura)); }
-.nav-sep { width: 1px; align-self: stretch; margin: var(--esp-2) var(--esp-1-5); background: var(--linha); }
+/* grupo "Telas manuais": abre e fecha */
+.nav-grupo {
+  font: inherit; display: inline-flex; align-items: center; gap: var(--esp-2); min-height: var(--nav-altura); padding: var(--nav-padding);
+  background: none; border: 0; border-radius: var(--nav-raio); cursor: pointer; white-space: nowrap;
+  color: var(--suave); font-size: var(--nav-grupo-tam); font-weight: var(--peso-forte); text-transform: uppercase; letter-spacing: var(--espaco-letra-rotulo);
+  transition: background-color var(--dur-rapida), color var(--dur-rapida);
+}
+.nav-grupo:hover { background: var(--nav-fundo-hover); color: var(--nav-texto-hover); }
+.nav-grupo .icone { transform: rotate(90deg); transition: transform var(--dur-media) var(--curva-saida); }
+.nav-grupo[aria-expanded="true"] .icone { transform: rotate(-90deg); }
+.nav-grupo:focus-visible { outline-offset: calc(-1 * var(--foco-largura)); }
+.nav-sub { display: flex; gap: var(--esp-0-5); }
+.nav-sub:not([hidden]) { animation: surgir var(--dur-media) var(--curva-saida); }
 .topo-dir { margin-left: auto; display: flex; align-items: center; gap: var(--esp-2); flex: none; }
 .usuario { color: var(--suave); font-size: var(--tam-sm); max-width: var(--usuario-largura-max); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -323,7 +331,6 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .painel-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--secao-gap); margin-bottom: var(--secao-gap); }
 .painel-grade > .cartao { margin-bottom: 0; }
 
-.controle { border-left: var(--faixa-estado) solid var(--sinal-nulo); }
 .controle-linha { display: flex; align-items: center; gap: var(--esp-3-5) var(--esp-5); flex-wrap: wrap; }
 .controle .bola { width: var(--sinal-controle); height: var(--sinal-controle); border-radius: var(--raio-circulo); background: var(--sinal-nulo); flex: none; }
 .controle .estado { flex: 1 1 240px; min-width: 0; }
@@ -331,20 +338,12 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .controle.compacto .estado b { font-size: var(--tam-2xl); }
 .controle-botoes { display: flex; gap: var(--esp-2-5); flex-wrap: wrap; align-items: center; }
 .controle > .aviso { margin-top: var(--esp-4); }
-.controle.ligado { border-left-color: var(--sinal-ligado); }
 .controle.ligado .bola { background: var(--sinal-ligado); animation: halo var(--dur-pulso-lento) var(--curva-saida) infinite; }
-.controle.erro { border-left-color: var(--sinal-desligado); }
 .controle.erro .bola { background: var(--sinal-desligado); box-shadow: 0 0 0 var(--sinal-halo) color-mix(in srgb, var(--sinal-desligado) 16%, transparent); }
 
-/* placa: faixa na cor do estado no alto, um brilho leve da mesma cor e a frase do estado em DIN grande */
-.placa {
-  padding: 0; border-left: 1px solid var(--cartao-borda); border-top: var(--placa-faixa) solid var(--sinal-nulo); overflow: hidden;
-  display: flex; flex-direction: column;
-}
-.cartao.controle.placa { border-left: 1px solid var(--cartao-borda); }
+/* placa: a frase do estado em DIN grande, com o ponto de sinal; sem faixa colorida */
+.placa { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .placa .controle-botoes { flex: none; }
-.placa.ligado { border-top-color: var(--sinal-ligado); background: linear-gradient(var(--placa-brilho-ok), var(--cartao-fundo) var(--placa-brilho-altura)); }
-.placa.erro { border-top-color: var(--sinal-desligado); background: linear-gradient(var(--placa-brilho-erro), var(--cartao-fundo) var(--placa-brilho-altura)); }
 .placa .controle-linha { padding: var(--esp-6) var(--esp-6) var(--esp-5); flex-direction: column; align-items: flex-start; gap: var(--esp-5); }
 .placa .controle-linha > .bola { display: none; }
 .placa .estado { flex: none; width: 100%; }
@@ -434,7 +433,7 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dia-legenda .dia-leg.futura::before { background: transparent; border: var(--traco-2) solid var(--dia-futuro); width: var(--esp-3); border-radius: var(--raio-circulo); }
 
 /* ================================================================ Painel: o que roda sozinho (três colunas) */
-.rotina { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rotina { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .rotina li { display: flex; flex-direction: column; gap: var(--esp-4); padding: 0 var(--esp-5); border-left: 1px solid var(--linha); min-width: 0; }
 .rotina li:first-child { border-left: 0; padding-left: 0; }
 .rotina li:last-child { padding-right: 0; }
@@ -518,15 +517,7 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 .login-marca::after {   /* traço vermelho da marca, no pé */
   content: ""; position: absolute; left: var(--login-padding); bottom: 0; width: var(--esp-16); height: var(--traco-4); background: var(--vermelho);
 }
-.login-marca .empresa {
-  display: inline-flex; align-items: center; gap: var(--esp-2-5); font-size: var(--tam-sm); font-weight: var(--peso-forte);
-  color: var(--login-marca-suave); letter-spacing: var(--espaco-letra-rotulo); text-transform: uppercase;
-}
-.login-marca .empresa::before {
-  content: "SMS"; width: var(--monograma-tamanho); height: var(--monograma-tamanho); border-radius: var(--raio-md); display: grid; place-items: center;
-  background: var(--sobre-marca); color: var(--marca); font-family: var(--fonte-display); font-size: var(--monograma-tam); font-weight: var(--peso-titulo);
-  font-stretch: var(--largura-estreita); letter-spacing: var(--espaco-letra-rotulo);
-}
+.login-logo { display: block; width: var(--logo-login-largura); max-width: 100%; height: auto; }
 .login-marca h1 {
   color: var(--sobre-marca); font-size: var(--login-titulo-tam); font-stretch: var(--largura-estreita); font-weight: var(--peso-titulo);
   line-height: 1; margin-top: auto; max-width: 9ch;
@@ -639,7 +630,6 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 }
 @media (max-width: 900px) {
   .topo { position: static; }
-  .nav-sep { display: none; }
 }
 @media (max-width: 640px) {
   .pagina { padding: var(--pagina-padding-celular); }
@@ -717,11 +707,12 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
     content: ""; position: absolute; left: calc(-1 * var(--esp-4)); top: var(--esp-2); bottom: var(--esp-2);
     width: var(--nav-ativo-indicador); border-radius: 0 var(--traco-3) var(--traco-3) 0; background: var(--acao);
   }
-  .topo .nav-sep { width: auto; height: auto; background: none; margin: var(--esp-5) var(--esp-3) var(--esp-1-5); align-self: stretch; }
-  .topo .nav-sep::after {
-    content: "Telas manuais"; display: block; font-size: var(--nav-grupo-tam); font-weight: var(--peso-forte); color: var(--suave);
-    text-transform: uppercase; letter-spacing: var(--espaco-letra-rotulo);
-  }
+  .topo .nav-grupo { margin-top: var(--esp-4); justify-content: space-between; }
+  .topo .nav-sub { flex-direction: column; gap: var(--esp-0-5); }
+  .topo .marca { flex-direction: column; align-items: stretch; gap: var(--esp-2-5); }
+  .topo .marca-placa { padding: var(--esp-3) var(--esp-3-5); }
+  .topo .marca-placa img { width: 100%; height: auto; }
+  .topo .marca b { padding-left: var(--esp-1); }
   .topo .topo-dir { margin: auto 0 0; flex-direction: column; align-items: stretch; gap: var(--esp-2); }
   .topo .robo { padding: var(--esp-2) var(--esp-3); white-space: normal; }
   .topo .usuario {

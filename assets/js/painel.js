@@ -77,7 +77,7 @@
     SMS.vigiarRobo((info) => {
       $("#robo-grande").className = "robo-grande " + info.estado;
       $("#robo-texto").textContent = info.texto;
-      $("#robo-detalhe").textContent = info.detalhe + (info.r ? ` (versão ${info.r.versao || "?"}, sinal ${SMS.haQuanto(info.r.visto_em)})` : "");
+      $("#robo-detalhe").textContent = info.detalhe;
       agenda = (info.r && info.r.info && info.r.info.agenda) || {};
       chaveRobo = (info.r && info.r.info && info.r.info.chave) || null;
       desenharRotina();
@@ -211,21 +211,17 @@
     const pz = confs.reef_auto_prazo || {};
     const origens = [a.kemis !== false && "Kemis", a.asurre !== false && "Asurre", a.sharepoint !== false && "SharePoint"].filter(Boolean).join(", ");
     const itens = [
-      { inc: b.ligado !== false, titulo: "REEF – busca diária, e-mail e lançamento", ult: ultimas["reef/buscar"],
-        texto: `Todo dia às ${b.hora || "07:00"}: busca no VLP (${(b.cursos || CURSOS).join(", ")}), envia o formulário para ${e.para || "(destinatário não preenchido)"} e lança "Em andamento" no VLP.`,
-        prox: proximaBusca(b.hora) },
-      { inc: k.ligado !== false, titulo: "Certificados Kemis → VLP", ult: ultimas["reef/kemis"],
-        texto: `A cada ${k.minutos || 30} min: aprovados dos últimos ${k.dias || 60} dias viram Apto no VLP com o certificado.`,
-        prox: proximaIntervalo("reef_kemis", k.minutos) },
-      { inc: a.ligado !== false, titulo: "Automação de Treinamentos", ult: ultimas["automacao/executar"],
-        texto: `A cada ${a.minutos || 30} min: ${origens || "nenhuma origem"} → VLP (cursos dos últimos ${a.dias || 30} dias).`,
-        prox: proximaIntervalo("automacao", a.minutos) },
-      { inc: pz.ligado !== false, titulo: "REEF – prazo de 3 dias e cobrança pelo app", ult: ultimas["reef/cobrar"],
-        texto: `Todo dia às ${pz.hora || "09:00"}: Data Final = solicitação + 3 dias; sem certificado no Kemis depois do prazo, o colaborador recebe mensagem no app (de 3 em 3 dias). Confere quem leu as mensagens por 7 dias.`,
-        prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
+      { inc: b.ligado !== false, titulo: "REEF: busca e e-mail", ult: ultimas["reef/buscar"],
+        texto: `Todo dia às ${b.hora || "07:00"}${e.para ? "" : " (falta o destinatário)"}`, prox: proximaBusca(b.hora) },
+      { inc: k.ligado !== false, titulo: "Certificados Kemis", ult: ultimas["reef/kemis"],
+        texto: `A cada ${k.minutos || 30} min`, prox: proximaIntervalo("reef_kemis", k.minutos) },
+      { inc: a.ligado !== false, titulo: "Automação", ult: ultimas["automacao/executar"],
+        texto: `A cada ${a.minutos || 30} min: ${origens || "nenhuma origem"}`, prox: proximaIntervalo("automacao", a.minutos) },
+      { inc: pz.ligado !== false, titulo: "REEF: cobrança no app", ult: ultimas["reef/cobrar"],
+        texto: `Todo dia às ${pz.hora || "09:00"}`, prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
     ];
     $("#rotina").replaceChildren(...itens.map((i) => el("li", { class: i.inc ? "" : "fora" },
-      el("div", { class: "rotina-texto" }, el("b", { text: i.titulo }), el("span", { class: "dica", text: i.inc ? i.texto : "Fora do automático (Configurações)." })),
+      el("div", { class: "rotina-texto" }, el("b", { text: i.titulo }), el("span", { class: "dica", text: i.inc ? i.texto : "Fora do automático" })),
       el("div", { class: "rotina-quando" },
         el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "—", i.ult ? SMS.seloStatus(i.ult.status) : ""),
         el("span", { class: "dica" }, "Próxima: ", el("b", { text: i.inc ? i.prox : "—" }))))));
@@ -441,11 +437,6 @@
 
   // ------------------------------------------------------------------ últimas tarefas (para os cartões das telas manuais e o "O que roda sozinho")
   async function carregarTarefas() {
-    const lista = await SMS.listarTarefas(null, null, 10);
-    for (const [sistema, alvo] of [["reef", "#ult-reef"], ["automacao", "#ult-automacao"]]) {
-      const t = lista.find((x) => x.sistema === sistema);
-      $(alvo).replaceChildren(t ? el("span", {}, `Última: ${SMS.nomeAcao(t)} em ${SMS.dataHora(t.criado_em)} `, SMS.seloStatus(t.status)) : "Nenhuma tarefa ainda.");
-    }
     // última execução automática de cada rotina
     const { data } = await sb.from("tarefas").select("sistema,acao,status,criado_em").eq("automatica", true)
       .in("acao", ["buscar", "kemis", "executar", "cobrar"]).order("criado_em", { ascending: false }).limit(30);

@@ -204,14 +204,28 @@
     const manuais = [["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"]]
       .map(([id, href, txt]) => el("a", { href, class: "avancado" + (id === ativo ? " ativo" : ""), "aria-current": id === ativo ? "page" : null }, icone(id), txt));
     const btSair = el("button", { class: "bt pequeno linha", type: "button", onclick: sair }, icone("sair"), el("span", { class: "rotulo", text: "Sair" }));
+    // "Telas manuais": grupo que abre e fecha; lembra a escolha e abre sozinho numa tela manual
+    let abrirManuais = manuais.some((a) => a.classList.contains("ativo"));
+    if (!abrirManuais) { try { abrirManuais = localStorage.getItem("menu:manuais") === "1"; } catch (e) { /* sem armazenamento */ } }
+    const subManuais = el("div", { class: "nav-sub", id: "nav-manuais", hidden: !abrirManuais }, ...manuais);
+    const btManuais = el("button", { class: "nav-grupo", type: "button", "aria-expanded": String(abrirManuais), "aria-controls": "nav-manuais" },
+      el("span", { text: "Telas manuais" }), icone("chevron"));
+    btManuais.addEventListener("click", () => {
+      const abrir = subManuais.hidden;
+      subManuais.hidden = !abrir;
+      btManuais.setAttribute("aria-expanded", String(abrir));
+      try { localStorage.setItem("menu:manuais", abrir ? "1" : "0"); } catch (e) { /* idem */ }
+    });
     const topo = el("header", { class: "topo" },
       el("div", { class: "topo-dentro" },
-        el("a", { class: "marca", href: "index.html" }, el("b", { text: "SMS Treinamentos" }), el("small", { text: "Fratelli Cosulich" })),
+        el("a", { class: "marca", href: "index.html" },
+          el("span", { class: "marca-placa" }, el("img", { src: "assets/img/fratelli-horizontal.png", alt: "Fratelli Cosulich", width: "300", height: "55" })),
+          el("b", { text: "SMS Treinamentos" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
           ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
             .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", "aria-current": id === ativo ? "page" : null }, icone(id), txt)),
-          el("span", { class: "nav-sep", "aria-hidden": "true" }),
-          ...manuais),
+          btManuais,
+          subManuais),
         el("div", { class: "topo-dir" },
           pillAuto,
           pill,
@@ -243,13 +257,14 @@
   let sistemaAtual = null;
   function estadoSistema(v) {
     v = v || {};
+    const quem = (e) => String(e || "").split("@")[0];   // só o nome, sem o domínio do e-mail
     if (v.ligado) return { estado: "ligado", texto: v.so_conferir ? "Automático ligado – só conferindo" : "Automático ligado", v,
-      detalhe: `Ligado${v.ligado_por ? " por " + v.ligado_por : ""}${v.ligado_em ? " em " + dataHora(v.ligado_em) : ""}.`
-        + (v.so_conferir ? " Não grava nada no VLP, não envia o e-mail para a REEF nem mensagens no app." : "") };
+      detalhe: `Ligado${v.ligado_por ? " por " + quem(v.ligado_por) : ""}${v.ligado_em ? " em " + dataHora(v.ligado_em) : ""}.`
+        + (v.so_conferir ? " Nada é gravado nem enviado." : "") };
     if (v.parado_por_erro) return { estado: "erro", texto: "Parado por erro", v,
       detalhe: `Parado ${v.parado_em ? "em " + dataHora(v.parado_em) : ""}: ${v.parado_por_erro}` };
     return { estado: "desligado", texto: "Automático desligado", v,
-      detalhe: v.desligado_por ? `Desligado por ${v.desligado_por}${v.desligado_em ? " em " + dataHora(v.desligado_em) : ""}.` : "Clique em Iniciar no Painel." };
+      detalhe: v.desligado_por ? `Desligado por ${quem(v.desligado_por)}${v.desligado_em ? " em " + dataHora(v.desligado_em) : ""}.` : "Clique em Iniciar no Painel." };
   }
   function vigiarSistema(cb) {
     ouvintesSistema.push(cb);

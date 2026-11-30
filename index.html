@@ -14,9 +14,9 @@
   <div class="login-fundo" id="tela-login" hidden>
     <main class="login">
       <section class="login-marca">
-        <span class="empresa">Fratelli Cosulich</span>
+        <img class="login-logo" src="assets/img/fratelli-vertical.png" alt="Fratelli Cosulich" width="600" height="198">
         <h1>SMS Treinamentos</h1>
-        <p>Os treinamentos de segurança do SMS em dia no VLP, com o robô fazendo o trabalho repetido.</p>
+        <p>Treinamentos do SMS em dia no VLP.</p>
         <ul>
           <li><span class="icone i-reef" aria-hidden="true"></span>Agendamento REEF</li>
           <li><span class="icone i-automacao" aria-hidden="true"></span>Automação de Treinamentos</li>
@@ -26,7 +26,6 @@
       <section class="login-corpo">
         <form id="form-login" autocomplete="on">
           <h2>Entrar</h2>
-          <p class="dica">Use o e-mail liberado para a equipe do SMS.</p>
           <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
           <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
           <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
@@ -52,10 +51,7 @@
   <div id="tela-painel" hidden>
     <main class="pagina">
       <div class="cabeca">
-        <div>
-          <h1>Painel</h1>
-          <p>Clique em <b>Iniciar</b> e o robô faz tudo sozinho. Veja o que está acontecendo em <a href="acompanhamento.html">Acompanhamento</a>.</p>
-        </div>
+        <h1>Painel</h1>
       </div>
 
       <div class="painel-grade">
@@ -74,19 +70,15 @@
             </div>
           </div>
           <label class="marca-opcao so-conferir"><input type="checkbox" id="so-conferir">
-            <span><b>Só conferir</b> – roda tudo, mas não grava nada no VLP, não envia o e-mail para a REEF nem mensagens no app.
-              Mostra no Acompanhamento o que faria.</span></label>
+            <span><b>Só conferir</b>: roda sem gravar nem enviar nada.</span></label>
           <div class="aviso erro" id="auto-erro" hidden></div>
           <div class="aviso codigo-kemis" id="kemis-codigo" hidden>
-            <span><b>Código do Kemis:</b> o Kemis pediu código de verificação e mandou para o e-mail da conta do Kemis. Digite aqui e depois clique em Iniciar.</span>
+            <span><b>Código do Kemis:</b> veja o e-mail da conta do Kemis.</span>
             <form id="form-kemis-codigo">
               <input type="text" id="kemis-codigo-valor" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Código do Kemis" required>
               <button class="bt primario" type="submit">Enviar código</button>
             </form>
           </div>
-          <p class="dica" id="auto-explica">Ligado, o robô busca na REEF todo dia, envia o formulário e lança no VLP, confere o Kemis
-            e roda a Automação nos intervalos abaixo. Um erro geral (login, conexão, VLP ou Kemis fora) <b>para tudo</b>
-            até alguém clicar em Iniciar de novo.</p>
         </section>
 
         <!-- Robô no servidor -->
@@ -98,8 +90,7 @@
               <b id="robo-texto">…</b>
             </div>
             <div class="dica" id="robo-detalhe"></div>
-            <p class="dica ligar">Para ligar: no servidor, abra <b>SMS_Web\robo\INICIAR_ROBO.bat</b> e deixe a janela aberta.
-              Tarefas pedidas com o robô desligado esperam na fila.</p>
+            <p class="dica ligar">Para ligar, abra <b>INICIAR_ROBO.bat</b> no servidor.</p>
           </div>
         </section>
       </div>
@@ -111,15 +102,12 @@
       </section>
 
       <h2 class="secao-titulo">Ajustes do robô</h2>
-      <p class="dica secao-dica">Os logins que o robô usa e os horários do automático. Valem a partir da próxima rodada.</p>
 
       <!-- Acessos do robô (logins e senhas) -->
       <details class="cartao config" id="acessos">
         <summary><span class="icone i-chave" aria-hidden="true"></span><span class="config-titulo">Acessos do robô</span><span class="dica" id="a-resumo">logins e senhas que o robô usa</span></summary>
         <div class="config-corpo">
-          <p class="dica intro">O robô não usa mais os executáveis: os logins ficam aqui. A senha é criptografada <b>no seu navegador</b> com a chave
-            do robô antes de ser salva, e só o robô consegue abrir (ninguém lê de volta, nem no Supabase). Para trocar, digite a nova;
-            senha em branco mantém a atual.</p>
+          <p class="dica intro">A senha é criptografada no navegador e só o robô consegue ler. Em branco, mantém a atual.</p>
           <p class="aviso" id="a-sem-chave" hidden></p>
           <div class="grade">
             <fieldset class="bloco">
@@ -171,7 +159,7 @@
 
       <!-- Configurações -->
       <details class="cartao config" id="config">
-        <summary><span class="icone i-ajustes" aria-hidden="true"></span><span class="config-titulo">Configurações do automático</span><span class="dica">horários, intervalos e e-mail da REEF</span></summary>
+        <summary><span class="icone i-ajustes" aria-hidden="true"></span><span class="config-titulo">Configurações do automático</span></summary>
         <div class="config-corpo">
           <div class="grade">
             <fieldset class="bloco">
@@ -182,7 +170,6 @@
                 <div class="campo"><span>Treinamentos</span><div class="marcas" id="c-busca-cursos"></div></div>
                 <label class="marca-opcao"><input type="checkbox" id="c-busca-kemis"> Conferir antes no Kemis</label>
               </div>
-              <p class="dica">Busca no VLP (a vencer 90 dias + vencidos 120), gera o formulário, envia o e-mail para a REEF e cria as solicitações "Em andamento" no VLP.</p>
             </fieldset>
             <fieldset class="bloco">
               <legend>E-mail para a REEF</legend>
@@ -226,8 +213,7 @@
                 <label class="campo largo"><span>Título da mensagem</span><input type="text" id="c-prazo-titulo" maxlength="100"></label>
                 <label class="campo largo"><span>Mensagem de cobrança</span><textarea id="c-prazo-texto" rows="3"></textarea></label>
               </div>
-              <p class="dica">Solicitações REEF Em andamento dos últimos 30 dias: Data Final = solicitação + 3 dias. Passou o prazo sem certificado
-                no Kemis, o colaborador recebe esta mensagem no app (de novo a cada 3 dias). O relatório mostra quem leu (conferido por 7 dias).</p>
+              <p class="dica">Prazo de 3 dias após a solicitação. Sem certificado, cobra no app a cada 3 dias.</p>
             </fieldset>
           </div>
           <div class="botoes">
@@ -237,25 +223,6 @@
         </div>
       </details>
 
-      <h2 class="secao-titulo">Telas manuais</h2>
-      <p class="dica secao-dica">Para casos especiais: pedir uma etapa na mão, tirar alguém do formulário, conferir antes de gravar.</p>
-      <div class="grade">
-        <section class="cartao sistema">
-          <h2><span class="icone i-reef" aria-hidden="true"></span>Agendamento REEF</h2>
-          <div class="tags"><span class="tag">NR-12</span><span class="tag">NR-20/26</span><span class="tag">NR-11/17</span></div>
-          <p>Busca no VLP (a vencer 90 dias + vencidos 120), formulário e e-mail para a REEF, "Em andamento" no VLP e certificados do Kemis.</p>
-          <div id="ult-reef" class="ultima"></div>
-          <div class="rodape"><a class="bt linha" href="reef.html">Abrir a tela manual <span class="icone i-seta" aria-hidden="true"></span></a></div>
-        </section>
-
-        <section class="cartao sistema">
-          <h2><span class="icone i-automacao" aria-hidden="true"></span>Automação de Treinamentos</h2>
-          <div class="tags"><span class="tag">CBSP</span><span class="tag">CPSO</span><span class="tag">CA-EBS</span><span class="tag">T-HUET</span></div>
-          <p>Kemis, Asurre (West) e SharePoint → VLP (Apto / Apto Parcial).</p>
-          <div id="ult-automacao" class="ultima"></div>
-          <div class="rodape"><a class="bt linha" href="automacao.html">Abrir a tela manual <span class="icone i-seta" aria-hidden="true"></span></a></div>
-        </section>
-      </div>
     </main>
   </div>
 

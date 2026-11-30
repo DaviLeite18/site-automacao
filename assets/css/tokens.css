@@ -342,10 +342,9 @@
   --lateral-borda: var(--linha);
   --lateral-largura: 252px;
   --topo-altura: 60px;
-  --monograma-tamanho: 36px;
-  --monograma-fundo: var(--acao);
-  --monograma-texto: var(--acao-texto);
-  --monograma-tam: 11px;
+  --logo-placa-fundo: var(--login-marca-fundo);   /* a logo é branca: sempre sobre marinho */
+  --logo-altura-topo: 22px;
+  --logo-login-largura: 240px;
   --marca-tam: var(--tam-lg);
   --marca-sub-tam: var(--tam-xs);
   --nav-padding: var(--esp-2) var(--esp-3);
@@ -385,12 +384,8 @@
   --passo-tamanho: var(--esp-6);
 
   /* placa de estado (o destaque do Painel) */
-  --placa-faixa: var(--traco-4);
   --placa-palavra-tam: var(--tam-5xl);
   --placa-palavra-tam-celular: var(--tam-4xl);
-  --placa-brilho-ok: color-mix(in srgb, var(--sinal-ligado) 7%, var(--superficie));
-  --placa-brilho-erro: color-mix(in srgb, var(--sinal-desligado) 7%, var(--superficie));
-  --placa-brilho-altura: 160px;
   --sinal-placa: var(--esp-3-5);
   --sinal-halo: 5px;
 
