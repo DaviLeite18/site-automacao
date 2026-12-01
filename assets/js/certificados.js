@@ -6,7 +6,25 @@
   const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada)/;
   const CURSOS_ARQ = ["CBSP", "CPSO", "CA-EBS", "T-HUET", "NR-12", "NR-11/17", "NR-20/26"];
   const TIPOS_ARQ = ["Certificado", "Declaração"];
-  const FORN_ARQ = ["", "WEST GROUP (MACAÉ)", "LIGHTHOUSE", "REEF", "FOX", "AUTORIDADE MARITIMA"];
+  // fornecedores: a lista completa do VLP (Solicitação de cursos), que o robô copia para o site;
+  // enquanto o robô ainda não copiou, usa os mais comuns
+  let FORN_ARQ = ["", "WEST GROUP (MACAÉ)", "LIGHTHOUSE", "REEF", "FOX", "AUTORIDADE MARITIMA"];
+  const normF = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().trim();
+  async function carregarFornecedores() {
+    const { data } = await sb.from("configuracoes").select("valor").eq("chave", "vlp_fornecedores").maybeSingle();
+    const nomes = ((data && data.valor && data.valor.lista) || []).map((f) => f.nome).filter(Boolean);
+    if (nomes.length) FORN_ARQ = ["", ...nomes];
+    $("#forn-info").textContent = nomes.length
+      ? `${nomes.length} fornecedores do VLP (atualizado em ${SMS.dataHora(data.valor.em)}).`
+      : "Lista de fornecedores do VLP ainda não copiada: o robô copia na próxima leitura de PDFs.";
+  }
+  /** "LIGHTHOUSE" lido no PDF -> o nome completo do fornecedor no VLP (se houver um só que combine). */
+  function fornecedorDoVlp(lido) {
+    if (!lido || FORN_ARQ.includes(lido)) return lido;
+    const n = normF(lido);
+    const achados = FORN_ARQ.filter((f) => f && normF(f).includes(n));
+    return achados.length === 1 ? achados[0] : lido;
+  }
   const MAX_MB = 15;
   const DATA_BR = /^\d{2}\/\d{2}\/\d{4}$/;
   let quadroLer, quadroAnexar, leitura = null, linhasArq = [];
@@ -126,11 +144,13 @@
   // ------------------------------------------------------------------ início
   async function iniciar() {
     if (!(await SMS.iniciarPagina("certificados"))) return;
+    await carregarFornecedores();
     quadroLer = SMS.QuadroTarefa($("#quadro-ler"), {
       resumo: chipsLer,
-      aoTerminar: (t) => {
+      aoTerminar: async (t) => {
         leitura = t;
-        linhasArq = t.status === "concluida" ? ((t.resumo || {}).itens || []).map((x) => ({ ...x })) : [];
+        await carregarFornecedores();               // o robô acabou de atualizar a lista
+        linhasArq = t.status === "concluida" ? ((t.resumo || {}).itens || []).map((x) => ({ ...x, forn: fornecedorDoVlp(x.forn) })) : [];
         desenharArq();
       },
     });
