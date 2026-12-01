@@ -178,6 +178,12 @@
                 <label class="campo largo"><span>Cópia (Cc)</span><input type="text" id="c-cc"></label>
                 <label class="campo largo"><span>Assunto</span><input type="text" id="c-assunto"></label>
                 <label class="campo largo"><span>Mensagem</span><textarea id="c-mensagem" rows="3"></textarea></label>
+                <label class="campo largo"><span>Enviar por</span>
+                  <select id="c-envio">
+                    <option value="auto">Automático: Gmail; se a rede bloquear, Outlook do servidor</option>
+                    <option value="outlook">Outlook do servidor (Outlook clássico aberto, com a conta que envia)</option>
+                    <option value="gmail">Só Gmail (senha de app nos Acessos do robô)</option>
+                  </select></label>
               </div>
               <div class="marcas"><label class="marca-opcao"><input type="checkbox" id="c-msgapp"> Avisar os colaboradores pelo app do VLP</label></div>
               <p class="dica" id="c-remetente"></p>

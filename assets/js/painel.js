@@ -140,7 +140,7 @@
       vlp: true,
       kemis: k.ligado !== false || (autoLig && a.kemis !== false),
       asurre: autoLig && a.asurre !== false,
-      gmail: b.ligado !== false,
+      gmail: b.ligado !== false && (confs.reef_email || {}).envio === "gmail",   // no Automático/Outlook o Gmail é opcional
     };
     return ACESSOS.filter(([sec]) => precisa[sec] && estadoAcesso(sec).classe !== "ok").map(([, nome]) => nome);
   }
@@ -251,7 +251,10 @@
     $("#c-mensagem").value = e.mensagem || "";
     $("#c-msgapp").checked = e.msg_app !== false;
     const gm = (confs.acessos || {}).gmail || {};
-    $("#c-remetente").textContent = gm.usuario ? `Enviado pelo Gmail ${gm.usuario} (Acessos do robô).` : "O Gmail que envia fica em Acessos do robô.";
+    $("#c-envio").value = ["auto", "outlook", "gmail"].includes(e.envio) ? e.envio : "auto";
+    $("#c-remetente").textContent = e.envio === "outlook"
+      ? `Sai pelo Outlook do servidor${gm.usuario ? ", pela conta " + gm.usuario + " se ela estiver no Outlook" : ""}.`
+      : (gm.usuario ? `Remetente: ${gm.usuario} (Acessos do robô).` : "O Gmail que envia fica em Acessos do robô.");
     for (const [sec] of ACESSOS) {
       $(`#a-${sec}-usuario`).value = ((confs.acessos || {})[sec] || {}).usuario || "";
       $(`#a-${sec}-senha`).value = "";
@@ -283,7 +286,7 @@
     const busca = { ...(confs.reef_auto_busca || {}), ligado: $("#c-busca-inc").checked, hora: $("#c-busca-hora").value || "07:00",
       cursos, conferir_kemis: $("#c-busca-kemis").checked };
     const email = { ...(confs.reef_email || {}), para: $("#c-para").value.trim(), cc: $("#c-cc").value.trim(),
-      assunto: $("#c-assunto").value, mensagem: $("#c-mensagem").value, msg_app: $("#c-msgapp").checked };
+      assunto: $("#c-assunto").value, mensagem: $("#c-mensagem").value, msg_app: $("#c-msgapp").checked, envio: $("#c-envio").value };
     const kemis = { ...(confs.reef_auto_kemis || {}), ligado: $("#c-kemis-inc").checked,
       minutos: entre($("#c-kemis-min").value, 10, 720, 30), dias: entre($("#c-kemis-dias").value, 1, 365, 60) };
     const auto = { ...(confs.automacao_auto || {}), ligado: $("#c-auto-inc").checked,
