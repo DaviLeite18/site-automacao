@@ -344,6 +344,32 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .legenda .atencao::before { background: var(--atencao); border-color: var(--atencao-borda); }
 .legenda .erro::before { background: var(--erro); border-color: var(--erro-borda); }
 .legenda .neutra::before { background: var(--neutra); }
+/* tabela de resultado: em vez de pintar a linha toda, faixa colorida à esquerda + selo na coluna principal */
+.resultado tbody tr td { background-color: transparent; color: inherit; }
+.resultado tbody tr:nth-child(even) td { background-color: var(--tabela-zebra); }
+.resultado tbody tr td:first-child { box-shadow: inset var(--tabela-faixa) 0 0 var(--faixa-cor, transparent); }
+.resultado tr.ok { --faixa-cor: var(--ok-texto); }
+.resultado tr.atencao { --faixa-cor: var(--atencao-texto); }
+.resultado tr.erro { --faixa-cor: var(--erro-texto); }
+.resultado tr.neutra td { color: var(--suave); }
+.resultado td.forte { color: var(--titulo); font-weight: var(--peso-forte); }
+.resultado td.suave { color: var(--suave); font-size: var(--tam-sm); }
+.res-selo {
+  display: inline-block; border: 1px solid var(--linha-forte); border-radius: var(--pilula-raio); padding: var(--res-selo-padding);
+  font-size: var(--tam-sm); font-weight: var(--peso-forte); line-height: var(--entrelinha-texto); background: var(--neutra); color: var(--neutra-texto);
+}
+.res-selo.ok { background: var(--ok); color: var(--ok-texto); border-color: var(--ok-borda); }
+.res-selo.atencao { background: var(--atencao); color: var(--atencao-texto); border-color: var(--atencao-borda); }
+.res-selo.erro { background: var(--erro); color: var(--erro-texto); border-color: var(--erro-borda); }
+/* filtro por situação (com contagem) */
+.ferramentas .abas { margin: 0; }
+.filtro-res button { display: inline-flex; align-items: center; gap: var(--esp-1-5); }
+.filtro-res button:disabled { opacity: .45; cursor: default; }
+.filtro-res .conta { font-variant-numeric: tabular-nums; color: var(--suave); font-weight: var(--peso-forte); }
+.filtro-res .ponto { width: var(--status-ponto); height: var(--status-ponto); border-radius: var(--raio-circulo); flex: none; background: var(--neutra-texto); }
+.filtro-res .ponto.ok { background: var(--ok-texto); }
+.filtro-res .ponto.atencao { background: var(--atencao-texto); }
+.filtro-res .ponto.erro { background: var(--erro-texto); }
 .historico tr.selecionada td { box-shadow: inset 0 var(--traco-2) 0 var(--selecionado), inset 0 calc(-1 * var(--traco-2)) 0 var(--selecionado); }
 .historico td:first-child { width: 1%; }
 
@@ -429,15 +455,36 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
   color: var(--acao-texto); background: var(--dia-agulha); padding: var(--esp-0-5) var(--esp-1-5); border-radius: var(--raio-xs); font-weight: var(--peso-forte);
 }
 .dia-rotulo { font-weight: var(--peso-forte); font-family: var(--fonte-display); font-stretch: var(--largura-semi); color: var(--texto); }
-.dia-prox { font-size: var(--tam-sm); color: var(--texto); text-align: right; white-space: nowrap; }
+.dia-prox { font-size: var(--tam-sm); color: var(--texto); text-align: right; white-space: nowrap; display: flex; flex-direction: column; line-height: var(--entrelinha-texto); }
+.dia-conta { font-size: var(--tam-xs); color: var(--suave); white-space: normal; }
+.dia-conta .ok { color: var(--ok-texto); }
+.dia-conta .atencao { color: var(--atencao-texto); }
+.dia-conta .erro { color: var(--erro-texto); font-weight: var(--peso-forte); }
 .dia-prox.dia-cab { font-size: var(--tam-xs); color: var(--suave); align-self: end; text-transform: uppercase; letter-spacing: var(--espaco-letra-rotulo); font-weight: var(--peso-forte); }
 .dia-raia.fora .dia-rotulo { color: var(--suave); font-weight: var(--peso-normal); }
 .dia-raia.fora .trilha { opacity: .55; }
 .trilha {
   position: relative; height: var(--dia-raia-altura); border-radius: var(--raio-sm);
-  background: repeating-linear-gradient(to right, var(--dia-quarto-a) 0 calc(100% / 6), var(--dia-quarto-b) calc(100% / 6) calc(100% / 3));
+  /* o que já passou fica escuro; o resto do dia, claro */
+  background: linear-gradient(to right, var(--dia-passado) 0 calc(var(--agora) * 100%), var(--dia-futuro-fundo) calc(var(--agora) * 100%) 100%);
   box-shadow: inset 0 0 0 1px var(--linha);
 }
+.dia-faixa {   /* sequência de execuções sem problema */
+  --x: 0; --w: 0; position: absolute; top: 50%; transform: translateY(-50%); left: calc(var(--x) * 100%);
+  width: max(calc(var(--w) * 100%), var(--dia-faixa-altura)); height: var(--dia-faixa-altura); border-radius: var(--raio-pilula);
+  background: var(--ok); border: 1px solid var(--ok-borda); display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.dia-faixa.sozinha { transform: translate(-50%, -50%); }
+.dia-faixa > span { font-size: var(--tam-xs); line-height: 1; color: var(--ok-texto); font-weight: var(--peso-forte); white-space: nowrap; padding: 0 var(--esp-2); }
+.dia-alerta {   /* erro / pendência: clique abre a tarefa */
+  --x: 0; position: absolute; top: 50%; left: calc(var(--x) * 100%); transform: translate(-50%, -50%); z-index: var(--z-agulha);
+  width: var(--dia-alerta-tamanho); height: var(--dia-alerta-tamanho); border-radius: var(--raio-circulo); display: grid; place-items: center;
+  font-size: var(--tam-xs); font-weight: var(--peso-forte); text-decoration: none; border: 1px solid; transition: transform var(--dur-rapida) var(--curva-saida);
+}
+.dia-alerta:hover, .dia-alerta:focus-visible { transform: translate(-50%, -50%) scale(1.15); }
+.dia-alerta.erro { background: var(--erro); color: var(--erro-texto); border-color: var(--erro-borda); }
+.dia-alerta.atencao { background: var(--atencao); color: var(--atencao-texto); border-color: var(--atencao-borda); }
+.dia-x { width: var(--dia-x-tamanho); height: var(--dia-x-tamanho); background-color: currentColor; -webkit-mask: var(--ic-fechar) center / contain no-repeat; mask: var(--ic-fechar) center / contain no-repeat; }
 .trilha::after {   /* a agulha do "agora" */
   content: ""; position: absolute; top: calc(-1 * var(--esp-1)); bottom: calc(-1 * var(--esp-1)); left: calc(var(--agora) * 100%);
   width: var(--traco-2); transform: translateX(-50%); background: var(--dia-agulha); z-index: var(--z-agulha); border-radius: var(--traco-2);
@@ -455,10 +502,12 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .marca-dia.futura { background: var(--superficie); border: var(--traco-2) solid var(--dia-futuro); width: var(--dia-marca-altura); height: var(--dia-marca-altura); border-radius: var(--raio-circulo); }
 .dia-legenda { margin-top: var(--esp-3); padding-left: calc(var(--dia-rotulo-largura) + var(--esp-4)); }
 .dia-legenda .dia-leg::before { border: 0; width: var(--dia-marca-largura); height: var(--esp-3); border-radius: var(--traco-2); }
-.dia-legenda .dia-leg.concluida::before { background: var(--sinal-ligado); }
-.dia-legenda .dia-leg.erro::before { background: var(--sinal-desligado); }
-.dia-legenda .dia-leg.cancelada::before { background: var(--sinal-ocupado); }
+.dia-legenda .dia-leg.faixa::before { width: var(--esp-5); height: var(--esp-2); border-radius: var(--raio-pilula); background: var(--ok); border: 1px solid var(--ok-borda); }
+.dia-legenda .dia-leg.erro::before, .dia-legenda .dia-leg.atencao::before { width: var(--esp-3); height: var(--esp-3); border-radius: var(--raio-circulo); border: 1px solid; }
+.dia-legenda .dia-leg.erro::before { background: var(--erro); border-color: var(--erro-borda); }
+.dia-legenda .dia-leg.atencao::before { background: var(--atencao); border-color: var(--atencao-borda); }
 .dia-legenda .dia-leg.rodando::before { background: var(--sinal-rodando); }
+.dia-legenda .dia-leg.passado::before { width: var(--esp-5); background: var(--dia-passado); border: 1px solid var(--linha); }
 .dia-legenda .dia-leg.futura::before { background: transparent; border: var(--traco-2) solid var(--dia-futuro); width: var(--esp-3); border-radius: var(--raio-circulo); }
 
 /* ================================================================ Painel: o que roda sozinho (três colunas) */
@@ -511,6 +560,37 @@ fieldset.bloco .campo:has(> input:not([type=number]):not([type=time])) { flex: 1
 .campo > input:not([type=number]):not([type=time]):not([type=date]), .campo > select, .campo > textarea { width: 100%; }
 .config-corpo .grade { margin-bottom: 0; }
 p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1-5) var(--esp-2); }
+/* carrossel (Acessos do robô, Configurações do automático): cartões lado a lado, rola de lado */
+.carrossel-janela { position: relative; }
+.carrossel-trilho {
+  display: grid; grid-auto-flow: column; grid-auto-columns: min(var(--carrossel-cartao-largura), 88%); gap: var(--esp-4);
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain;
+  padding: var(--esp-2) 0 var(--esp-1);
+}
+.carrossel-trilho::-webkit-scrollbar { display: none; }
+.carrossel-trilho > * { scroll-snap-align: start; }
+.carrossel-seta {
+  position: absolute; top: 50%; z-index: var(--z-tabela); transform: translateY(-50%); display: grid; place-items: center; padding: 0; cursor: pointer;
+  width: var(--carrossel-seta); height: var(--carrossel-seta); border-radius: var(--raio-circulo); border: 1px solid var(--linha-forte);
+  background: var(--superficie); color: var(--titulo); box-shadow: var(--sombra-media); transition: opacity var(--dur-rapida), background-color var(--dur-rapida);
+}
+.carrossel-seta:hover { background: var(--superficie-2); }
+.carrossel-seta::after {
+  content: ""; width: var(--icone-tamanho); height: var(--icone-tamanho); background-color: currentColor;
+  -webkit-mask: var(--ic-chevron) center / contain no-repeat; mask: var(--ic-chevron) center / contain no-repeat;
+}
+.carrossel-seta.ant { left: calc(var(--carrossel-seta) / -2); }
+.carrossel-seta.ant::after { transform: rotate(180deg); }
+.carrossel-seta.prox { right: calc(var(--carrossel-seta) / -2); }
+.carrossel-seta:disabled { opacity: 0; pointer-events: none; }
+.carrossel-pontos { display: flex; justify-content: center; gap: var(--esp-2); margin-top: var(--esp-4); }
+.carrossel-pontos button {
+  width: var(--carrossel-ponto); height: var(--carrossel-ponto); padding: 0; border: 0; border-radius: var(--raio-pilula); cursor: pointer;
+  background: var(--linha-forte); transition: width var(--dur-media) var(--curva-saida), background-color var(--dur-rapida);
+}
+.carrossel-pontos button.ativo { width: calc(var(--carrossel-ponto) * 3); background: var(--acao); }
+.carrossel.cabe-tudo .carrossel-seta, .carrossel.cabe-tudo .carrossel-pontos { display: none; }
+.config-corpo .carrossel + .botoes { margin-top: var(--esp-5); }
 .codigo-kemis form { display: flex; flex-wrap: wrap; gap: var(--esp-2-5); align-items: center; }
 
 /* ================================================================ telas manuais (cartões dos sistemas) */

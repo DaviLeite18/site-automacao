@@ -3,7 +3,7 @@
   "use strict";
   const { sb, el, $, avisar } = SMS;
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada)/;
+  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada|Criada Em andamento)/;
 
   let quadro, registros = [];
 
@@ -11,7 +11,7 @@
     const a = l.acao || "";
     if (a === "ERRO") return "erro";
     if (GRAVOU.test(a)) return "ok";
-    if (/^(Pendente|Conferir|Não encontrado|Desligado)/.test(a)) return "atencao";
+    if (/^(Pendente|Conferir|Não encontrado|Desligado|Criaria|Passaria|Atualizaria)/.test(a)) return "atencao";
     return "neutra";
   };
 

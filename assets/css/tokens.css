@@ -416,6 +416,11 @@
   --dia-quarto-b: var(--superficie-3);
   --dia-agulha: var(--acao);
   --dia-futuro: var(--borda-forte);
+  --dia-passado: var(--fundo);                                        /* parte do dia que já passou */
+  --dia-futuro-fundo: var(--superficie);
+  --dia-faixa-altura: var(--esp-4);
+  --dia-alerta-tamanho: var(--esp-6);
+  --dia-x-tamanho: var(--esp-3);
 
   /* botão */
   --bt-altura: 40px;
@@ -524,6 +529,12 @@
   --tabela-realce: var(--realce-linha);
   --tabela-altura-max: 560px;
   --tabela-mudou: inset var(--traco-3) 0 0 var(--vermelho);
+  --tabela-faixa: var(--traco-3);                                              /* faixa colorida à esquerda da linha (resultado) */
+  --tabela-zebra: color-mix(in srgb, var(--tabela-cab-fundo) 45%, transparent);
+  --res-selo-padding: var(--esp-0-5) var(--esp-2-5);
+  --carrossel-cartao-largura: 340px;                                           /* largura de cada cartão no carrossel */
+  --carrossel-seta: var(--esp-8);
+  --carrossel-ponto: var(--esp-2);
   --legenda-amostra: var(--esp-3);
 
   /* faixa de estado */

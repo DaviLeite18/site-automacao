@@ -411,9 +411,11 @@
    * Quadro de uma tarefa: situação, barra de progresso, botão Cancelar e o andamento ao vivo.
    * opcoes.resumo(tarefa) -> lista de [texto, valor, classe] para os "chips" do resumo.
    * opcoes.aoTerminar(tarefa) é chamado quando ela termina.
+   * opcoes.semLog: não mostra o andamento do robô linha a linha (só situação, barra e resumo).
    */
   function QuadroTarefa(container, opcoes) {
     opcoes = opcoes || {};
+    const semLog = !!opcoes.semLog;
     const titulo = el("span", { class: "titulo" });
     const selo = el("span");
     const quando = el("span", { class: "quando" });
@@ -423,7 +425,7 @@
     const consoleEl = el("div", { class: "console", role: "log", "aria-live": "off", tabindex: "0" });
     const caixa = el("section", { class: "tarefa", hidden: true },
       el("div", { class: "tarefa-cab" }, titulo, selo, quando, btCancelar),
-      el("div", { class: "barra" }, barra), resumo, consoleEl);
+      el("div", { class: "barra" }, barra), resumo, ...(semLog ? [] : [consoleEl]));
     container.append(caixa);
 
     let atual = null, canal = null, timer = null, ultimoLog = 0, avisouFim = false;
@@ -458,7 +460,7 @@
     function buscarLogs() {
       if (lendo) return lendo;            // uma leitura por vez (senão repete linhas)
       const id = atual && atual.id;
-      if (!id) return Promise.resolve();
+      if (!id || semLog) return Promise.resolve();
       lendo = (async () => {
         try {
           const { data } = await sb.from("tarefa_logs").select("id,em,linha").eq("tarefa_id", id).gt("id", ultimoLog).order("id").limit(1000);
@@ -501,10 +503,11 @@
         desenhar(t);
         await buscarLogs();
         if (terminou(t)) return;
-        canal = sb.channel("tarefa-" + t.id)
-          .on("postgres_changes", { event: "INSERT", schema: "public", table: "tarefa_logs", filter: "tarefa_id=eq." + t.id }, (p) => {
-            if (p.new.id > ultimoLog) { ultimoLog = p.new.id; linha(p.new.linha, p.new.em, /ERRO/.test(p.new.linha) ? "e" : ""); }
-          })
+        canal = sb.channel("tarefa-" + t.id);
+        if (!semLog) canal = canal.on("postgres_changes", { event: "INSERT", schema: "public", table: "tarefa_logs", filter: "tarefa_id=eq." + t.id }, (p) => {
+          if (p.new.id > ultimoLog) { ultimoLog = p.new.id; linha(p.new.linha, p.new.em, /ERRO/.test(p.new.linha) ? "e" : ""); }
+        });
+        canal = canal
           .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tarefas", filter: "id=eq." + t.id }, (p) => desenhar(p.new))
           .subscribe();
         // segurança: se o "ao vivo" falhar (rede/proxy), confere a cada 5 s
@@ -524,7 +527,7 @@
       const tr = el("tr", { class: classeLinha ? classeLinha(l) || "" : "" });
       for (const c of colunas) {
         const v = c.fmt ? c.fmt(l, tr) : l[c.chave];
-        tr.append(el("td", { class: c.num ? "num" : (c.nw ? "nw" : "") }, v instanceof Node ? v : (v === null || v === undefined ? "" : String(v))));
+        tr.append(el("td", { class: [c.num ? "num" : (c.nw ? "nw" : ""), c.classe || ""].join(" ").trim() }, v instanceof Node ? v : (v === null || v === undefined ? "" : String(v))));
       }
       if (extraLinha) extraLinha(tr, l);
       corpo.append(tr);
@@ -605,7 +608,7 @@
     return { ativar };
   }
 
-  // ------------------------------------------------------------------ linha do dia (24 h, em quartos de 4 h)
+  // ------------------------------------------------------------------ linha do dia (horário de trabalho; cresce se precisar)
   /**
    * Desenha em `caixa` as tarefas de hoje, uma raia por rotina (REEF, Kemis, Automação), com a próxima execução.
    * Busca sozinha as configurações, o estado do automático e a agenda do robô. Devolve { atualizar() }.
@@ -632,60 +635,123 @@
     function textoProx(d) {
       if (!d) return "—";
       const agora = new Date();
-      if (d - agora < 60000) return "em instantes";
+      const min = Math.round((d - agora) / 60000);
+      if (min < 1) return "em instantes";
+      if (min < 60) return `em ${min} min`;
       return isoLocal(d) === isoLocal(agora) ? `às ${horaDe(d)}` : `amanhã às ${horaDe(d)}`;
+    }
+    const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+    // o que a marca significa: erro da tarefa, tarefa com colaborador que deu erro, ou tudo certo
+    const tipo = (t) => (t.status === "erro" ? "erro" : t.status === "concluida" && ((t.resumo || {}).erros || 0) > 0 ? "atencao"
+      : t.status === "concluida" ? "ok" : t.status);
+    // junta em grupos as tarefas do mesmo tipo que ficaram perto uma da outra (até `folga` minutos)
+    // (com `todas`, uma tarefa de outro tipo no meio também quebra o grupo)
+    function agrupar(lista, folga, tipoGrupo, todas) {
+      const grupos = [];
+      let aberto = false;
+      for (const t of todas || lista) {
+        if (todas && tipo(t) !== tipoGrupo) { aberto = false; continue; }
+        const d = new Date(t.criado_em), g = grupos[grupos.length - 1];
+        if (aberto && g && (d - g.fim) / 60000 <= folga) { g.fim = d; g.itens.push(t); } else grupos.push({ ini: d, fim: d, itens: [t] });
+        aberto = true;
+      }
+      return grupos;
     }
     function desenhar() {
       const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
       const agora = new Date();
       const raias = [
-        { rotulo: "REEF", inc: b.ligado !== false, prox: proxBusca(b.hora), de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
-        { rotulo: "Kemis", inc: k.ligado !== false, prox: proxIntervalo("reef_kemis", k.minutos), de: (t) => t.sistema === "reef" && t.acao === "kemis" },
-        { rotulo: "Automação", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), de: (t) => t.sistema === "automacao" },
+        { rotulo: "REEF", inc: b.ligado !== false, prox: proxBusca(b.hora), min: 90, de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
+        { rotulo: "Kemis", inc: k.ligado !== false, prox: proxIntervalo("reef_kemis", k.minutos), min: k.minutos || 30, de: (t) => t.sistema === "reef" && t.acao === "kemis" },
+        { rotulo: "Automação", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), min: a.minutos || 30, de: (t) => t.sistema === "automacao" },
       ];
-      caixa.style.setProperty("--agora", fracao(agora).toFixed(4));
+      // janela do dia: o horário de trabalho (06h–18h), aumentando se houver tarefa ou próxima execução fora dele
+      const horasHoje = deHoje.map((t) => new Date(t.criado_em).getHours())
+        .concat(raias.map((r) => r.inc && r.prox && isoLocal(r.prox) === isoLocal(agora) ? r.prox.getHours() + 1 : 6), [agora.getHours() + 1]);
+      let h0 = Math.min(6, ...horasHoje), h1 = Math.min(24, Math.max(18, ...horasHoje.map((h) => h + 1)));
+      if ((h1 - h0) % 2) h0 = Math.max(0, h0 - 1);
+      const passo = h1 - h0 > 14 ? 3 : 2;
+      const pos = (d) => Math.min(1, Math.max(0, (fracao(d) * 24 - h0) / (h1 - h0)));
+      caixa.style.setProperty("--agora", pos(agora).toFixed(4));
+      const horas = [];
+      for (let h = h0; h <= h1; h += passo) horas.push(h);
+      if (horas[horas.length - 1] !== h1) horas.push(h1);
       const escala = el("div", { class: "dia-escala", "aria-hidden": "true" },
         el("span"),
         el("div", { class: "dia-horas" },
-          ...[0, 4, 8, 12, 16, 20, 24].map((h) => el("span", { class: "dia-hora", style: `--x:${h / 24}`, text: pad(h) })),
+          ...horas.map((h) => el("span", { class: "dia-hora", style: `--x:${(h - h0) / (h1 - h0)}`, text: pad(h) + "h" })),
           el("span", { class: "dia-agora", text: "agora " + horaDe(agora) })),
-        el("span", { class: "dia-prox dia-cab", text: "Próxima" }));
+        el("span", { class: "dia-prox dia-cab", text: "Hoje / próxima" }));
+
       const linhas = raias.map((r) => {
         const tarefas = deHoje.filter(r.de);
-        const conta = {};
-        tarefas.forEach((t) => { conta[t.status] = (conta[t.status] || 0) + 1; });
-        const trilha = el("div", { class: "trilha", "aria-hidden": "true" },
-          ...tarefas.map((t) => {
-            const m = el("span", { class: "marca-dia " + t.status, style: `--x:${fracao(new Date(t.criado_em)).toFixed(4)}` });
-            dica(m, `${nomeAcao(t)}${t.automatica ? " (automático)" : ""}: ${NOME_SIT[t.status] || t.status} às ${horaDe(new Date(t.criado_em))}`, { semFoco: true });
-            return m;
-          }));
+        const conta = { ok: 0, erro: 0, atencao: 0 };
+        tarefas.forEach((t) => { const c = tipo(t); conta[c] = (conta[c] || 0) + 1; });
+        const trilha = el("div", { class: "trilha" });
+        // execuções sem problema: uma faixa verde para cada sequência
+        for (const g of agrupar(null, Math.max(75, r.min * 1.6), "ok", tarefas)) {
+          const x = pos(g.ini), w = Math.max(pos(g.fim) - x, 0);
+          const n = g.itens.length;
+          const faixa = el("span", { class: "dia-faixa" + (n === 1 ? " sozinha" : ""), style: `--x:${x.toFixed(4)};--w:${w.toFixed(4)}`, "aria-hidden": "true" },
+            n > 1 && w > 0.1 ? el("span", { text: (w > 0.22 && r.min < 90 ? `a cada ${r.min} min · ` : "") + `${n} ok` }) : null);
+          dica(faixa, n === 1 ? `Concluída às ${horaDe(g.ini)}` : `${n} concluídas sem problema, de ${horaDe(g.ini)} a ${horaDe(g.fim)}`, { semFoco: true });
+          trilha.append(faixa);
+        }
+        // erros e pendências: marca com o número; clique abre a tarefa no Acompanhamento
+        for (const c of ["atencao", "erro"]) {
+          for (const g of agrupar(tarefas.filter((t) => tipo(t) === c), 20)) {
+            const n = g.itens.length, ult = g.itens[n - 1];
+            const txt = c === "erro"
+              ? `${plural(n, "tarefa terminou com erro", "tarefas terminaram com erro")} às ${horaDe(g.ini)}${n > 1 ? "–" + horaDe(g.fim) : ""}`
+              : `${plural(n, "tarefa concluiu", "tarefas concluíram")} com colaborador com erro às ${horaDe(g.ini)}${n > 1 ? "–" + horaDe(g.fim) : ""}`;
+            const m = el("a", { class: "dia-alerta " + c, href: "acompanhamento.html#tarefa=" + encodeURIComponent(ult.id), style: `--x:${pos(g.ini).toFixed(4)}`,
+              "aria-label": `${r.rotulo}: ${txt}. Abrir a tarefa.` }, c === "erro" && n === 1 ? el("span", { class: "dia-x", "aria-hidden": "true" }) : String(n));
+            dica(m, txt + " – clique para ver", { semFoco: true });
+            trilha.append(m);
+          }
+        }
+        // rodando agora / na fila / canceladas
+        for (const t of tarefas.filter((t) => ["rodando", "pendente", "cancelada"].includes(t.status))) {
+          const m = el("span", { class: "marca-dia " + t.status, style: `--x:${pos(new Date(t.criado_em)).toFixed(4)}`, "aria-hidden": "true" });
+          dica(m, `${nomeAcao(t)}: ${NOME_SIT[t.status] || t.status} às ${horaDe(new Date(t.criado_em))}`, { semFoco: true });
+          trilha.append(m);
+        }
         const prox = r.inc ? r.prox : null;
         if (prox && isoLocal(prox) === isoLocal(agora)) {
-          const m = el("span", { class: "marca-dia futura", style: `--x:${fracao(prox).toFixed(4)}` });
+          const m = el("span", { class: "marca-dia futura", style: `--x:${pos(prox).toFixed(4)}`, "aria-hidden": "true" });
           dica(m, `Próxima ${r.rotulo}: ${textoProx(prox)}`, { semFoco: true });
           trilha.append(m);
         }
-        const resumo = tarefas.length
-          ? `${tarefas.length} hoje (${Object.entries(conta).map(([s, n]) => `${n} ${NOME_SIT[s] || s}`).join(", ")})`
-          : "nada hoje";
+        const partes = [];
+        if (conta.ok) partes.push(el("span", { class: "ok", text: `${conta.ok} ok` }));
+        if (conta.atencao) partes.push(el("span", { class: "atencao", text: plural(conta.atencao, "parcial", "parciais") }));
+        if (conta.erro) partes.push(el("span", { class: "erro", text: plural(conta.erro, "erro", "erros") }));
+        if (!tarefas.length) partes.push(el("span", { text: "nada hoje" }));
+        else if (!partes.length) partes.push(el("span", { text: plural(tarefas.length, "tarefa", "tarefas") }));
         const quando = !r.inc ? "fora do automático" : (prox ? textoProx(prox) : "desligado");
+        const resumoTxt = partes.map((p) => p.textContent).join(", ");
         return el("div", { class: "dia-raia" + (r.inc ? "" : " fora") },
           el("span", { class: "dia-rotulo", text: r.rotulo }),
           trilha,
-          el("span", { class: "dia-prox", text: quando }),
-          el("span", { class: "so-leitor", text: `${r.rotulo}: ${resumo}; próxima: ${quando}.` }));
+          el("span", { class: "dia-prox", "aria-hidden": "true" },
+            el("span", { class: "dia-conta" }, ...partes.flatMap((p, i) => (i ? [" · ", p] : [p]))),
+            el("span", { class: "dia-quando", text: quando })),
+          el("span", { class: "so-leitor", text: `${r.rotulo}: hoje ${resumoTxt}; próxima: ${quando}.` }));
       });
       const legenda = el("div", { class: "legenda dia-legenda", "aria-hidden": "true" },
-        ...[["concluida", "concluída"], ["erro", "erro"], ["cancelada", "cancelada"], ["rodando", "rodando"], ["futura", "próxima"]]
-          .map(([c, t]) => el("span", { class: "dia-leg " + c, text: t })));
+        el("span", { class: "dia-leg faixa", text: "rodou sem problema" }),
+        el("span", { class: "dia-leg erro", text: "erro (clique abre a tarefa)" }),
+        el("span", { class: "dia-leg atencao", text: "parcial: concluiu, mas algum colaborador deu erro" }),
+        el("span", { class: "dia-leg rodando", text: "rodando" }),
+        el("span", { class: "dia-leg futura", text: "próxima" }),
+        el("span", { class: "dia-leg passado", text: "já passou" }));
       caixa.replaceChildren(escala, ...linhas, legenda);
     }
     async function atualizar() {
       const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
       const [c, t] = await Promise.all([
         sb.from("configuracoes").select("chave,valor").in("chave", ["reef_auto_busca", "reef_auto_kemis", "automacao_auto"]),
-        sb.from("tarefas").select("sistema,acao,status,criado_em,automatica").gte("criado_em", inicio.toISOString())
+        sb.from("tarefas").select("id,sistema,acao,status,criado_em,automatica,resumo").gte("criado_em", inicio.toISOString())
           .order("criado_em", { ascending: true }).limit(500),
       ]);
       confs = {};
@@ -712,9 +778,54 @@
     return s;
   }
 
+  // ------------------------------------------------------------------ carrossel
+  /**
+   * Transforma um .carrossel-trilho (cartões lado a lado) em carrossel: rola de lado com setas e pontos.
+   * Cada ponto leva o nome do <legend> do cartão. Se tudo couber na tela, setas e pontos somem.
+   */
+  function carrossel(trilho) {
+    if (trilho.dataset.carrossel) return;
+    trilho.dataset.carrossel = "1";
+    const cartoes = [...trilho.children];
+    const ant = el("button", { type: "button", class: "carrossel-seta ant", "aria-label": "Anterior" });
+    const prox = el("button", { type: "button", class: "carrossel-seta prox", "aria-label": "Próximo" });
+    const janela = el("div", { class: "carrossel-janela" });
+    const caixa = el("div", { class: "carrossel" }, janela);
+    trilho.replaceWith(caixa);
+    janela.append(ant, trilho, prox);
+    const pontos = cartoes.map((c, i) => {
+      const nome = ((c.querySelector("legend") || {}).textContent || `Item ${i + 1}`).trim();
+      return el("button", { type: "button", title: nome, "aria-label": nome, onclick: () => ir(i) });
+    });
+    caixa.append(el("div", { class: "carrossel-pontos", role: "group", "aria-label": "Ir para" }, pontos));
+    const passo = () => (cartoes.length > 1 ? cartoes[1].offsetLeft - cartoes[0].offsetLeft : trilho.clientWidth) || 1;
+    const ir = (i) => trilho.scrollTo({ left: cartoes[i].offsetLeft - cartoes[0].offsetLeft, behavior: "smooth" });
+    function atualizar() {
+      const p = passo();
+      const max = trilho.scrollWidth - trilho.clientWidth;
+      const primeiro = Math.round(trilho.scrollLeft / p);
+      const cabem = Math.max(1, Math.floor((trilho.clientWidth + 8) / p));
+      ant.disabled = trilho.scrollLeft <= 2;
+      prox.disabled = trilho.scrollLeft >= max - 2;
+      caixa.classList.toggle("cabe-tudo", max <= 2);
+      pontos.forEach((b, k) => {
+        const visivel = k >= primeiro && k < primeiro + cabem || (prox.disabled && k >= cartoes.length - cabem);
+        b.classList.toggle("ativo", visivel);
+        b.setAttribute("aria-current", visivel ? "true" : "false");
+      });
+    }
+    ant.addEventListener("click", () => trilho.scrollBy({ left: -passo(), behavior: "smooth" }));
+    prox.addEventListener("click", () => trilho.scrollBy({ left: passo(), behavior: "smooth" }));
+    let quadro = 0;
+    trilho.addEventListener("scroll", () => { cancelAnimationFrame(quadro); quadro = requestAnimationFrame(atualizar); }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(atualizar).observe(trilho);
+    atualizar();
+  }
+  document.querySelectorAll(".carrossel-trilho").forEach(carrossel);
+
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
-    QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica,
+    QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };
 })();

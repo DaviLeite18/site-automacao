@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const { sb, el, $, avisar } = SMS;
-  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada)/;
+  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada|Criada Em andamento)/;
   const CURSOS_ARQ = ["CBSP", "CPSO", "CA-EBS", "T-HUET", "NR-12", "NR-11/17", "NR-20/26"];
   const TIPOS_ARQ = ["Certificado", "Declaração"];
   // fornecedores: a lista completa do VLP (Solicitação de cursos), que o robô copia para o site;

@@ -48,7 +48,7 @@
         </select>
         <label class="marca-opcao"><input type="checkbox" id="f-auto"> Só automáticas</label>
       </div>
-      <div class="tabela-caixa historico" id="tab-hist"></div>
+      <div class="tabela-caixa historico resultado" id="tab-hist"></div>
       <div class="legenda"><span class="erro">Terminou com erro (o automático para)</span><span class="atencao">Concluiu, mas algum colaborador deu erro</span></div>
     </section>
 
@@ -59,12 +59,11 @@
         <div class="botoes junto" id="detalhe-arquivos"></div>
       </div>
       <div id="detalhe-quadro"></div>
-      <div class="ferramentas">
-        <input type="text" class="busca" id="d-filtro" placeholder="Filtrar por nome / curso / situação..." aria-label="Filtrar resultado">
-        <label class="marca-opcao"><input type="checkbox" id="d-problemas"> Só erros e pendências</label>
+      <div class="ferramentas" id="d-ferramentas">
+        <div class="abas filtro-res" id="d-filtros" role="group" aria-label="Mostrar"></div>
+        <input type="text" class="busca" id="d-filtro" placeholder="Buscar nome, curso, solicitação..." aria-label="Buscar no resultado">
       </div>
-      <div class="tabela-caixa" id="tab-detalhe"></div>
-      <div class="legenda" id="d-legenda"></div>
+      <div class="tabela-caixa resultado" id="tab-detalhe"></div>
     </section>
   </main>
 
