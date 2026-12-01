@@ -82,7 +82,7 @@
       ["Prazo vencido", r.vencidas ?? 0, r.vencidas ? "atencao" : ""], [r.gravar === false ? "Seriam cobrados" : "Cobrados pelo app", r.cobrados ?? 0, r.cobrados ? "atencao" : ""],
       ["Leram", r.lidas ?? 0, "ok"], ["Não leram", r.nao_lidas ?? 0, r.nao_lidas ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     if (k === "automacao/ler_arquivos") return [["PDFs lidos", r.total ?? 0], ["Para conferir", r.conferir_leitura ?? 0, r.conferir_leitura ? "atencao" : "ok"],
-      ["Próximo passo", "conferir e enviar em Automação (manual)"]];
+      ["Próximo passo", "conferir e enviar em Certificados (OCR)"]];
     if (k === "automacao/executar" || k === "automacao/anexar") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     return [];

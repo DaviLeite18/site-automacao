@@ -92,6 +92,8 @@
 
     await carregarConfig();
     await carregarTarefas();
+    await carregarNaoLeram();
+    setInterval(carregarNaoLeram, 300000);
     sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => carregarTarefas()).subscribe();
     setInterval(carregarTarefas, 30000);
     setInterval(desenharRotina, 30000);
@@ -446,6 +448,58 @@
     ultimas = {};
     for (const t of data || []) { const k = `${t.sistema}/${t.acao}`; if (!ultimas[k]) ultimas[k] = t; }
     desenharRotina();
+  }
+
+  // ------------------------------------------------------------------ não leram a mensagem do app (aviso para o SMS tratar)
+  const DIAS_SEM_LER = 2;
+  let tarefaLeitura = null;
+  function dataBr(txt) {           // "30/11/2026 09:02" -> Date
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(txt || "");
+    return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : null;
+  }
+  async function carregarNaoLeram() {
+    // última conferência de leitura (tarefa diária Prazo REEF) que terminou
+    const { data: ts } = await sb.from("tarefas").select("id,terminado_em").eq("sistema", "reef").eq("acao", "cobrar")
+      .eq("status", "concluida").order("criado_em", { ascending: false }).limit(1);
+    tarefaLeitura = ts && ts[0];
+    const caixa = $("#nao-leram");
+    if (!tarefaLeitura) { caixa.hidden = true; return; }
+    const linhas = await SMS.linhasDe("reef_mensagens", tarefaLeitura.id);
+    const tratados = (confs.msg_tratados || {});
+    const agora = new Date();
+    const pendentes = linhas.filter((l) => {
+      if (l.status === "Lida" || l.status === "Não está na mensagem") return false;
+      const env = dataBr(l.enviada_em);
+      if (!env || (agora - env) / 86400000 < DIAS_SEM_LER) return false;
+      return !tratados[`${l.mensagem_id}|${l.nome}`];
+    }).map((l) => ({ ...l, dias: Math.floor((agora - dataBr(l.enviada_em)) / 86400000) }))
+      .sort((a, b) => b.dias - a.dias || a.nome.localeCompare(b.nome));
+    caixa.hidden = !pendentes.length;
+    $("#nao-leram-qtd").textContent = pendentes.length ? `${pendentes.length}` : "";
+    $("#nao-leram-info").textContent = `Conferido em ${SMS.dataHora(tarefaLeitura.terminado_em)}.`;
+    SMS.tabela($("#tab-nao-leram"), [
+      { chave: "nome", titulo: "Colaborador" },
+      { chave: "status", titulo: "Situação", nw: true },
+      { chave: "dias", titulo: "Dias sem ler", num: true },
+      { chave: "curso", titulo: "Curso", nw: true },
+      { chave: "solicitacao", titulo: "Solicitação", nw: true },
+      { chave: "mensagem", titulo: "Mensagem" },
+      { chave: "enviada_em", titulo: "Enviada em", nw: true },
+      { chave: "matricula", titulo: "Matrícula", nw: true },
+      { chave: "x", titulo: "", fmt: (l) => el("button", { class: "bt pequeno linha", type: "button", onclick: () => marcarTratado(l) },
+        SMS.icone("salvar"), "Tratado") },
+    ], pendentes, (l) => (l.status === "Não lida" ? "atencao" : "erro"));
+  }
+  async function marcarTratado(l) {
+    const { data } = await sb.from("configuracoes").select("valor").eq("chave", "msg_tratados").maybeSingle();
+    if (!data) return avisar("Ligue o robô uma vez (ou rode o 04_prazo_mensagens.sql) para poder marcar como tratado.", "erro");
+    const s = await SMS.sessao();
+    const valor = { ...(data.valor || {}), [`${l.mensagem_id}|${l.nome}`]: { por: s && s.user ? s.user.email : "", em: new Date().toISOString() } };
+    const { error } = await sb.from("configuracoes").update({ valor }).eq("chave", "msg_tratados");
+    if (error) return avisar("Não consegui marcar: " + error.message, "erro");
+    confs.msg_tratados = valor;
+    avisar(`${l.nome}: marcado como tratado.`, "ok");
+    carregarNaoLeram();
   }
 
   iniciar();

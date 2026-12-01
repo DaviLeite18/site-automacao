@@ -203,7 +203,8 @@
   function montarTopo(ativo, s) {
     const pill = el("span", { class: "robo" }, el("i"), el("span", { text: "Robô…" }));
     const pillAuto = el("a", { class: "robo", href: "index.html" }, el("i"), el("span", { text: "Automático…" }));
-    const manuais = [["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"]]
+    const manuais = [["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"],
+      ["certificados", "certificados.html", "Certificados (OCR)"]]
       .map(([id, href, txt]) => el("a", { href, class: "avancado" + (id === ativo ? " ativo" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
         icone(id), el("span", { class: "nav-txt", text: txt })));
     const btSair = el("button", { class: "bt pequeno linha", type: "button", onclick: sair }, icone("sair"), el("span", { class: "rotulo", text: "Sair" }));
@@ -398,7 +399,7 @@
     if (k === "reef/lancar") return (r.criar ? `${r.criadas ?? 0} criada(s)` : `${r.a_lancar ?? 0} para lançar`) + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "reef/kemis") return `${r.aprovados ?? 0} aprovados, ${r.atualizados ?? 0} → Apto` + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "automacao/executar" || k === "automacao/anexar") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
-    if (k === "automacao/ler_arquivos") return `${r.total ?? 0} PDF(s) lido(s)` + (r.conferir_leitura ? `, ${r.conferir_leitura} para conferir` : "") + " – confira na Automação (manual)";
+    if (k === "automacao/ler_arquivos") return `${r.total ?? 0} PDF(s) lido(s)` + (r.conferir_leitura ? `, ${r.conferir_leitura} para conferir` : "") + " – confira em Certificados (OCR)";
     if (k === "reef/cobrar") return `${r.datas_acertadas ?? 0} data(s) acertada(s), ${r.cobrados ?? 0} cobrado(s); ${r.lidas ?? 0} leram, ${r.nao_lidas ?? 0} não leram`;
     return "";
   }

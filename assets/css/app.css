@@ -43,6 +43,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .i-acompanhamento { --icone: var(--ic-acompanhamento); }
 .i-reef { --icone: var(--ic-reef); }
 .i-automacao { --icone: var(--ic-automacao); }
+.i-certificados { --icone: var(--ic-certificados); }
 .i-robo { --icone: var(--ic-robo); }
 .i-play { --icone: var(--ic-play); }
 .i-parar { --icone: var(--ic-parar); }
