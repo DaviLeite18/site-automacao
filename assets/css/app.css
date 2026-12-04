@@ -582,17 +582,28 @@ table.com-filtros .filtro-col.ativo { border-color: var(--campo-borda-foco); bac
 .dia-legenda .dia-leg.passado::before { width: var(--esp-5); background: var(--dia-passado); border: 1px solid var(--linha); }
 .dia-legenda .dia-leg.futura::before { background: transparent; border: var(--traco-2) solid var(--dia-futuro); width: var(--esp-3); border-radius: var(--raio-circulo); }
 
-/* ================================================================ Painel: o que roda sozinho (três colunas) */
-.rotina { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.rotina li { display: flex; flex-direction: column; gap: var(--esp-4); padding: 0 var(--esp-5); border-left: 1px solid var(--linha); min-width: 0; }
-.rotina li:first-child { border-left: 0; padding-left: 0; }
-.rotina li:last-child { padding-right: 0; }
+/* ================================================================ Painel: o que roda sozinho (um cartão por parte) */
+.rotina { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-3);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+/* cada cartão ocupa 3 linhas da grade (texto | quando | botão), em subgrid: as linhas tracejadas ficam alinhadas */
+.rotina li { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: var(--esp-3); align-content: start;
+  padding: var(--esp-4); min-width: 0;
+  background: var(--superficie-2); border: 1px solid var(--linha); border-radius: var(--raio-p); }
+.rotina li > .bt { align-self: end; }
 .rotina-texto { display: flex; flex-direction: column; gap: var(--esp-1); }
 .rotina-texto b { font-family: var(--fonte-display); font-size: var(--tam-lg); font-weight: var(--peso-forte); color: var(--titulo); }
-.rotina-quando { display: flex; flex-direction: column; gap: var(--esp-1-5); margin-top: auto; padding-top: var(--esp-3); border-top: 1px dashed var(--linha-forte); }
+.rotina-texto .quando-roda { color: var(--texto); }
+.rotina-texto .detalhe { font-size: var(--tam-sm); }
+.rotina-quando { display: flex; flex-direction: column; gap: var(--esp-1-5); padding-top: var(--esp-3); border-top: 1px dashed var(--linha-forte); }
 .rotina-quando .dica { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-1); }
-.rotina-quando .dica b { color: var(--texto); font-family: var(--fonte-display); font-size: var(--tam-lg); }
+.rotina-quando .dica b { color: var(--texto); font-family: var(--fonte-display); }
+.rotina-quando .dica b.parado { color: var(--suave); font-weight: normal; font-family: inherit; }
 .rotina-quando .status { margin-left: var(--esp-0-5); }
+.rotina li.fora { opacity: .65; }
+@media (max-width: 520px) {
+  .rotina { grid-template-columns: minmax(0, 1fr); }
+  .rotina li { display: flex; flex-direction: column; grid-row: auto; }   /* uma coluna: nada para alinhar */
+}
 .rotina li.fora .rotina-texto b { color: var(--suave); }
 
 /* ================================================================ ajustes (Acessos do robô, Configurações) */
@@ -823,10 +834,6 @@ p.dica.acesso-estado { display: flex; flex-wrap: wrap; align-items: center; gap:
 }
 @media (max-width: 960px) {
   .painel-grade { grid-template-columns: minmax(0, 1fr); }
-  .rotina { grid-template-columns: minmax(0, 1fr); }
-  .rotina li { border-left: 0; padding: var(--esp-4) 0; border-top: 1px solid var(--linha); }
-  .rotina li:first-child { border-top: 0; padding-top: 0; }
-  .rotina li:last-child { padding-bottom: 0; }
   .login { grid-template-columns: minmax(0, 1fr); }
   .login-marca { padding: var(--esp-8) var(--login-padding-celular) var(--esp-8); }
   .login-marca::after { left: var(--login-padding-celular); }

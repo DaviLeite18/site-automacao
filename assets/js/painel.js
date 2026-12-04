@@ -262,23 +262,32 @@
     const origens = [a.kemis !== false && "Kemis", a.asurre !== false && "Asurre", a.sharepoint !== false && "SharePoint"].filter(Boolean).join(", ");
     const itens = [
       { inc: b.ligado !== false, titulo: "REEF", ult: ultimas["reef/buscar"],
-        texto: `Todo dia às ${b.hora || "07:00"}${e.para ? "" : " (falta o destinatário)"}`, prox: proximaBusca(b.hora) },
+        texto: `Todo dia às ${b.hora || "07:00"}`, detalhe: e.para ? "Busca, e-mail e lançamento no VLP" : "Falta o destinatário do e-mail",
+        prox: proximaBusca(b.hora) },
       { inc: k.ligado !== false, titulo: "Normativas", ult: ultimas["reef/kemis"],
-        texto: `A cada ${k.minutos || 30} min`, prox: proximaIntervalo("reef_kemis", k.minutos) },
+        texto: `A cada ${k.minutos || 30} min`, detalhe: "Kemis → VLP", prox: proximaIntervalo("reef_kemis", k.minutos) },
       { inc: a.ligado !== false, titulo: "Externos", ult: ultimas["automacao/executar"],
-        texto: `A cada ${a.minutos || 30} min: ${origens || "nenhuma origem"}`, prox: proximaIntervalo("automacao", a.minutos) },
+        texto: `A cada ${a.minutos || 30} min`, detalhe: origens ? `${origens} → VLP` : "Nenhuma origem marcada",
+        prox: proximaIntervalo("automacao", a.minutos) },
       { inc: pz.ligado !== false, titulo: "Mensagem no VLP", ult: ultimas["reef/cobrar"],
-        texto: `Todo dia às ${pz.hora || "09:00"}`, prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
+        texto: `Todo dia às ${pz.hora || "09:00"}`, detalhe: "Prazo REEF", prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
       { inc: at.ligado !== false, titulo: "Ativos sem CBSP/T-HUET", ult: ultimas["automacao/ativos"],
-        texto: `Toda ${DIAS_SEMANA[at.dia || 1]} às ${at.hora || "06:00"}: quem está ativo no VLP sem CBSP ou T-HUET – procura o certificado na pasta ATIVOS do SharePoint`,
+        texto: `Toda ${DIAS_SEMANA[at.dia || 1]} às ${at.hora || "06:00"}`, detalhe: "Certificado na pasta ATIVOS do SharePoint",
+        dicaDetalhe: "Quem está ativo no VLP sem CBSP ou T-HUET: o robô procura o certificado na pasta ATIVOS do SharePoint.",
         prox: proximaSemanal(at.dia || 1, at.hora || "06:00"), rodar: rodarAtivos },
     ];
+    // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
+    const proxima = (i) => !i.inc ? el("b", { class: "parado", text: "fora do automático" })
+      : !sistemaLigado ? el("b", { class: "parado", text: "automático desligado" })
+      : el("b", { text: i.prox });
     $("#rotina").replaceChildren(...itens.map((i) => el("li", { class: i.inc ? "" : "fora" },
-      el("div", { class: "rotina-texto" }, el("b", { text: i.titulo }), el("span", { class: "dica", text: i.inc ? i.texto : "Fora do automático" })),
+      el("div", { class: "rotina-texto" }, el("b", { text: i.titulo }),
+        el("span", { class: "dica quando-roda", text: i.texto }),
+        el("span", { class: "dica detalhe", text: i.detalhe, title: i.dicaDetalhe || i.detalhe })),
       el("div", { class: "rotina-quando" },
-        el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "—", i.ult ? SMS.seloStatus(i.ult.status) : ""),
-        el("span", { class: "dica" }, "Próxima: ", el("b", { text: i.inc ? i.prox : "—" })),
-        i.rodar ? el("button", { class: "bt pequeno linha so-admin", type: "button", onclick: i.rodar }, SMS.icone("play"), "Rodar agora") : null))));
+        el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "ainda não rodou", i.ult ? SMS.seloStatus(i.ult.status) : ""),
+        el("span", { class: "dica" }, "Próxima: ", proxima(i))),
+      i.rodar ? el("button", { class: "bt pequeno linha so-admin", type: "button", onclick: i.rodar }, SMS.icone("play"), "Rodar agora") : null)));
   }
 
   // "Rodar agora" dos ativos (fora do horário). O modo segue o automático: "só conferir" se ele estiver assim
