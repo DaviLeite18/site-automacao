@@ -150,7 +150,8 @@
     const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
     if (b.ligado !== false && !((confs.reef_email || {}).para || "").trim()) p.push("preencha o destinatário do e-mail da REEF");
     if (a.ligado !== false && !(a.kemis !== false || a.asurre !== false || a.sharepoint !== false)) p.push("marque ao menos uma origem da Automação");
-    if (b.ligado === false && k.ligado === false && a.ligado === false) p.push("inclua pelo menos uma parte no automático");
+    if (b.ligado === false && k.ligado === false && a.ligado === false && (confs.reef_auto_prazo || {}).ligado === false
+        && (confs.ativos_auto || {}).ligado === false) p.push("inclua pelo menos uma parte no automático");
     return p;
   }
 
@@ -223,6 +224,33 @@
     return SMS.isoLocal(d) === SMS.isoLocal(agora) ? `às ${horaDe(d)}` : `amanhã às ${horaDe(d)}`;
   }
   function proximaIntervalo(chave, minutos) { return textoProxima(proximaIntervaloData(chave, minutos)); }
+  // semanal (Ativos sem CBSP/T-HUET): mesma conta do robô – semana ISO "AAAA-Sxx", dia 1 = segunda ... 7 = domingo
+  const DIAS_SEMANA = ["", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+  function semanaIso(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dia = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - dia);
+    const ini = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return `${t.getUTCFullYear()}-S${pad(Math.ceil(((t - ini) / 86400000 + 1) / 7))}`;
+  }
+  function proximaSemanalData(dia, hora) {
+    if (!sistemaLigado) return null;
+    const [h, m] = String(hora || "06:00").split(":").map(Number);
+    const agora = new Date();
+    const alvo = new Date(agora); alvo.setHours(h || 0, m || 0, 0, 0);
+    alvo.setDate(alvo.getDate() - ((agora.getDay() || 7) - (dia || 1)));        // o dia marcado DESTA semana
+    const feita = agenda.ativos_semana === semanaIso(agora) || (agenda.ativos_semana === undefined && alvo <= agora);
+    if (feita) alvo.setDate(alvo.getDate() + 7);
+    return alvo <= agora ? agora : alvo;
+  }
+  function proximaSemanal(dia, hora) {
+    const d = proximaSemanalData(dia, hora);
+    if (!d) return "—";
+    const hoje = SMS.isoLocal(new Date()), amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
+    if (d - new Date() < 60000) return "em instantes";
+    if (SMS.isoLocal(d) === hoje || SMS.isoLocal(d) === SMS.isoLocal(amanha)) return textoProxima(d);
+    return `${DIAS_SEMANA[d.getDay() || 7]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} às ${horaDe(d)}`;
+  }
   function proximaBusca(hora, chaveDia) { return textoProxima(proximaBuscaData(hora, chaveDia)); }
 
   // (a linha do dia agora fica no Acompanhamento: SMS.linhaDoDia em comum.js)
@@ -230,7 +258,7 @@
   let ultimas = {};
   function desenharRotina() {
     const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {}, e = confs.reef_email || {};
-    const pz = confs.reef_auto_prazo || {};
+    const pz = confs.reef_auto_prazo || {}, at = confs.ativos_auto || {};
     const origens = [a.kemis !== false && "Kemis", a.asurre !== false && "Asurre", a.sharepoint !== false && "SharePoint"].filter(Boolean).join(", ");
     const itens = [
       { inc: b.ligado !== false, titulo: "REEF", ult: ultimas["reef/buscar"],
@@ -241,12 +269,33 @@
         texto: `A cada ${a.minutos || 30} min: ${origens || "nenhuma origem"}`, prox: proximaIntervalo("automacao", a.minutos) },
       { inc: pz.ligado !== false, titulo: "Mensagem no VLP", ult: ultimas["reef/cobrar"],
         texto: `Todo dia às ${pz.hora || "09:00"}`, prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
+      { inc: at.ligado !== false, titulo: "Ativos sem CBSP/T-HUET", ult: ultimas["automacao/ativos"],
+        texto: `Toda ${DIAS_SEMANA[at.dia || 1]} às ${at.hora || "06:00"}: quem está ativo no VLP sem CBSP ou T-HUET – procura o certificado na pasta ATIVOS do SharePoint`,
+        prox: proximaSemanal(at.dia || 1, at.hora || "06:00"), rodar: rodarAtivos },
     ];
     $("#rotina").replaceChildren(...itens.map((i) => el("li", { class: i.inc ? "" : "fora" },
       el("div", { class: "rotina-texto" }, el("b", { text: i.titulo }), el("span", { class: "dica", text: i.inc ? i.texto : "Fora do automático" })),
       el("div", { class: "rotina-quando" },
         el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "—", i.ult ? SMS.seloStatus(i.ult.status) : ""),
-        el("span", { class: "dica" }, "Próxima: ", el("b", { text: i.inc ? i.prox : "—" }))))));
+        el("span", { class: "dica" }, "Próxima: ", el("b", { text: i.inc ? i.prox : "—" })),
+        i.rodar ? el("button", { class: "bt pequeno linha so-admin", type: "button", onclick: i.rodar }, SMS.icone("play"), "Rodar agora") : null))));
+  }
+
+  // "Rodar agora" dos ativos (fora do horário). O modo segue o automático: "só conferir" se ele estiver assim
+  // (ou desligado com a opção marcada); senão grava no VLP.
+  async function rodarAtivos() {
+    const teste = sistemaLigado ? !!((await SMS.lerConfig("sistema")).valor || {}).so_conferir : $("#so-conferir").checked;
+    if (!(await SMS.confirmar({
+      titulo: "Rodar agora: Ativos sem CBSP/T-HUET?",
+      texto: "Confere todos os ativos do VLP sem nenhum CBSP ou T-HUET e procura o certificado na pasta ATIVOS do SharePoint. Leva cerca de 1 hora.",
+      detalhes: [["Modo", teste ? "teste (só confere, não grava)" : "GRAVA no VLP (cria/atualiza as solicitações)"]],
+      confirmar: "Rodar agora",
+    }))) return;
+    try {
+      await SMS.criarTarefa("automacao", "ativos", { conferir: teste });
+      avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
+      carregarTarefas();
+    } catch (e) { /* criarTarefa já avisou */ }
   }
 
   // ------------------------------------------------------------------ configurações
@@ -297,6 +346,10 @@
     $("#c-prazo-hora").value = pz.hora || "09:00";
     $("#c-prazo-titulo").value = pz.titulo || "Treinamento NR - prazo REEF";
     $("#c-prazo-texto").value = pz.texto || "";
+    const at = confs.ativos_auto || {};
+    $("#c-ativos-inc").checked = at.ligado !== false;
+    $("#c-ativos-dia").value = String(at.dia || 1);
+    $("#c-ativos-hora").value = at.hora || "06:00";
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
     desenharRotina();
@@ -320,11 +373,13 @@
     const prazo = { ...(confs.reef_auto_prazo || {}), ligado: $("#c-prazo-inc").checked, hora: $("#c-prazo-hora").value || "09:00",
       titulo: $("#c-prazo-titulo").value.trim(), texto: $("#c-prazo-texto").value.trim() };
     if (prazo.ligado && (!prazo.titulo || !prazo.texto)) return avisar("Preencha o título e o texto da mensagem de cobrança.", "erro");
+    const ativos = { ...(confs.ativos_auto || {}), ligado: $("#c-ativos-inc").checked,
+      dia: entre($("#c-ativos-dia").value, 1, 7, 1), hora: $("#c-ativos-hora").value || "06:00" };
     const bt = $("#bt-salvar-config");
     bt.disabled = true;
     let ok = true;
     for (const [chave, valor] of [["reef_auto_busca", busca], ["reef_email", email], ["reef_auto_kemis", kemis], ["automacao_auto", auto],
-      ["reef_auto_prazo", prazo]]) {
+      ["reef_auto_prazo", prazo], ["ativos_auto", ativos]]) {
       const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", chave).select();
       if (error || !data || !data.length) {
         ok = false;
@@ -463,10 +518,15 @@
   // ------------------------------------------------------------------ últimas tarefas (para os cartões das telas manuais e o "O que roda sozinho")
   async function carregarTarefas() {
     // última execução automática de cada rotina
-    const { data } = await sb.from("tarefas").select("sistema,acao,status,criado_em").eq("automatica", true)
-      .in("acao", ["buscar", "kemis", "executar", "cobrar"]).order("criado_em", { ascending: false }).limit(30);
+    const [{ data }, { data: at }] = await Promise.all([
+      sb.from("tarefas").select("sistema,acao,status,criado_em").eq("automatica", true)
+        .in("acao", ["buscar", "kemis", "executar", "cobrar"]).order("criado_em", { ascending: false }).limit(30),
+      // ativos: a última, automática ou pedida pelo "Rodar agora"
+      sb.from("tarefas").select("sistema,acao,status,criado_em").eq("sistema", "automacao").eq("acao", "ativos")
+        .order("criado_em", { ascending: false }).limit(1),
+    ]);
     ultimas = {};
-    for (const t of data || []) { const k = `${t.sistema}/${t.acao}`; if (!ultimas[k]) ultimas[k] = t; }
+    for (const t of [...(data || []), ...(at || [])]) { const k = `${t.sistema}/${t.acao}`; if (!ultimas[k]) ultimas[k] = t; }
     desenharRotina();
   }
 

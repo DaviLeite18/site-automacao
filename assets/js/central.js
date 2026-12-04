@@ -1187,7 +1187,8 @@
       return;
     }
     await SMS.carregarPerfil();
-    if (!SMS.podeAbrir("central")) { location.replace("acompanhamento.html"); return; }   // Central: só ADM
+    // Central: só o ADM dono (08_central_dono.sql); outro ADM vai para o Painel, os demais para o Acompanhamento
+    if (!SMS.podeAbrir("central")) { location.replace(SMS.ehAdmin() ? "index.html" : "acompanhamento.html"); return; }
     eu = s.user ? s.user.email : "";
     const local = eu.split("@")[0].split(/[._-]+/).filter(Boolean);
     $("#c-avatar").textContent = ((local[0] || "?")[0] + (local[1] ? local[1][0] : "")).toUpperCase();

@@ -223,6 +223,19 @@
               </div>
               <p class="dica">Prazo de 3 dias após a solicitação. Sem certificado, cobra no app a cada 3 dias.</p>
             </fieldset>
+            <fieldset class="bloco">
+              <legend>Ativos sem CBSP/T-HUET</legend>
+              <label class="marca-opcao"><input type="checkbox" id="c-ativos-inc"> Incluir no automático</label>
+              <div class="campos">
+                <label class="campo"><span>Dia da semana</span>
+                  <select id="c-ativos-dia">
+                    <option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option>
+                    <option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="7">Domingo</option>
+                  </select></label>
+                <label class="campo"><span>Horário</span><input type="time" id="c-ativos-hora"></label>
+              </div>
+              <p class="dica">1 vez por semana. Todo ativo do VLP sem nenhum CBSP ou T-HUET com pasta em ATIVOS: acha o certificado válido no SharePoint e lança no VLP (sem fornecedor no PDF, fica para conferir). Leva cerca de 1 hora.</p>
+            </fieldset>
           </div>
           <div class="botoes">
             <button class="bt primario" id="bt-salvar-config" type="button"><span class="icone i-salvar" aria-hidden="true"></span> Salvar configurações</button>

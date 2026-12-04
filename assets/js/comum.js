@@ -288,10 +288,9 @@
           el("span", { class: "marca-placa" }, el("img", { src: "assets/img/fratelli-horizontal.png", alt: "Fratelli Cosulich", width: "300", height: "55" })),
           el("b", { text: "SMS Treinamentos" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
-          ...[["painel", "index.html", "Painel", "painel"], ["central", "central.html", "Central do robô", "robo"],
-            ["acompanhamento", "acompanhamento.html", "Acompanhamento", "acompanhamento"]]
-            .map(([id, href, txt, ic]) => el("a", { href, class: (id === ativo ? "ativo" : "") + (id === "painel" || id === "central" ? " so-admin" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
-              icone(ic), el("span", { class: "nav-txt", text: txt }))),
+          ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
+            .map(([id, href, txt]) => el("a", { href, class: (id === ativo ? "ativo" : "") + (id === "painel" ? " so-admin" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
+              icone(id), el("span", { class: "nav-txt", text: txt }))),
           btManuais,
           subManuais),
         el("div", { class: "topo-dir" },
@@ -857,13 +856,32 @@
       if (agenda.reef_busca_dia === isoLocal(new Date())) { alvo.setDate(alvo.getDate() + 1); return alvo; }
       return alvo <= new Date() ? new Date() : alvo;
     }
+    // semanal (Ativos sem CBSP/T-HUET): dia 1 = segunda ... 7 = domingo; "ativos_semana" = semana ISO já feita
+    function semanaIso(d) {
+      const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+      const ini = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+      return `${t.getUTCFullYear()}-S${pad(Math.ceil(((t - ini) / 86400000 + 1) / 7))}`;
+    }
+    function proxSemanal(dia, hora) {
+      if (!ligado) return null;
+      const [h, m] = String(hora || "06:00").split(":").map(Number);
+      const agora = new Date();
+      const alvo = new Date(agora); alvo.setHours(h || 0, m || 0, 0, 0);
+      alvo.setDate(alvo.getDate() - ((agora.getDay() || 7) - (dia || 1)));
+      if (agenda.ativos_semana === semanaIso(agora) || (agenda.ativos_semana === undefined && alvo <= agora)) alvo.setDate(alvo.getDate() + 7);
+      return alvo <= agora ? agora : alvo;
+    }
     function textoProx(d) {
       if (!d) return "—";
       const agora = new Date();
       const min = Math.round((d - agora) / 60000);
       if (min < 1) return "em instantes";
       if (min < 60) return `em ${min} min`;
-      return isoLocal(d) === isoLocal(agora) ? `às ${horaDe(d)}` : `amanhã às ${horaDe(d)}`;
+      if (isoLocal(d) === isoLocal(agora)) return `às ${horaDe(d)}`;
+      const amanha = new Date(agora); amanha.setDate(amanha.getDate() + 1);
+      if (isoLocal(d) === isoLocal(amanha)) return `amanhã às ${horaDe(d)}`;
+      return `${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)} às ${horaDe(d)}`;
     }
     const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
     // o que a marca significa: erro da tarefa, tarefa com colaborador que deu erro, ou tudo certo
@@ -883,12 +901,13 @@
       return grupos;
     }
     function desenhar() {
-      const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
+      const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {}, at = confs.ativos_auto || {};
       const agora = new Date();
       const raias = [
         { rotulo: "REEF", inc: b.ligado !== false, prox: proxBusca(b.hora), min: 90, de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
         { rotulo: "Normativas", inc: k.ligado !== false, prox: proxIntervalo("reef_kemis", k.minutos), min: k.minutos || 30, de: (t) => t.sistema === "reef" && t.acao === "kemis" },
-        { rotulo: "Externos", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), min: a.minutos || 30, de: (t) => t.sistema === "automacao" },
+        { rotulo: "Externos", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), min: a.minutos || 30, de: (t) => t.sistema === "automacao" && t.acao !== "ativos" },
+        { rotulo: "Ativos", inc: at.ligado !== false, prox: proxSemanal(at.dia || 1, at.hora || "06:00"), min: 90, de: (t) => t.sistema === "automacao" && t.acao === "ativos" },
       ];
       // janela do dia: o horário de trabalho (06h–18h), aumentando se houver tarefa ou próxima execução fora dele
       const horasHoje = deHoje.map((t) => new Date(t.criado_em).getHours())
@@ -975,7 +994,7 @@
     async function atualizar() {
       const inicio = new Date(); inicio.setHours(0, 0, 0, 0);
       const [c, t] = await Promise.all([
-        sb.from("configuracoes").select("chave,valor").in("chave", ["reef_auto_busca", "reef_auto_kemis", "automacao_auto"]),
+        sb.from("configuracoes").select("chave,valor").in("chave", ["reef_auto_busca", "reef_auto_kemis", "automacao_auto", "ativos_auto"]),
         sb.from("tarefas").select("id,sistema,acao,status,criado_em,automatica,resumo").gte("criado_em", inicio.toISOString())
           .order("criado_em", { ascending: true }).limit(500),
       ]);
