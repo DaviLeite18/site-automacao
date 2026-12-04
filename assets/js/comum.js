@@ -288,9 +288,10 @@
           el("span", { class: "marca-placa" }, el("img", { src: "assets/img/fratelli-horizontal.png", alt: "Fratelli Cosulich", width: "300", height: "55" })),
           el("b", { text: "SMS Treinamentos" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
-          ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
-            .map(([id, href, txt]) => el("a", { href, class: (id === ativo ? "ativo" : "") + (id === "painel" ? " so-admin" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
-              icone(id), el("span", { class: "nav-txt", text: txt }))),
+          ...[["painel", "index.html", "Painel", "painel"], ["central", "central.html", "Central do robô", "robo"],
+            ["acompanhamento", "acompanhamento.html", "Acompanhamento", "acompanhamento"]]
+            .map(([id, href, txt, ic]) => el("a", { href, class: (id === ativo ? "ativo" : "") + (id === "painel" || id === "central" ? " so-admin" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
+              icone(ic), el("span", { class: "nav-txt", text: txt }))),
           btManuais,
           subManuais),
         el("div", { class: "topo-dir" },
