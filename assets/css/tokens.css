@@ -517,6 +517,15 @@
   --console-altura-min: 72px;
   --console-altura-max: 300px;
   --console-altura-max-celular: 220px;
+  /* andamento em linguagem simples */
+  --andamento-padding: var(--esp-4) var(--esp-5);
+  --passo-agora-tam: var(--tam-2xl);
+  --passo-agora-ponto: var(--esp-3);
+  --passo-tam: var(--tam-md);
+  --passo-info-tam: var(--tam-sm);
+  --passo-marcador: var(--esp-4);
+  --passo-ponto: var(--esp-1-5);
+  --passos-altura-max: 340px;
 
   /* tabela */
   --tabela-tam: var(--tam-md);

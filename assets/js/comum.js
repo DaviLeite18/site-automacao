@@ -12,15 +12,16 @@
   const sb = configurado ? window.supabase.createClient(URL_SB, CFG.supabaseAnonKey.trim()) : null;
 
   const NOMES_ACAO = {
-    "reef/buscar": "Busca no VLP + formulário",
+    "reef/buscar": "REEF",
     "reef/regerar": "Ajuste do formulário",
     "reef/enviar": "E-mail para a REEF + lançamento",
     "reef/lancar": "Lançamento no VLP",
-    "reef/kemis": "Certificados Kemis → VLP",
-    "reef/cobrar": "Prazo REEF, cobrança e leitura (app)",
+    "reef/kemis": "Normativas",
+    "reef/cobrar": "Mensagem no VLP",
     "automacao/ler_arquivos": "Leitura de certificados (OCR)",
     "automacao/anexar": "Certificados/declarações → VLP",
-    "automacao/executar": "Kemis / Asurre / SharePoint → VLP",
+    "automacao/executar": "Externos",
+    "automacao/ativos": "Ativos sem CBSP/T-HUET",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
 
@@ -199,6 +200,40 @@
     location.replace("index.html");
   }
 
+  // ------------------------------------------------------------------ perfis: ADM / TST / Treinamentos
+  //   admin        = tudo
+  //   tst          = Acompanhamento + telas manuais (pede as tarefas delas); não liga/para nem muda configurações
+  //   treinamentos = só o Acompanhamento, só olhando
+  // Classes: "so-admin" some para quem não é ADM; "so-editor" some só para Treinamentos (CSS). O banco também recusa.
+  let perfil = "admin";
+  const PERFIS = { admin: "ADM", tst: "TST", treinamentos: "Treinamentos" };
+  const PAGINAS = {
+    admin: null,                                                         // todas
+    tst: ["acompanhamento", "reef", "automacao", "certificados"],
+    treinamentos: ["acompanhamento"],
+  };
+  const soLeitura = () => perfil === "treinamentos";
+  const ehAdmin = () => perfil === "admin";
+  const nomePerfil = () => PERFIS[perfil] || perfil;
+  async function carregarPerfil() {
+    const { data, error } = await sb.rpc("meu_perfil");
+    // sem o 06_perfis.sql rodado: todos admin, como antes; "leitura" (versão antiga) = Treinamentos
+    perfil = error || !data ? "admin" : data === "leitura" ? "treinamentos" : PERFIS[data] ? data : "treinamentos";
+    document.documentElement.dataset.perfil = perfil;
+    return perfil;
+  }
+  const podeAbrir = (pagina) => !PAGINAS[perfil] || PAGINAS[perfil].includes(pagina);
+  function bloqueadoLeitura() {
+    if (!soLeitura()) return false;
+    avisar("Seu acesso (Treinamentos) é só para acompanhar. Peça para um ADM ou TST fazer isso.", "erro");
+    return true;
+  }
+  function bloqueadoNaoAdmin() {
+    if (ehAdmin()) return false;
+    avisar(`Seu acesso (${nomePerfil()}) não muda o automático nem as configurações. Peça para um ADM.`, "erro");
+    return true;
+  }
+
   // ------------------------------------------------------------------ topo + robô
   function montarTopo(ativo, s) {
     const pill = el("span", { class: "robo" }, el("i"), el("span", { text: "Robô…" }));
@@ -211,8 +246,8 @@
     // "Telas manuais": grupo que abre e fecha; lembra a escolha e abre sozinho numa tela manual
     let abrirManuais = manuais.some((a) => a.classList.contains("ativo"));
     if (!abrirManuais) { try { abrirManuais = localStorage.getItem("menu:manuais") === "1"; } catch (e) { /* sem armazenamento */ } }
-    const subManuais = el("div", { class: "nav-sub", id: "nav-manuais", hidden: !abrirManuais }, ...manuais);
-    const btManuais = el("button", { class: "nav-grupo", type: "button", "aria-expanded": String(abrirManuais), "aria-controls": "nav-manuais" },
+    const subManuais = el("div", { class: "nav-sub so-editor", id: "nav-manuais", hidden: !abrirManuais }, ...manuais);
+    const btManuais = el("button", { class: "nav-grupo so-editor", type: "button", "aria-expanded": String(abrirManuais), "aria-controls": "nav-manuais" },
       el("span", { text: "Telas manuais" }), icone("chevron"));
     btManuais.addEventListener("click", () => {
       const abrir = subManuais.hidden;
@@ -244,19 +279,20 @@
     const topo = el("header", { class: "topo", id: "menu-lateral" },
       el("div", { class: "topo-dentro" },
         btRecolher,
-        el("a", { class: "marca", href: "index.html" },
+        el("a", { class: "marca", href: ehAdmin() ? "index.html" : "acompanhamento.html" },
           el("span", { class: "marca-placa" }, el("img", { src: "assets/img/fratelli-horizontal.png", alt: "Fratelli Cosulich", width: "300", height: "55" })),
           el("b", { text: "SMS Treinamentos" })),
         el("nav", { class: "nav", "aria-label": "Sistemas" },
           ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
-            .map(([id, href, txt]) => el("a", { href, class: id === ativo ? "ativo" : "", "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
+            .map(([id, href, txt]) => el("a", { href, class: (id === ativo ? "ativo" : "") + (id === "painel" ? " so-admin" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
               icone(id), el("span", { class: "nav-txt", text: txt }))),
           btManuais,
           subManuais),
         el("div", { class: "topo-dir" },
-          pillAuto,
+          ehAdmin() ? pillAuto : null,
           pill,
           el("span", { class: "usuario", text: s && s.user ? s.user.email : "" }),
+          !ehAdmin() ? el("span", { class: "tag perfil-tag", text: nomePerfil() }) : null,
           btSair)));
     manuais.forEach((a) => dica(a, "Tela manual (avançado). No dia a dia, use o Painel."));
     dica(btSair, s && s.user ? "Sair da conta " + s.user.email : "Sair");
@@ -309,6 +345,7 @@
     setInterval(carregar, 10000);
   }
   async function ligarSistema(ligar, opcoes) {
+    if (bloqueadoNaoAdmin()) return false;
     const s = await sessao();
     const quem = s && s.user ? s.user.email : "";
     const valor = ligar
@@ -360,7 +397,12 @@
     try { return await fn(); }
     finally { if (bt) { bt.disabled = estava; bt.removeAttribute("aria-busy"); } }
   }
+  // tarefas que o TST pode pedir (as das telas manuais) – mesma lista do 06_perfis.sql
+  const TAREFAS_TST = ["reef/buscar", "reef/regerar", "reef/enviar", "reef/lancar", "reef/kemis",
+    "automacao/executar", "automacao/ler_arquivos", "automacao/anexar"];
   async function criarTarefa(sistema, acao, parametros) {
+    if (bloqueadoLeitura()) throw new Error("perfil Treinamentos");
+    if (perfil === "tst" && !TAREFAS_TST.includes(`${sistema}/${acao}`) && bloqueadoNaoAdmin()) throw new Error("perfil TST");
     return comBotaoOcupado(async () => {
       const { data, error } = await sb.from("tarefas").insert({ sistema, acao, parametros: parametros || {} }).select().single();
       if (error) { avisar("Não consegui pedir a tarefa: " + error.message, "erro"); throw error; }
@@ -369,6 +411,7 @@
     });
   }
   async function cancelarTarefa(id) {
+    if (bloqueadoLeitura()) return;
     const { error } = await sb.from("tarefas").update({ cancelar: true }).eq("id", id);
     if (error) avisar("Não consegui cancelar: " + error.message, "erro");
     else avisar("Cancelamento pedido. O robô para em alguns segundos.");
@@ -398,7 +441,7 @@
     if (k === "reef/enviar") return `e-mail enviado; ${r.criadas ?? 0} solicitação(ões) criada(s)` + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "reef/lancar") return (r.criar ? `${r.criadas ?? 0} criada(s)` : `${r.a_lancar ?? 0} para lançar`) + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "reef/kemis") return `${r.aprovados ?? 0} aprovados, ${r.atualizados ?? 0} → Apto` + (r.erros ? `, ${r.erros} com erro` : "");
-    if (k === "automacao/executar" || k === "automacao/anexar") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/ler_arquivos") return `${r.total ?? 0} PDF(s) lido(s)` + (r.conferir_leitura ? `, ${r.conferir_leitura} para conferir` : "") + " – confira em Certificados (OCR)";
     if (k === "reef/cobrar") return `${r.datas_acertadas ?? 0} data(s) acertada(s), ${r.cobrados ?? 0} cobrado(s); ${r.lidas ?? 0} leram, ${r.nao_lidas ?? 0} não leram`;
     return "";
@@ -406,6 +449,103 @@
   function nomeStatus(status) { return NOMES_STATUS[status] || status; }
   function seloStatus(status) { return el("span", { class: "status " + status, text: NOMES_STATUS[status] || status }); }
   const terminou = (t) => t && ["concluida", "erro", "cancelada"].includes(t.status);
+
+  // ------------------------------------------------------------------ andamento em linguagem simples
+  // Cada linha do registro do robô vira um passo para quem não é técnico:
+  //   etapa (o que está fazendo agora) · conclui (fecha a etapa atual) · contador (atualiza "3 de 12" na etapa)
+  //   ok · atencao · erro · info · resumo · fim · fim-erro   — null = linha técnica, não aparece.
+  const SISTEMAS = { "SharePoint (Lighthouse)": "SharePoint da Lighthouse", "SHAREPOINT LIGHTHOUSE": "SharePoint da Lighthouse",
+    KEMIS: "Kemis", ASURRE: "Asurre", LIGHTHOUSE: "Lighthouse", VLP: "VLP" };
+  // nomes em maiúsculas dos cabeçalhos ("SHAREPOINT FRATELLI") viram "SharePoint da Fratelli"
+  const nomeSis = (s) => SISTEMAS[s] || (/^[A-ZÇÃÕÉ ]+$/.test(s)
+    ? s.toLowerCase().replace(/(^|\s)\S/g, (x) => x.toUpperCase()).replace(/^Sharepoint (\S+)$/, "SharePoint da $1") : s);
+  const pl = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
+  const lista = (s) => s.replace(/, ([^,]+)$/, " e $1");
+  const modo = (s) => (/SÓ CONFERIR/i.test(s) ? " (só conferindo, nada é gravado)" : /GRAVA/i.test(s) ? " e gravando no VLP" : "");
+  const R = (tipo, texto) => ({ tipo, texto });
+  const REGRAS = [
+    // linhas técnicas
+    [/^(Leitura de PDF|Microsoft: conta escolhida|\(ATENÇÃO|\.\.\. esperando sair|Dados d[ao] |Fornecedores do VLP atualizados|Mensagem do app: \d+ colaborador)/, () => null],
+    // cabeçalhos
+    [/^=====\s*(?:Automático|Site):\s*(.+?),\s*cursos de (\S+) a (\S+)\s*[–-]\s*(.+?)\s*=====$/, (m) => R("info", `Procurando cursos de ${m[2]} a ${m[3]} em ${lista(m[1])}${modo(m[4])}.`)],
+    [/^=====\s*Anexar (\d+) arquivo\(s\) ao VLP\s*[–-]\s*(.+?)\s*=====$/, (m) => R("info", `Anexando ${pl(m[1], "arquivo", "arquivos")} ao VLP${modo(m[2]).replace(" e gravando no VLP", "")}.`)],
+    [/^=====\s*(.+?)\s*=====$/, (m) => R("info", m[1].replace(/\s*[–-]\s*(SÓ CONFERIR.*|GRAVA.*)$/i, (x, y) => modo(y)))],
+    [/^===\s*(.+?)\s*===$/, (m) => {
+      const t = m[1].replace(/\s*\(.*?\)/g, "").replace(/\s*[–-]\s*curso de .*$/, "").replace(/\s*->\s*/g, " → ");
+      const k = /^([A-ZÇÃÕÉ ]+):\s*(.+)$/.exec(t);
+      return R("etapa", k ? `${nomeSis(k[1].trim())}: ${k[2]}` : t);
+    }],
+    [/^Começando:/, () => R("info", "O robô pegou a tarefa.")],
+    // entrar nos sistemas
+    [/^Entrando no (.+?)\.{3}$/, (m) => R("etapa", `Entrando no ${nomeSis(m[1])}`)],
+    [/^(VLP|Kemis|Asurre|SharePoint) ok\.?$/, (m) => R("conclui", `Entrou no ${nomeSis(m[1])}`)],
+    [/^Aguardando login no (\S+)|Faça o login ou digite o código/, () => R("login", "Precisa de alguém: faça o login na janela que o robô abriu no computador dele.")],
+    // contadores
+    [/^Kemis:? página (\d+)\/(\d+)/, (m) => R("contador", `página ${m[1]} de ${m[2]}`)],
+    [/^\((\d+)\/(\d+)\)/, (m) => R("contador", `${m[1]} de ${m[2]}`)],
+    // Kemis → Apto
+    [/^Kemis: aprovados de (\S+) a (\S+?)\.*$/, (m) => R("etapa", `Procurando certificados aprovados no Kemis (${m[1]} a ${m[2]})`)],
+    [/^(\d+) aprovado\(s\) – conferindo (\d+) no VLP(?: \((\d+) já estavam Apto hoje\))?/, (m) => R("etapa", `Conferindo ${pl(m[2], "certificado", "certificados")} no VLP`)],
+    [/^(\d+) certificado\(s\) novo\(s\) – passando para Apto/, (m) => R("etapa", `Passando ${pl(m[1], "colaborador", "colaboradores")} para Apto no VLP`)],
+    [/^(.+?) – (NR-[\w/-]+) \([\d/]+\): Atualizada para Apto.*?válido até ([\d/]+)/, (m) => R("ok", `${m[1]} — ${m[2]} agora está Apto (válido até ${m[3]})`)],
+    [/^Kemis: (\d+) aprovado\(s\), (\d+) atualizado\(s\) para Apto, (\d+) sem certificado/, (m) => R("resumo", `${pl(m[2], "passou", "passaram")} para Apto · ${m[3]} ainda sem certificado · ${pl(m[1], "aprovado", "aprovados")} no Kemis`)],
+    [/^Resultado: (?:\d+ linha\(s\), )?(\d+) gravado\(s\) no VLP, (\d+) pendente\(s\), (\d+) erro\(s\)/, (m) => R("resumo", `${pl(m[1], "gravado", "gravados")} no VLP · ${m[2]} para conferir · ${pl(m[3], "erro", "erros")}`)],
+    // automação
+    [/^(.+?) \((.+?)\): colaborador desligado em ([\d/]+)/, (m) => R("atencao", `${m[1]} (${m[2]}) foi desligado em ${m[3]}; nada foi criado.`)],
+    [/^Nome '(.+?)' não existe no VLP/, (m) => R("atencao", `${m[1]} não foi achado no VLP; confira o nome.`)],
+    [/^Cache de datas/, () => null],
+    [/^(.+?) \((.+?)\): (\d+\/\d+) (.+?) -> (.+?)(?: \((.+)\))?$/, (m) => R("ok", `${m[1]} — ${m[2]}: passou de ${m[4]} para ${m[5]}${m[6] ? ` (${m[6]})` : ""}`)],
+    [/^(.+?) \((.+?)\): criada (\S+)/, (m) => R("ok", `${m[1]} — solicitação ${m[3]} criada (${m[2]})`)],
+    [/^(.+?) – (NR-[\w/-]+): criada (\S+)/, (m) => R("ok", `${m[1]} — solicitação ${m[3]} criada (${m[2]})`)],
+    [/^(.+?) – (NR-[\w/-]+): Já fez o curso/, (m) => R("info", `${m[1]} já tinha feito o ${m[2]}.`)],
+    [/^Conferindo (\d+) arquivo\(s\) do fornecedor/, (m) => R("etapa", `Conferindo ${pl(m[1], "documento", "documentos")} dos fornecedores`)],
+    [/^Fornecedor x VLP: (\d+)/, (m) => R("info", m[1] === "0" ? "Todo documento dos fornecedores já tem solicitação no VLP."
+      : `${pl(m[1], "pessoa tem", "pessoas têm")} documento do fornecedor e ainda sem solicitação no VLP.`)],
+    [/^(.+?) pendentes no VLP(?: \((.+?)\))?: (\d+)$/, (m) => R("info", `${m[3]} de ${m[1]} pendentes no VLP${m[2] ? ` (${nomeSis(m[2])})` : ""}.`)],
+    [/^(.+?) pendentes no VLP: (\d+)\s*\|\s*(.+?) aprovados no Asurre: (\d+)/, (m) => R("info", `${m[2]} de ${m[1]} pendentes no VLP · ${m[4]} de ${m[3]} aprovados no Asurre.`)],
+    [/^VLP: (\d+) solicitação\(ões\) de (.+?) Em andamento/, (m) => R("info", `${pl(m[1], "solicitação", "solicitações")} de ${m[2]} em aberto no VLP.`)],
+    [/^(\d+) registros lidos do Asurre/, (m) => R("info", `${pl(m[1], "registro lido", "registros lidos")} no Asurre.`)],
+    [/^(\d+) PDFs encontrados no SharePoint/, (m) => R("info", `${pl(m[1], "arquivo achado", "arquivos achados")} no SharePoint.`)],
+    [/^(\d+) aprovados de (.+?) no período/, (m) => R("info", `${pl(m[1], "aprovado", "aprovados")} de ${m[2]} no período.`)],
+    [/^(\d+) inscrito\(s\) com data/, (m) => R("info", `${pl(m[1], "inscrito", "inscritos")} com data marcada.`)],
+    [/^Lendo (\d+) PDF/, (m) => R("etapa", `Lendo ${pl(m[1], "arquivo", "arquivos")}`)],
+    [/^\d+ (.+?\.pdf): (.+)$/i, (m) => R("info", m[2])],
+    [/^Leitura pronta: (\d+)/, (m) => R("ok", `${pl(m[1], "arquivo lido", "arquivos lidos")}. Confira na tela e clique em Enviar para o VLP.`)],
+    // REEF
+    [/^Baixando relatório "(.+?)"/, (m) => R("etapa", `Baixando o relatório "${m[1]}" do VLP`)],
+    [/^Kemis: conferindo (\d+) colaborador/, (m) => R("etapa", `Conferindo ${pl(m[1], "colaborador", "colaboradores")} no Kemis`)],
+    [/^(.+?): Kemis: (.+)$/, (m) => R("info", `${m[1]}: ${m[2]}`)],
+    [/^Preenchendo o formulário/, () => R("etapa", "Preenchendo o formulário da REEF")],
+    [/^Gerando relatório/, () => R("etapa", "Montando o relatório")],
+    [/^Pronto: (\d+) no formulário, (\d+) retirados/, (m) => R("resumo", `${m[1]} no formulário · ${pl(m[2], "retirado", "retirados")}`)],
+    [/^Enviando o formulário por e-mail/, () => R("etapa", "Enviando o formulário por e-mail para a REEF")],
+    [/^Enviando pelo Outlook/, () => R("info", "Usando o Outlook deste computador.")],
+    [/^Gmail bloqueado/, () => R("info", "O Gmail está bloqueado na rede; vai pelo Outlook.")],
+    [/^E-mail enviado/, () => R("ok", "E-mail enviado para a REEF")],
+    [/^Criando as solicitações/, () => R("etapa", "Criando as solicitações no VLP")],
+    [/^Mensagem do app criada: "(.+?)"\. Adicionando (\d+)/, (m) => R("etapa", `Preparando a mensagem "${m[1]}" no app para ${pl(m[2], "pessoa", "pessoas")}`)],
+    [/^Mensagem do app ENVIADA/, () => R("ok", "Mensagem enviada no app")],
+    [/^Mensagem (?:do app )?enviada para (\d+)/, (m) => R("ok", `${pl(m[1], "pessoa recebeu", "pessoas receberam")} a mensagem`)],
+    [/^Mensagem "(.+?)" de (\S+): (\d+) de (\d+) leram/, (m) => R("info", `"${m[1]}" (${m[2]}): ${m[3]} de ${m[4]} leram.`)],
+    [/^Prazo REEF: solicitações Em andamento/, () => R("etapa", "Procurando solicitações da REEF em andamento")],
+    [/^(\d+) solicitação\(ões\) REEF Em andamento/, (m) => R("info", `${pl(m[1], "solicitação", "solicitações")} da REEF em andamento.`)],
+    [/^Cobrando (\d+) colaborador\(es\) pelo app/, (m) => R("etapa", `Cobrando ${pl(m[1], "pessoa", "pessoas")} pelo app`)],
+    [/^Prazo REEF: (.+)$/, (m) => R("resumo", m[1].replace(/\(s\)|\(ões\)/g, ""))],
+    // fim, erros e avisos
+    [/^Concluída\.?$/, () => R("fim", "Pronto, tarefa terminada.")],
+    [/^Terminou com erro/, () => R("fim-erro", "A tarefa parou por causa de um erro.")],
+    [/^ERRO:?\s*(.+)$/, (m) => R("erro", m[1])],
+    [/^AVISO:?\s*(.+)$/, (m) => R("atencao", m[1])],
+  ];
+  function traduzirLog(bruta) {
+    const t = String(bruta || "").split("\n").map((s) => s.trim()).find(Boolean);
+    if (!t) return null;
+    for (const [re, fazer] of REGRAS) {
+      const m = re.exec(t);
+      if (m) return fazer(m);
+    }
+    return R(/ERRO/.test(t) ? "erro" : "info", t);
+  }
 
   /**
    * Quadro de uma tarefa: situação, barra de progresso, botão Cancelar e o andamento ao vivo.
@@ -419,21 +559,79 @@
     const titulo = el("span", { class: "titulo" });
     const selo = el("span");
     const quando = el("span", { class: "quando" });
-    const btCancelar = el("button", { class: "bt pequeno linha", type: "button", hidden: true }, icone("fechar"), "Cancelar");
+    const btCancelar = el("button", { class: "bt pequeno linha so-editor", type: "button", hidden: true }, icone("fechar"), "Cancelar");
     const barra = el("div");
     const resumo = el("div", { class: "resumo", hidden: true });
     const consoleEl = el("div", { class: "console", role: "log", "aria-live": "off", tabindex: "0" });
+    // andamento para leigos: "o que está fazendo agora" + lista de passos; o registro técnico fica guardado num "ver mais"
+    const agoraTxt = el("span", { class: "passo-agora-txt" }), agoraConta = el("span", { class: "conta" });
+    const agoraEl = el("p", { class: "passo-agora", "aria-live": "polite", hidden: true }, agoraTxt, agoraConta);
+    const passosEl = el("ol", { class: "passos", tabindex: "0", "aria-label": "O que o robô fez" });
+    const andamento = el("div", { class: "andamento" }, agoraEl, passosEl,
+      el("details", { class: "tecnico" }, el("summary", { text: "Ver registro técnico" }), consoleEl));
     const caixa = el("section", { class: "tarefa", hidden: true },
       el("div", { class: "tarefa-cab" }, titulo, selo, quando, btCancelar),
-      el("div", { class: "barra" }, barra), resumo, ...(semLog ? [] : [consoleEl]));
+      el("div", { class: "barra" }, barra), resumo, ...(semLog ? [] : [andamento]));
     container.append(caixa);
 
     let atual = null, canal = null, timer = null, ultimoLog = 0, avisouFim = false;
+    let etapa = null, ultimoTexto = "", esperandoLogin = false;
 
     function linha(texto, em, classe) {
       const perto = consoleEl.scrollHeight - consoleEl.scrollTop - consoleEl.clientHeight < 40;
       consoleEl.append(el("span", { class: "h", text: hora(em) + "  " }), el("span", { class: classe || "", text: texto + "\n" }));
       if (perto) consoleEl.scrollTop = consoleEl.scrollHeight;
+      passo(texto, em);
+    }
+    function item(classe, texto, em) {
+      const perto = passosEl.scrollHeight - passosEl.scrollTop - passosEl.clientHeight < 40;
+      const li = el("li", { class: "passo " + classe },
+        el("span", { class: "passo-txt", text: texto }), el("span", { class: "conta" }), el("time", { class: "passo-hora", text: hora(em) }));
+      passosEl.append(li);
+      if (perto) passosEl.scrollTop = passosEl.scrollHeight;
+      return li;
+    }
+    function fecharEtapa(estado) {
+      if (!etapa) return;
+      etapa.classList.replace("p-atual", estado);
+      etapa.querySelector(".conta").textContent = "";
+      etapa = null;
+    }
+    function mostrarAgora() {
+      const rodando = atual && !terminou(atual);
+      agoraEl.hidden = !rodando;
+      if (!rodando) return;
+      agoraEl.classList.toggle("p-atencao", esperandoLogin);
+      agoraTxt.textContent = esperandoLogin ? "Esperando alguém fazer o login na janela do robô"
+        : etapa ? etapa.querySelector(".passo-txt").textContent
+        : atual.status === "pendente" ? "Na fila, esperando o robô" : "Começando…";
+      agoraConta.textContent = !esperandoLogin && etapa ? etapa.querySelector(".conta").textContent : "";
+    }
+    function passo(bruta, em) {
+      const p = traduzirLog(bruta);
+      if (!p) return;
+      if (p.tipo === "contador") {
+        if (etapa) etapa.querySelector(".conta").textContent = p.texto;
+        return mostrarAgora();
+      }
+      if (p.texto === ultimoTexto) return;            // o robô às vezes repete o mesmo aviso
+      ultimoTexto = p.texto;
+      if (p.tipo === "login") { esperandoLogin = true; item("p-atencao", p.texto, em); return mostrarAgora(); }
+      if (p.tipo === "conclui" || p.tipo === "etapa") esperandoLogin = false;
+      if (p.tipo === "conclui") {
+        if (etapa) { etapa.querySelector(".passo-txt").textContent = p.texto; fecharEtapa("p-ok"); }
+        else item("p-ok", p.texto, em);
+      } else if (p.tipo === "etapa") {
+        fecharEtapa("p-ok");
+        const acabou = terminou(atual);
+        const li = item("p-etapa " + (acabou ? "p-ok" : "p-atual"), p.texto, em);
+        if (!acabou) etapa = li;
+      } else {
+        if (p.tipo === "fim") fecharEtapa("p-ok");
+        if (p.tipo === "fim-erro") fecharEtapa("p-erro");
+        item("p-" + p.tipo, p.texto, em);
+      }
+      mostrarAgora();
     }
     function desenhar(t) {
       atual = t;
@@ -450,6 +648,8 @@
       if (t.status === "pendente") chips.unshift(["Na fila", "esperando o robô", "atencao"]);
       resumo.hidden = !chips.length;
       resumo.replaceChildren(...chips.map(([k, v, c]) => el("span", { class: "chip " + (c || "") }, k + ": ", el("b", { text: String(v) }))));
+      if (terminou(t)) fecharEtapa(t.status === "erro" ? "p-erro" : "p-ok");
+      mostrarAgora();
       if (terminou(t) && !avisouFim) {
         avisouFim = true;
         parar();
@@ -500,6 +700,8 @@
         avisouFim = false;
         ultimoLog = 0;
         consoleEl.replaceChildren();
+        passosEl.replaceChildren();
+        etapa = null; ultimoTexto = ""; esperandoLogin = false;
         desenhar(t);
         await buscarLogs();
         if (terminou(t)) return;
@@ -560,6 +762,7 @@
     return data || { valor: {} };
   }
   async function salvarConfig(chave, valor) {
+    if (bloqueadoNaoAdmin()) return false;
     const { data, error } = await comBotaoOcupado(() => sb.from("configuracoes").update({ valor }).eq("chave", chave).select());
     if (error || !data || !data.length) {
       avisar("Não consegui salvar" + (error ? ": " + error.message : " (rode o 01_estrutura.sql e ligue o robô uma vez)."), "erro");
@@ -662,8 +865,8 @@
       const agora = new Date();
       const raias = [
         { rotulo: "REEF", inc: b.ligado !== false, prox: proxBusca(b.hora), min: 90, de: (t) => t.sistema === "reef" && t.acao !== "kemis" },
-        { rotulo: "Kemis", inc: k.ligado !== false, prox: proxIntervalo("reef_kemis", k.minutos), min: k.minutos || 30, de: (t) => t.sistema === "reef" && t.acao === "kemis" },
-        { rotulo: "Automação", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), min: a.minutos || 30, de: (t) => t.sistema === "automacao" },
+        { rotulo: "Normativas", inc: k.ligado !== false, prox: proxIntervalo("reef_kemis", k.minutos), min: k.minutos || 30, de: (t) => t.sistema === "reef" && t.acao === "kemis" },
+        { rotulo: "Externos", inc: a.ligado !== false, prox: proxIntervalo("automacao", a.minutos), min: a.minutos || 30, de: (t) => t.sistema === "automacao" },
       ];
       // janela do dia: o horário de trabalho (06h–18h), aumentando se houver tarefa ou próxima execução fora dele
       const horasHoje = deHoje.map((t) => new Date(t.criado_em).getHours())
@@ -774,6 +977,9 @@
       document.body.replaceChildren(el("div", { class: "pagina" }, el("div", { class: "aviso erro", text: "Seu login ainda não foi liberado para o SMS Web. Peça para incluir o seu e-mail na tabela \"membros\" do Supabase." })));
       return null;
     }
+    await carregarPerfil();
+    // cada perfil só abre as telas dele; o resto manda para o Acompanhamento
+    if (!podeAbrir(ativo)) { location.replace("acompanhamento.html"); return null; }
     montarTopo(ativo, s);
     return s;
   }
@@ -824,7 +1030,8 @@
   document.querySelectorAll(".carrossel-trilho").forEach(carrossel);
 
   window.SMS = {
-    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina,
+    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina, carregarPerfil, soLeitura,
+    ehAdmin, nomePerfil, podeAbrir,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
     QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };

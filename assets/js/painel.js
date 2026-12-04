@@ -213,13 +213,13 @@
     const pz = confs.reef_auto_prazo || {};
     const origens = [a.kemis !== false && "Kemis", a.asurre !== false && "Asurre", a.sharepoint !== false && "SharePoint"].filter(Boolean).join(", ");
     const itens = [
-      { inc: b.ligado !== false, titulo: "REEF: busca e e-mail", ult: ultimas["reef/buscar"],
+      { inc: b.ligado !== false, titulo: "REEF", ult: ultimas["reef/buscar"],
         texto: `Todo dia às ${b.hora || "07:00"}${e.para ? "" : " (falta o destinatário)"}`, prox: proximaBusca(b.hora) },
-      { inc: k.ligado !== false, titulo: "Certificados Kemis", ult: ultimas["reef/kemis"],
+      { inc: k.ligado !== false, titulo: "Normativas", ult: ultimas["reef/kemis"],
         texto: `A cada ${k.minutos || 30} min`, prox: proximaIntervalo("reef_kemis", k.minutos) },
-      { inc: a.ligado !== false, titulo: "Automação", ult: ultimas["automacao/executar"],
+      { inc: a.ligado !== false, titulo: "Externos", ult: ultimas["automacao/executar"],
         texto: `A cada ${a.minutos || 30} min: ${origens || "nenhuma origem"}`, prox: proximaIntervalo("automacao", a.minutos) },
-      { inc: pz.ligado !== false, titulo: "REEF: cobrança no app", ult: ultimas["reef/cobrar"],
+      { inc: pz.ligado !== false, titulo: "Mensagem no VLP", ult: ultimas["reef/cobrar"],
         texto: `Todo dia às ${pz.hora || "09:00"}`, prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
     ];
     $("#rotina").replaceChildren(...itens.map((i) => el("li", { class: i.inc ? "" : "fora" },
@@ -486,7 +486,7 @@
       { chave: "mensagem", titulo: "Mensagem" },
       { chave: "enviada_em", titulo: "Enviada em", nw: true },
       { chave: "matricula", titulo: "Matrícula", nw: true },
-      { chave: "x", titulo: "", fmt: (l) => el("button", { class: "bt pequeno linha", type: "button", onclick: () => marcarTratado(l) },
+      { chave: "x", titulo: "", fmt: (l) => el("button", { class: "bt pequeno linha so-admin", type: "button", onclick: () => marcarTratado(l) },
         SMS.icone("salvar"), "Tratado") },
     ], pendentes, (l) => (l.status === "Não lida" ? "atencao" : "erro"));
   }

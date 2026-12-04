@@ -266,6 +266,61 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--c
 .console::after { content: "▍"; color: var(--cursor-console); animation: piscar-cursor var(--dur-pulso) steps(1) infinite; }   /* cursor de terminal */
 @keyframes piscar-cursor { 50% { opacity: 0; } }
 .console .e { color: var(--console-erro); }
+
+/* andamento em linguagem simples: o que está fazendo agora + passos; o registro técnico fica no "ver mais" */
+.andamento { padding: var(--andamento-padding); border-top: 1px solid var(--linha); }
+.passo-agora {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); margin: 0 0 var(--esp-4);
+  font-family: var(--fonte-display); font-size: var(--passo-agora-tam); font-weight: var(--peso-forte); color: var(--texto);
+}
+.passo-agora::before {
+  content: ""; flex: none; width: var(--passo-agora-ponto); height: var(--passo-agora-ponto); border-radius: var(--raio-circulo);
+  background: var(--acao); animation: respirar var(--dur-pulso) var(--curva-vai-volta) infinite; will-change: opacity;
+}
+.passo-agora .conta { font-family: var(--fonte); font-size: var(--tam-md); font-weight: var(--peso-normal); color: var(--suave); }
+.passo-agora.p-atencao { color: var(--atencao-texto); }
+.passo-agora.p-atencao::before { background: currentColor; }
+.passos {
+  list-style: none; margin: 0; padding: 0; max-height: var(--passos-altura-max); overflow: auto;
+  /* linha vertical que liga os marcadores */
+  background: linear-gradient(var(--linha), var(--linha)) no-repeat calc(var(--passo-marcador) / 2) 0 / var(--traco-1) 100%;
+}
+.passos:focus-visible { outline-offset: var(--traco-2); }
+.passo {
+  display: grid; grid-template-columns: var(--passo-marcador) 1fr auto; gap: var(--esp-3); align-items: start;
+  padding: var(--esp-1-5) 0; font-size: var(--passo-tam); color: var(--texto); animation: entrar var(--dur-media) var(--curva-saida);
+}
+.passo::before {
+  content: ""; justify-self: center; margin-top: var(--esp-0-5); width: var(--passo-marcador); height: var(--passo-marcador);
+  background-color: var(--superficie); box-shadow: 0 0 0 var(--traco-2) var(--superficie);
+  -webkit-mask: var(--icone) center / contain no-repeat; mask: var(--icone) center / contain no-repeat;
+}
+.passo .conta { grid-column: 2; color: var(--suave); font-size: var(--tam-sm); }
+.passo .conta:empty { display: none; }
+.passo-hora { grid-column: 3; grid-row: 1; color: var(--suave); font-size: var(--tam-xs); font-variant-numeric: tabular-nums; padding-top: var(--esp-0-5); }
+/* marcadores: ícone por tipo; info é só um ponto */
+.passo.p-ok, .passo.p-fim { --icone: var(--ic-ok); }
+.passo.p-ok::before, .passo.p-fim::before { background-color: var(--ok-texto); }
+.passo.p-fim { color: var(--ok-texto); font-weight: var(--peso-forte); }
+.passo.p-erro, .passo.p-fim-erro { --icone: var(--ic-erro); color: var(--erro-texto); }
+.passo.p-erro::before, .passo.p-fim-erro::before { background-color: currentColor; }
+.passo.p-fim-erro { font-weight: var(--peso-forte); }
+.passo.p-atencao { --icone: var(--ic-atencao); color: var(--atencao-texto); }
+.passo.p-atencao::before { background-color: currentColor; }
+.passo.p-resumo { --icone: var(--ic-certificados); font-weight: var(--peso-forte); }
+.passo.p-resumo::before { background-color: var(--acao); }
+.passo.p-etapa { font-weight: var(--peso-medio); }
+.passo.p-atual { color: var(--acao); }
+.passo.p-atual::before, .passo.p-info::before {
+  -webkit-mask: none; mask: none; border-radius: var(--raio-circulo); align-self: center; margin-top: 0;
+  width: var(--passo-ponto); height: var(--passo-ponto); background-color: var(--icone-suave);
+}
+.passo.p-atual::before { width: var(--esp-2-5); height: var(--esp-2-5); background-color: var(--acao); animation: respirar var(--dur-pulso) var(--curva-vai-volta) infinite; }
+.passo.p-info { color: var(--suave); font-size: var(--passo-info-tam); padding-block: var(--esp-0-5); }
+details.tecnico { margin-top: var(--esp-3); }
+details.tecnico > summary { cursor: pointer; color: var(--suave); font-size: var(--tam-xs); width: max-content; }
+details.tecnico > summary:hover { color: var(--texto); }
+details.tecnico > .console { margin-top: var(--esp-2); border-radius: var(--raio-md); }
 .resumo { display: flex; flex-wrap: wrap; gap: var(--esp-1-5) var(--esp-2); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--linha); }
 .resumo.solto { padding: var(--esp-4) 0 0; border: 0; }
 .resumo.sem-espaco { padding: 0; }
@@ -372,6 +427,23 @@ td.nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .filtro-res .ponto.erro { background: var(--erro-texto); }
 .historico tr.selecionada td { box-shadow: inset 0 var(--traco-2) 0 var(--selecionado), inset 0 calc(-1 * var(--traco-2)) 0 var(--selecionado); }
 .historico td:first-child { width: 1%; }
+/* perfil "leitura": esconde tudo o que pede ou muda alguma coisa (o banco também recusa) */
+/* perfis: so-admin só ADM; so-editor ADM e TST (some para Treinamentos) */
+html[data-perfil="tst"] .so-admin,
+html[data-perfil="treinamentos"] .so-admin,
+html[data-perfil="treinamentos"] .so-editor { display: none !important; }
+.perfil-tag { white-space: nowrap; }
+.menu-recolhido .topo .perfil-tag { display: none; }
+/* histórico: um filtro embaixo do título de cada coluna */
+table.com-filtros th { vertical-align: top; }
+table.com-filtros .th-titulo { display: block; margin-bottom: var(--esp-1-5); }
+table.com-filtros .filtro-col {
+  display: block; width: 100%; min-width: 96px; min-height: 0; padding: 4px 8px; box-shadow: none;
+  font-size: var(--tam-sm); font-weight: normal; text-transform: none; letter-spacing: normal;
+}
+table.com-filtros input[type=date].filtro-col { min-width: 132px; }
+table.com-filtros .filtro-col.ativo { border-color: var(--campo-borda-foco); background: var(--acao-suave); color: var(--acao-suave-texto); }
+.hist-conta { color: var(--suave); font-size: var(--tam-sm); font-variant-numeric: tabular-nums; }
 
 /* ================================================================ Painel: placa do automático + cartão do robô */
 .painel-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--secao-gap); margin-bottom: var(--secao-gap); }

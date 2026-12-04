@@ -62,6 +62,7 @@
   RESULTADOS["reef/regerar"] = { ...RESULTADOS["reef/buscar"], id: (t) => (t.parametros || {}).busca_id };
   RESULTADOS["reef/lancar"] = RESULTADOS["reef/enviar"];
   RESULTADOS["automacao/anexar"] = RESULTADOS["automacao/executar"];
+  RESULTADOS["automacao/ativos"] = RESULTADOS["automacao/executar"];
 
   function chips(t) {
     const r = t.resumo || {};
@@ -83,7 +84,7 @@
       ["Leram", r.lidas ?? 0, "ok"], ["Não leram", r.nao_lidas ?? 0, r.nao_lidas ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     if (k === "automacao/ler_arquivos") return [["PDFs lidos", r.total ?? 0], ["Para conferir", r.conferir_leitura ?? 0, r.conferir_leitura ? "atencao" : "ok"],
       ["Próximo passo", "conferir e enviar em Certificados (OCR)"]];
-    if (k === "automacao/executar" || k === "automacao/anexar") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
+    if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     return [];
   }
@@ -110,26 +111,112 @@
   }
 
   // ------------------------------------------------------------------ histórico
-  let selecionada = null;
+  // A tabela é montada uma vez (cabeçalho com um filtro em cada coluna); depois só o corpo é trocado,
+  // assim a atualização automática (a cada 15 s) não apaga o que a pessoa está digitando no filtro.
+  let selecionada = null, historico = [];
+  const LIMITE_HIST = 500;
+  const filtros = {};                                   // chave da coluna -> valor escolhido
+  const origem = (t) => (t.automatica ? "automático" : t.criado_por_email || "site");
+  const FAIXAS = [["", "Todas"], ["1", "Até 1 min", 0, 60], ["10", "1 a 10 min", 60, 600], ["60", "10 a 60 min", 600, 3600],
+    ["+", "Mais de 1 h", 3600, Infinity], ["-", "Sem duração", null, null]];
+  const COLS_HIST = [
+    { titulo: "", fmt: (t) => el("button", { class: "bt pequeno linha", type: "button", text: "Ver", "aria-label": "Ver detalhes", onclick: () => abrirDetalhe(t.id) }) },
+    { chave: "criado_em", titulo: "Quando", nw: true, fmt: (t) => SMS.dataHora(t.criado_em), filtro: "data", valor: (t) => SMS.isoLocal(new Date(t.criado_em)) },
+    { chave: "acao", titulo: "Tarefa", fmt: (t) => SMS.nomeAcao(t), filtro: "lista", valor: (t) => SMS.nomeAcao(t), todos: "Todas" },
+    { chave: "automatica", titulo: "Origem", fmt: origem, filtro: "lista", valor: origem, todos: "Todas" },
+    { chave: "status", titulo: "Situação", fmt: (t) => SMS.seloStatus(t.status), filtro: "lista", valor: (t) => SMS.nomeStatus(t.status), todos: "Todas" },
+    { chave: "duracao", titulo: "Duração", nw: true, fmt: (t) => duracao(t), filtro: "faixa" },
+    { chave: "resumo", titulo: "Resultado", fmt: (t) => SMS.resumoCurto(t), filtro: "texto", valor: (t) => SMS.resumoCurto(t) },
+  ];
+  const classeHist = (t) => (t.status === "erro" ? "erro" : errosItens(t) ? "atencao" : "") + (t.id === selecionada ? " selecionada" : "");
+
+  function segundos(t) {
+    if (!t.iniciado_em) return null;
+    return Math.round(((t.terminado_em ? new Date(t.terminado_em) : new Date()) - new Date(t.iniciado_em)) / 1000);
+  }
+  function passaFiltro(t, c) {
+    const f = filtros[c.chave];
+    if (!c.filtro || !f) return true;
+    if (c.filtro === "faixa") {
+      const faixa = FAIXAS.find((x) => x[0] === f), s = segundos(t);
+      if (faixa[2] === null) return s === null;
+      return s !== null && s >= faixa[2] && s < faixa[3];
+    }
+    if (c.filtro === "texto") return norm(c.valor(t)).includes(norm(f));
+    return c.valor(t) === f;
+  }
+
+  let corpoHist = null, contaHist = null, limparHist = null;
+  function montarTabelaHist() {
+    const ths = COLS_HIST.map((c) => {
+      if (!c.filtro) return el("th", { scope: "col" });
+      let campo;
+      const rotulo = "Filtrar " + c.titulo.toLowerCase();
+      if (c.filtro === "data") campo = el("input", { type: "date", "aria-label": rotulo });
+      else if (c.filtro === "texto") campo = el("input", { type: "text", placeholder: "Contém…", "aria-label": rotulo });
+      else if (c.filtro === "faixa") campo = el("select", { "aria-label": rotulo }, ...FAIXAS.map(([v, t]) => el("option", { value: v, text: t })));
+      else campo = el("select", { "aria-label": rotulo }, el("option", { value: "", text: c.todos }));
+      campo.classList.add("filtro-col");
+      campo.dataset.chave = c.chave;
+      campo.addEventListener(c.filtro === "texto" ? "input" : "change", () => { filtros[c.chave] = campo.value; desenharHist(); });
+      return el("th", { scope: "col" }, el("span", { class: "th-titulo", text: c.titulo }), campo);
+    });
+    corpoHist = el("tbody");
+    $("#tab-hist").replaceChildren(el("table", { class: "com-filtros" }, el("thead", {}, el("tr", {}, ...ths)), corpoHist));
+  }
+  // listas (Tarefa, Origem, Situação) com os valores que existem no histórico carregado
+  function atualizarListas() {
+    for (const c of COLS_HIST) {
+      if (c.filtro !== "lista") continue;
+      const sel = $(`#tab-hist select[data-chave="${c.chave}"]`);
+      const conta = {};
+      for (const t of historico) { const v = c.valor(t); conta[v] = (conta[v] || 0) + 1; }
+      const valores = Object.keys(conta).sort((a, b) => a.localeCompare(b, "pt-BR"));
+      if (filtros[c.chave] && !conta[filtros[c.chave]]) valores.push(filtros[c.chave]);   // não some o que está escolhido
+      sel.replaceChildren(el("option", { value: "", text: c.todos }),
+        ...valores.map((v) => el("option", { value: v, text: `${v} (${conta[v] || 0})` })));
+      sel.value = filtros[c.chave] || "";
+    }
+  }
+  function desenharHist() {
+    const vis = historico.filter((t) => COLS_HIST.every((c) => passaFiltro(t, c)));
+    const ativos = COLS_HIST.filter((c) => filtros[c.chave]).length;
+    for (const campo of document.querySelectorAll("#tab-hist .filtro-col")) campo.classList.toggle("ativo", !!filtros[campo.dataset.chave]);
+    contaHist.textContent = ativos ? `${vis.length} de ${historico.length} tarefas` : `${historico.length} ${historico.length === 1 ? "tarefa" : "tarefas"} hoje`;
+    limparHist.hidden = !ativos;
+    if (!vis.length) {
+      corpoHist.replaceChildren(el("tr", {}, el("td", { colspan: String(COLS_HIST.length) },
+        el("div", { class: "vazio", text: ativos ? "Nenhuma tarefa com esses filtros." : "Nenhuma tarefa hoje ainda." }))));
+      return;
+    }
+    corpoHist.replaceChildren(...vis.map((t) => {
+      const tr = el("tr", { class: classeHist(t) });
+      for (const c of COLS_HIST) {
+        const v = c.fmt(t);
+        tr.append(el("td", { class: c.nw ? "nw" : "" }, v instanceof Node ? v : (v === null || v === undefined ? "" : String(v))));
+      }
+      return tr;
+    }));
+  }
   async function carregarHistorico() {
-    let q = sb.from("tarefas").select("*");
-    if ($("#f-sistema").value) q = q.eq("sistema", $("#f-sistema").value);
-    if ($("#f-status").value) q = q.eq("status", $("#f-status").value);
-    if ($("#f-auto").checked) q = q.eq("automatica", true);
-    const { data } = await q.order("criado_em", { ascending: false }).limit(60);
-    SMS.tabela($("#tab-hist"), [
-      { titulo: "", fmt: (t) => el("button", { class: "bt pequeno linha", type: "button", text: "Ver", "aria-label": "Ver detalhes", onclick: () => abrirDetalhe(t.id) }) },
-      { chave: "criado_em", titulo: "Quando", nw: true, fmt: (t) => SMS.dataHora(t.criado_em) },
-      { chave: "acao", titulo: "Tarefa", fmt: (t) => SMS.nomeAcao(t) },
-      { chave: "automatica", titulo: "Origem", fmt: (t) => (t.automatica ? "automático" : t.criado_por_email || "site") },
-      { chave: "status", titulo: "Situação", fmt: (t) => SMS.seloStatus(t.status) },
-      { chave: "duracao", titulo: "Duração", nw: true, fmt: (t) => duracao(t) },
-      { chave: "resumo", titulo: "Resultado", fmt: (t) => SMS.resumoCurto(t) },
-    ], data || [], (t) => (t.status === "erro" ? "erro" : errosItens(t) ? "atencao" : "") + (t.id === selecionada ? " selecionada" : ""));
+    // só as tarefas de hoje (a partir da meia-noite deste computador)
+    const meiaNoite = new Date();
+    meiaNoite.setHours(0, 0, 0, 0);
+    const { data, error } = await sb.from("tarefas").select("*").gte("criado_em", meiaNoite.toISOString())
+      .order("criado_em", { ascending: false }).limit(LIMITE_HIST);
+    if (error) return SMS.avisar("Não consegui ler o histórico: " + error.message, "erro");
+    historico = data || [];
+    atualizarListas();
+    desenharHist();
+  }
+  function limparFiltrosHist() {
+    for (const k of Object.keys(filtros)) delete filtros[k];
+    for (const campo of document.querySelectorAll("#tab-hist .filtro-col")) campo.value = "";
+    desenharHist();
   }
   function duracao(t) {
-    if (!t.iniciado_em) return "";
-    const s = Math.round(((t.terminado_em ? new Date(t.terminado_em) : new Date()) - new Date(t.iniciado_em)) / 1000);
+    const s = segundos(t);
+    if (s === null) return "";
     return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`;
   }
 
@@ -145,7 +232,9 @@
     $("#detalhe-arquivos").replaceChildren(...SMS.botoesArquivos((t.resumo || {}).arquivos));
     defAtual = RESULTADOS[`${t.sistema}/${t.acao}`] || null;
     linhas = [];
+    versaoLinhas++;
     filtroCat = "";
+    for (const k of Object.keys(filtrosDet)) delete filtrosDet[k];
     desenharDetalhe();
     quadroDetalhe.seguir(t);
     $("#detalhe").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -155,6 +244,7 @@
     $("#detalhe-arquivos").replaceChildren(...SMS.botoesArquivos((t.resumo || {}).arquivos));
     if (!defAtual) { linhas = []; return desenharDetalhe(); }
     linhas = await SMS.linhasDe(defAtual.tabela, defAtual.id(t));
+    versaoLinhas++;
     desenharDetalhe();
   }
   // tabela do resultado: problemas primeiro, coluna principal como selo colorido, colunas vazias escondidas
@@ -177,23 +267,91 @@
     const conta = {};
     for (const l of linhas) { const c = defAtual.classe(l); conta[c] = (conta[c] || 0) + 1; }
     if (filtroCat && !conta[filtroCat]) filtroCat = "";
-    const opcoes = [["", "Todos", linhas.length], ...defAtual.legenda.map(([c, t]) => [c, t, conta[c] || 0])];
+    // padrão: só o que foi feito, atualizado ou deu erro; "nada a fazer" fica no próprio botão
+    const opcoes = [["", "Feito / erro", linhas.length - (conta.neutra || 0)], ...defAtual.legenda.map(([c, t]) => [c, t, conta[c] || 0])];
     $("#d-filtros").replaceChildren(...opcoes.map(([c, t, n]) => el("button", {
       type: "button", class: filtroCat === c ? "ativa" : "", "aria-pressed": String(filtroCat === c), disabled: !!c && !n,
       onclick: () => { filtroCat = c; desenharDetalhe(); },
     }, c ? el("span", { class: "ponto " + c, "aria-hidden": "true" }) : null, t, el("b", { class: "conta", text: String(n) }))));
   }
+  // filtro em cada coluna: lista (quando a coluna tem poucos valores diferentes) ou "contém…" (texto livre).
+  // A tabela só é remontada quando as linhas ou as colunas mudam; ao filtrar, troca só o corpo.
+  const LISTA_MAX = 25, VAZIO = "\u0000vazio";
+  const filtrosDet = {};
+  let versaoLinhas = 0, chaveTabDet = "", corpoDet = null, colsDet = [];
+  const valorCel = (l, c) => (temValor(l[c.chave]) ? String(l[c.chave]).trim() : VAZIO);
+  function passaDet(l) {
+    return colsDet.every((c) => {
+      const f = filtrosDet[c.chave];
+      if (!f) return true;
+      if (c._lista) return valorCel(l, c) === f;
+      return norm(l[c.chave]).includes(norm(f));
+    });
+  }
+  function montarTabelaDet(caixa) {
+    const ths = colsDet.map((c) => {
+      const conta = {};
+      for (const l of linhas) { const v = valorCel(l, c); conta[v] = (conta[v] || 0) + 1; }
+      const valores = Object.keys(conta);
+      c._lista = c.chave !== "nome" && valores.length <= LISTA_MAX && valores.length < Math.max(linhas.length, 2);
+      const rotulo = "Filtrar " + c.titulo.toLowerCase();
+      let campo;
+      if (c._lista) {
+        valores.sort((a, b) => (a === VAZIO) - (b === VAZIO) || a.localeCompare(b, "pt-BR", { numeric: true }));
+        campo = el("select", { "aria-label": rotulo }, el("option", { value: "", text: "Todos" }),
+          ...valores.map((v) => el("option", { value: v, text: `${v === VAZIO ? "(em branco)" : v} (${conta[v]})` })));
+        if (filtrosDet[c.chave] && !conta[filtrosDet[c.chave]]) delete filtrosDet[c.chave];
+      } else {
+        campo = el("input", { type: "text", placeholder: "Contém…", "aria-label": rotulo });
+      }
+      campo.value = filtrosDet[c.chave] || "";
+      campo.classList.add("filtro-col");
+      campo.dataset.chave = c.chave;
+      campo.addEventListener(c._lista ? "change" : "input", () => { filtrosDet[c.chave] = campo.value; desenharDetalhe(); });
+      return el("th", { scope: "col" }, el("span", { class: "th-titulo", text: c.titulo }), campo);
+    });
+    for (const k of Object.keys(filtrosDet)) if (!colsDet.some((c) => c.chave === k)) delete filtrosDet[k];
+    corpoDet = el("tbody");
+    caixa.replaceChildren(el("table", { class: "com-filtros" }, el("thead", {}, el("tr", {}, ...ths)), corpoDet));
+  }
   function desenharDetalhe() {
     const caixa = $("#tab-detalhe");
     $("#d-ferramentas").hidden = !defAtual;
-    if (!defAtual) { caixa.replaceChildren(el("div", { class: "vazio", text: "Esta tarefa não tem tabela de resultado." })); return; }
+    if (!defAtual) { chaveTabDet = ""; caixa.replaceChildren(el("div", { class: "vazio", text: "Esta tarefa não tem tabela de resultado." })); return; }
     desenharFiltros();
+    if (!linhas.length) { chaveTabDet = ""; caixa.replaceChildren(el("div", { class: "vazio", text: "Nada para mostrar." })); return; }
+    const cols = colunasDetalhe();
+    const chave = versaoLinhas + "|" + cols.map((c) => c.chave).join(",");
+    if (chave !== chaveTabDet) { colsDet = cols; montarTabelaDet(caixa); chaveTabDet = chave; }
     const txt = norm($("#d-filtro").value);
     const vis = linhas
-      .filter((l) => (!filtroCat || defAtual.classe(l) === filtroCat)
-        && (!txt || norm(defAtual.colunas.map((c) => l[c.chave]).join(" ")).includes(txt)))
+      .filter((l) => (filtroCat ? defAtual.classe(l) === filtroCat : defAtual.classe(l) !== "neutra")
+        && (!txt || norm(defAtual.colunas.map((c) => l[c.chave]).join(" ")).includes(txt))
+        && passaDet(l))
       .sort((a, b) => (PRIORIDADE[defAtual.classe(a)] ?? 9) - (PRIORIDADE[defAtual.classe(b)] ?? 9));
-    SMS.tabela(caixa, colunasDetalhe(), vis, defAtual.classe);
+    const ativos = colsDet.filter((c) => filtrosDet[c.chave]).length;
+    for (const campo of caixa.querySelectorAll(".filtro-col")) campo.classList.toggle("ativo", !!filtrosDet[campo.dataset.chave]);
+    $("#d-conta").textContent = `${vis.length} de ${linhas.length}`;
+    $("#d-limpar").hidden = !ativos;
+    if (!vis.length) {
+      const nadaFeito = !filtroCat && !txt && !ativos;
+      const aviso = nadaFeito ? "Nada foi feito nem deu erro: tudo já estava em dia. Veja em “" + ((defAtual.legenda.find(([c]) => c === "neutra") || [])[1] || "Nada a fazer") + "”." : "Nenhuma linha com esses filtros.";
+      corpoDet.replaceChildren(el("tr", {}, el("td", { colspan: String(colsDet.length) }, el("div", { class: "vazio", text: aviso }))));
+      return;
+    }
+    corpoDet.replaceChildren(...vis.map((l) => {
+      const tr = el("tr", { class: defAtual.classe(l) || "" });
+      for (const c of colsDet) {
+        const v = c.fmt ? c.fmt(l, tr) : l[c.chave];
+        tr.append(el("td", { class: [c.num ? "num" : (c.nw ? "nw" : ""), c.classe || ""].join(" ").trim() }, v instanceof Node ? v : (v === null || v === undefined ? "" : String(v))));
+      }
+      return tr;
+    }));
+  }
+  function limparFiltrosDet() {
+    for (const k of Object.keys(filtrosDet)) delete filtrosDet[k];
+    for (const campo of $("#tab-detalhe").querySelectorAll(".filtro-col")) campo.value = "";
+    desenharDetalhe();
   }
 
   // ------------------------------------------------------------------ início
@@ -203,8 +361,12 @@
     quadroDetalhe = SMS.QuadroTarefa($("#detalhe-quadro"), { resumo: chips, aoTerminar: carregarLinhas, semLog: true });
     const dia = SMS.linhaDoDia($("#linha-dia"));
     SMS.vigiarRobo((info) => { if (info.r && info.r.tarefa) seguirAgora(info.r.tarefa); });
-    for (const id of ["#f-sistema", "#f-status", "#f-auto"]) $(id).addEventListener("change", carregarHistorico);
+    contaHist = $("#hist-conta");
+    limparHist = $("#hist-limpar");
+    limparHist.addEventListener("click", limparFiltrosHist);
+    montarTabelaHist();
     $("#d-filtro").addEventListener("input", desenharDetalhe);
+    $("#d-limpar").addEventListener("click", limparFiltrosDet);
     await carregarHistorico();
     contarFila();
     let espera = null;

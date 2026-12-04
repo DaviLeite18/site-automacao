@@ -183,7 +183,8 @@
   function desenharCerts() {
     const txt = norm($("#k-filtro").value);
     const f = $("#k-filtro-sit").value;
-    const linhas = certs.filter((l) => (f === "todos" || classeCert(l) === f) && (!txt || norm([l.nome, l.curso, l.curso_kemis, l.situacao].join(" ")).includes(txt)));
+    // padrão "feito": esconde quem não precisou de nada (ex.: "Já está Apto")
+    const linhas = certs.filter((l) => (f === "todos" || (f === "feito" ? classeCert(l) !== "neutra" : classeCert(l) === f)) && (!txt || norm([l.nome, l.curso, l.curso_kemis, l.situacao].join(" ")).includes(txt)));
     SMS.tabela($("#tab-cert"), [{ chave: "nome", titulo: "Colaborador" }, { chave: "sit_colab", titulo: "Situação do colaborador (VLP)" },
       { chave: "curso", titulo: "Curso", nw: true }, { chave: "curso_kemis", titulo: "Curso (Kemis)" }, { chave: "inicio", titulo: "Início", nw: true },
       { chave: "fim", titulo: "Fim", nw: true }, { chave: "validade", titulo: "Validade", nw: true }, { chave: "gestora", titulo: "Gestora" },

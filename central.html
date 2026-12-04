@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Central do robô</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <!-- Página NOVA e independente: não usa o app.css das telas atuais (só o comum.js para login e banco) -->
+  <link rel="stylesheet" href="assets/css/central.css">
+</head>
+<body class="central">
+  <a class="c-pular" href="#c-conteudo">Pular para o conteúdo</a>
+
+  <header class="c-topo">
+    <div class="c-topo-dentro">
+      <a class="c-marca" href="#inicio">
+        <span class="c-marca-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8c2-2 4-2 6 0s4 2 6 0 4-2 4-2M4 13c2-2 4-2 6 0s4 2 6 0 4-2 4-2M4 18c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/></svg>
+        </span>
+        <b>Central do robô</b>
+      </a>
+      <nav class="c-nav" aria-label="Seções">
+        <a href="#inicio" data-vista="inicio">Início</a>
+        <a href="#colaboradores" data-vista="colaboradores">Colaboradores</a>
+        <a href="#robo" data-vista="robo">O robô</a>
+        <a href="#mao" data-vista="mao" class="so-admin">Fazer à mão</a>
+      </nav>
+      <div class="c-topo-dir">
+        <span class="c-pill" id="c-pill" aria-live="polite"><i aria-hidden="true"></i><span>…</span></span>
+        <div class="c-conta">
+          <button class="c-avatar" id="c-avatar" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="c-menu-conta">…</button>
+          <div class="c-menu" id="c-menu-conta" role="menu" hidden>
+            <span class="c-menu-email" id="c-email"></span>
+            <a role="menuitem" href="index.html">Painel atual</a>
+            <a role="menuitem" href="acompanhamento.html">Acompanhamento</a>
+            <button role="menuitem" type="button" id="c-sair">Sair</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="c-pagina" id="c-conteudo" tabindex="-1">
+    <!-- ============================== Início -->
+    <section class="c-vista" id="vista-inicio" aria-labelledby="c-saudacao" hidden>
+      <p class="c-data" id="c-data"></p>
+      <h1 class="c-titulo" id="c-saudacao">Olá.</h1>
+      <p class="c-lead" id="c-resumo-dia">Carregando o que o robô fez hoje…</p>
+
+      <div class="c-inicio-grade">
+        <div class="c-col-principal">
+          <div class="c-secao-cabeca">
+            <h2>Para você resolver</h2>
+            <span class="c-suave" id="c-pend-conta"></span>
+          </div>
+          <div class="c-pendencias" id="c-pendencias"></div>
+
+          <h2 class="c-secao-titulo">O que o robô fez hoje</h2>
+          <ol class="c-feito" id="c-feito"></ol>
+        </div>
+
+        <aside class="c-col-lado">
+          <section class="c-agora" id="c-agora" aria-labelledby="c-agora-t">
+            <div class="c-agora-cabeca"><span id="c-agora-t">O robô agora</span><span class="c-agora-estado" id="c-agora-estado"><i aria-hidden="true"></i><b>…</b></span></div>
+            <p class="c-agora-grande" id="c-agora-grande">—</p>
+            <p class="c-agora-sub" id="c-agora-sub"></p>
+            <div class="c-agora-barra" aria-hidden="true"><span id="c-agora-barra"></span></div>
+            <dl class="c-agora-lista" id="c-agora-lista"></dl>
+            <a class="c-agora-link" href="#robo">Ver agenda e histórico <span aria-hidden="true">→</span></a>
+          </section>
+
+          <section class="c-cartao" aria-labelledby="c-sistemas-t">
+            <h2 class="c-cartao-titulo" id="c-sistemas-t">Sistemas que o robô acessa</h2>
+            <ul class="c-sistemas" id="c-sistemas"></ul>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================== Colaboradores -->
+    <section class="c-vista" id="vista-colaboradores" aria-labelledby="c-colab-t" hidden>
+      <h1 class="c-titulo" id="c-colab-t">Colaboradores</h1>
+      <p class="c-lead">Procure alguém para ver em que pé estão os treinamentos e tudo o que o robô fez com aquela pessoa.</p>
+      <div class="c-busca-linha">
+        <label class="c-busca">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="c-so-leitor">Procurar colaborador</span>
+          <input type="search" id="c-busca" placeholder="Nome, curso ou número da solicitação" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="c-filtros" role="group" aria-label="Filtrar a lista" id="c-filtros">
+          <button type="button" data-filtro="" aria-pressed="true">Todos</button>
+          <button type="button" data-filtro="precisa" aria-pressed="false">Precisam de você</button>
+          <button type="button" data-filtro="confirmar" aria-pressed="false">Para confirmar</button>
+        </div>
+      </div>
+      <div class="c-colab-grade">
+        <section class="c-cartao c-lista-pessoas" aria-label="Lista de colaboradores">
+          <p class="c-suave c-lista-conta" id="c-lista-conta" aria-live="polite"></p>
+          <ul id="c-pessoas"></ul>
+          <p class="c-suave c-lista-rodape" id="c-lista-rodape"></p>
+        </section>
+        <div class="c-pessoa" id="c-pessoa" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============================== O robô -->
+    <section class="c-vista" id="vista-robo" aria-labelledby="c-robo-t" hidden>
+      <h1 class="c-titulo" id="c-robo-t">O robô</h1>
+      <p class="c-lead">Quando ele roda, o que fez em cada rodada e os interruptores para ligar, pausar ou testar.</p>
+
+      <div class="c-tres">
+        <section class="c-cartao c-chave-cartao">
+          <div><h2>Robô no servidor</h2><p class="c-suave" id="c-servidor-txt"></p></div>
+          <span class="c-chip" id="c-servidor-chip">…</span>
+        </section>
+        <section class="c-cartao c-chave-cartao">
+          <div><h2 id="c-auto-t">Automático</h2><p class="c-suave" id="c-auto-txt"></p></div>
+          <button class="c-interruptor" id="c-auto-bt" type="button" role="switch" aria-checked="false" aria-labelledby="c-auto-t"><span></span></button>
+        </section>
+        <section class="c-cartao c-chave-cartao">
+          <div><h2 id="c-teste-t">Modo teste</h2><p class="c-suave" id="c-teste-txt"></p></div>
+          <button class="c-interruptor" id="c-teste-bt" type="button" role="switch" aria-checked="false" aria-labelledby="c-teste-t"><span></span></button>
+        </section>
+      </div>
+      <div class="c-alerta erro" id="c-robo-erro" hidden></div>
+
+      <div class="c-robo-grade">
+        <section class="c-cartao c-agenda-cartao" aria-labelledby="c-agenda-t">
+          <div class="c-secao-cabeca"><h2 id="c-agenda-t">Agenda de hoje</h2><span class="c-suave" id="c-agenda-conta"></span></div>
+          <ol class="c-agenda" id="c-agenda"></ol>
+          <a class="c-link" href="acompanhamento.html">Ver dias anteriores</a>
+        </section>
+        <aside class="c-col-lado">
+          <section class="c-cartao" aria-labelledby="c-faz-t">
+            <h2 class="c-cartao-titulo" id="c-faz-t">O que ele faz</h2>
+            <ul class="c-faz" id="c-faz"></ul>
+          </section>
+          <section class="c-cartao" aria-labelledby="c-acessos-t">
+            <h2 class="c-cartao-titulo" id="c-acessos-t">Acessos do robô</h2>
+            <p class="c-suave c-nota" id="c-acessos-nota" hidden></p>
+            <ul class="c-acessos" id="c-acessos"></ul>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================== Fazer à mão -->
+    <section class="c-vista" id="vista-mao" aria-labelledby="c-mao-t" hidden>
+      <h1 class="c-titulo" id="c-mao-t">Fazer à mão</h1>
+      <p class="c-lead">Para o que o robô não faz sozinho, ou quando você quer algo fora do horário. Escolha o que precisa.</p>
+      <div class="c-mao-grade">
+        <div class="c-passos" role="tablist" aria-label="O que fazer" id="c-passos">
+          <button type="button" role="tab" id="passo-pdf" aria-controls="mao-pdf" data-passo="pdf"><span class="c-num">1</span><span><b>Ler certificados em PDF</b><small>Para certificados que chegaram por e-mail ou papel.</small></span></button>
+          <button type="button" role="tab" id="passo-reef" aria-controls="mao-reef" data-passo="reef"><span class="c-num">2</span><span><b>Formulário da REEF</b><small id="c-passo-reef-dica">Montar de novo fora do horário.</small></span></button>
+          <button type="button" role="tab" id="passo-periodo" aria-controls="mao-periodo" data-passo="periodo"><span class="c-num">3</span><span><b>Cursos de outro período</b><small id="c-passo-periodo-dica">Buscar além do período do automático.</small></span></button>
+        </div>
+
+        <!-- 1. PDFs -->
+        <section class="c-cartao c-mao-painel" role="tabpanel" id="mao-pdf" aria-labelledby="passo-pdf" hidden>
+          <h2 class="c-h2">Ler certificados em PDF</h2>
+          <p class="c-suave">O robô lê nome, curso, datas e fornecedor. Você confere e ele lança no VLP: <b>certificado vira Apto</b>, <b>declaração vira Apto Parcial</b> (só CBSP e CPSO).</p>
+          <label class="c-soltar" id="c-soltar">
+            <input type="file" id="c-pdfs" accept="application/pdf,.pdf" multiple>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <b>Solte os PDFs aqui ou <u>escolha no computador</u></b>
+            <small>Vários de uma vez · até 15 MB cada</small>
+          </label>
+          <div class="c-progresso" id="c-pdf-prog" hidden></div>
+          <div id="c-pdf-lidos" hidden>
+            <h3 class="c-h3">Lidos e prontos para conferir</h3>
+            <ul class="c-lidos" id="c-lidos"></ul>
+            <div class="c-acoes-linha">
+              <button class="c-bt primario" type="button" id="c-lancar">Lançar no VLP</button>
+              <label class="c-marca-opcao"><input type="checkbox" id="c-pdf-conferir"> Só conferir (não grava)</label>
+              <span class="c-suave" id="c-pdf-info"></span>
+            </div>
+          </div>
+          <div id="c-pdf-res" hidden>
+            <h3 class="c-h3">Resultado no VLP</h3>
+            <ul class="c-resultado" id="c-pdf-res-lista"></ul>
+          </div>
+        </section>
+
+        <!-- 2. REEF -->
+        <section class="c-cartao c-mao-painel" role="tabpanel" id="mao-reef" aria-labelledby="passo-reef" hidden>
+          <h2 class="c-h2">Formulário da REEF</h2>
+          <p class="c-suave">O robô busca no VLP quem vence NR-12, NR-20/26 ou NR-11/17 e monta o formulário. Para conferir os nomes e enviar o e-mail, use a tela da REEF.</p>
+          <div class="c-ultima" id="c-reef-ultima"></div>
+          <div class="c-acoes-linha">
+            <button class="c-bt primario" type="button" id="c-reef-montar">Montar o formulário agora</button>
+            <a class="c-bt" href="reef.html">Abrir a tela da REEF</a>
+          </div>
+          <div class="c-progresso" id="c-reef-prog" hidden></div>
+        </section>
+
+        <!-- 3. Outro período -->
+        <section class="c-cartao c-mao-painel" role="tabpanel" id="mao-periodo" aria-labelledby="passo-periodo" hidden>
+          <h2 class="c-h2">Cursos de outro período</h2>
+          <p class="c-suave">Procura cursos concluídos no Kemis, Asurre e SharePoint num período que você escolhe e atualiza as solicitações no VLP.</p>
+          <form class="c-form" id="c-form-periodo">
+            <label class="c-campo"><span>De</span><input type="date" id="c-per-ini" required></label>
+            <label class="c-campo"><span>Até</span><input type="date" id="c-per-fim" required></label>
+            <fieldset class="c-campo c-largo"><legend>Onde procurar</legend>
+              <label class="c-marca-opcao"><input type="checkbox" id="c-per-kemis" checked> Kemis</label>
+              <label class="c-marca-opcao"><input type="checkbox" id="c-per-asurre" checked> Asurre</label>
+              <label class="c-marca-opcao"><input type="checkbox" id="c-per-sp" checked> SharePoint</label>
+            </fieldset>
+            <label class="c-campo c-largo"><span>Só estes nomes (opcional, um por linha)</span><textarea id="c-per-nomes" rows="3"></textarea></label>
+            <div class="c-acoes-linha c-largo">
+              <button class="c-bt primario" type="submit">Buscar e atualizar</button>
+              <label class="c-marca-opcao"><input type="checkbox" id="c-per-conferir"> Só conferir (não grava)</label>
+            </div>
+          </form>
+          <div class="c-progresso" id="c-per-prog" hidden></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="c-avisos" class="c-avisos" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/central.js"></script>
+</body>
+</html>
