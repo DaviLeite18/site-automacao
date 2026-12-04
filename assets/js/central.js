@@ -31,10 +31,10 @@
       texto: "Vê quem vence NR-12, NR-20/26 ou NR-11/17, monta o formulário e manda para a REEF." },
     "reef/cobrar": { curto: "Mensagem no VLP", conf: "reef_auto_prazo", dia: "reef_prazo_dia", hora: "09:00",
       texto: "Acerta o prazo das solicitações, cobra pelo app quem não mandou certificado e confere quem leu." },
-    "automacao/ativos": { curto: "Ativos sem CBSP/T-HUET", conf: "ativos_auto", semana: "ativos_semana", hora: "06:00", opcional: true,
-      texto: "Uma vez por semana: quem está ativo no VLP sem nenhum CBSP ou T-HUET – procura o certificado na pasta ATIVOS do SharePoint e lança no VLP." },
+    // sem agenda: só roda quando alguém clica em "Rodar agora"
+    "automacao/ativos": { curto: "Ativos sem CBSP/T-HUET", conf: "ativos_manual", manual: true,
+      texto: "Quem está ativo no VLP sem nenhum CBSP ou T-HUET – procura o certificado na pasta ATIVOS do SharePoint e lança no VLP." },
   };
-  const DIAS_SEMANA = ["", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
   const CURTO = { "reef/enviar": "REEF: e-mail enviado", "reef/lancar": "Solicitações no VLP", "reef/regerar": "Ajuste do formulário",
     "automacao/ler_arquivos": "Leitura de PDFs", "automacao/anexar": "Certificados → VLP" };
   const curto = (t) => (ROT[`${t.sistema}/${t.acao}`] || {}).curto || CURTO[`${t.sistema}/${t.acao}`] || SMS.nomeAcao(t);
@@ -50,8 +50,7 @@
   let modoTesteLocal = false;
   const agenda = () => (roboInfo.r && roboInfo.r.info && roboInfo.r.info.agenda) || {};
   const chaveRobo = () => (roboInfo.r && roboInfo.r.info && roboInfo.r.info.chave) || null;
-  // rotinas opcionais (semanal dos ativos) só entram no automático se ligadas de propósito
-  const incluido = (k) => (k === "ativos_auto" ? (confs[k] || {}).ligado === true : (confs[k] || {}).ligado !== false);
+  const incluido = (k) => (confs[k] || {}).ligado !== false;
   const ligado = () => sist.estado === "ligado";
   const modoTeste = () => (ligado() ? !!sist.v.so_conferir : modoTesteLocal);
   const vistos = () => ((confs.msg_tratados || {}).central_vistos || {});
@@ -72,25 +71,7 @@
     if (agenda()[ROT[k].dia] === SMS.isoLocal(new Date())) { alvo.setDate(alvo.getDate() + 1); return alvo; }
     return alvo <= new Date() ? new Date() : alvo;
   }
-  function semanaIso(d) {
-    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-    const dia = t.getUTCDay() || 7;
-    t.setUTCDate(t.getUTCDate() + 4 - dia);
-    const ano = t.getUTCFullYear();
-    return `${ano}-S${pad(Math.ceil(((t - Date.UTC(ano, 0, 1)) / 86400000 + 1) / 7))}`;
-  }
-  function proxSemanal(k) {
-    if (!ligado() || !incluido(ROT[k].conf)) return null;
-    const c = confs[ROT[k].conf] || {};
-    const [h, m] = String(c.hora || ROT[k].hora).split(":").map(Number);
-    const dia = Math.min(Math.max(parseInt(c.dia, 10) || 1, 1), 7);
-    const agora = new Date();
-    const alvo = new Date(agora); alvo.setHours(h || 0, m || 0, 0, 0);
-    alvo.setDate(alvo.getDate() + (dia - (agora.getDay() || 7)));        // o dia escolhido nesta semana
-    if (agenda()[ROT[k].semana] === semanaIso(agora)) { alvo.setDate(alvo.getDate() + 7); return alvo; }
-    return alvo <= agora ? agora : alvo;
-  }
-  const proxima = (k) => (ROT[k].semana ? proxSemanal(k) : ROT[k].dia ? proxDiaria(k) : proxIntervalo(k));
+  const proxima = (k) => (ROT[k].manual ? null : ROT[k].dia ? proxDiaria(k) : proxIntervalo(k));
   function textoQuando(d) {
     if (!d) return "—";
     if (d - new Date() < 60000) return "agora";
@@ -499,7 +480,7 @@
     $("#c-agora-barra").style.width = Math.round(fr * 100) + "%";
     $("#c-agora-lista").replaceChildren(...Object.entries(ROT).flatMap(([k, r]) => {
       const inc = incluido(r.conf);
-      return [el("dt", { class: inc ? "" : "fora", text: r.curto }), el("dd", { class: inc ? "" : "fora", text: inc ? textoQuando(proxima(k)) : "fora" })];
+      return [el("dt", { class: inc ? "" : "fora", text: r.curto }), el("dd", { class: inc ? "" : "fora", text: r.manual ? "quando pedir" : inc ? textoQuando(proxima(k)) : "fora" })];
     }));
   }
   function desenharSistemas() {
@@ -754,24 +735,11 @@
     $("#c-faz").replaceChildren(...Object.entries(ROT).map(([k, r]) => {
       const c = confs[r.conf] || {};
       const inc = incluido(r.conf);
-      const freq = !inc ? "fora do automático"
-        : r.semana ? `toda ${DIAS_SEMANA[Math.min(Math.max(parseInt(c.dia, 10) || 1, 1), 7)]} ${c.hora || r.hora}`
-          : r.dia ? `todo dia ${c.hora || r.hora}` : `a cada ${minutosDe(k)} min`;
-      const botoes = [el("button", { class: "c-bt so-admin", type: "button", text: "Rodar agora", onclick: () => rodarAgora(k) })];
-      if (r.opcional) {
-        botoes.push(el("button", { class: "c-bt-texto so-admin", type: "button", text: inc ? "Tirar do automático" : "Incluir no automático semanal",
-          onclick: () => incluirOpcional(r.conf, !inc) }));
-      }
+      const freq = r.manual ? "só quando pedir (Rodar agora)"
+        : !inc ? "fora do automático" : r.dia ? `todo dia ${c.hora || r.hora}` : `a cada ${minutosDe(k)} min`;
       return el("li", { class: inc ? "" : "fora" }, el("div", { class: "topo" }, el("b", { text: r.curto }), el("span", { class: "freq", text: freq })),
-        el("p", { text: r.texto }), ...botoes);
+        el("p", { text: r.texto }), el("button", { class: "c-bt so-admin", type: "button", text: "Rodar agora", onclick: () => rodarAgora(k) }));
     }));
-  }
-  async function incluirOpcional(chave, incluir) {
-    if (!(chave in confs)) return avisar("Ligue (ou reinicie) o robô uma vez para criar essa rotina.", "erro");
-    if (incluir && !(await SMS.confirmar({ titulo: "Incluir no automático semanal?",
-      texto: "Com o automático ligado, roda uma vez por semana (segunda, 06:00) e grava no VLP – ou só confere, se o Modo teste estiver ligado.",
-      confirmar: "Incluir" }))) return;
-    if (await SMS.salvarConfig(chave, { dia: 1, hora: "06:00", ...(confs[chave] || {}), ligado: incluir })) recarregar();
   }
   function desenharAcessos() {
     const nota = $("#c-acessos-nota");
@@ -837,16 +805,16 @@
     };
     const [a, k, l, b] = await Promise.all([
       filtro("automacao_registros", "tarefa_id,origem,nome,curso,data_curso,acao,solicitacao,observacao"),
-      filtro("reef_certificados", "tarefa_id,nome,curso,situacao,solicitacao,validade"),
+      filtro("reef_certificados", "tarefa_id,nome,curso,situacao,solicitacao,validade,sit_colab"),
       filtro("reef_lancamentos", "tarefa_id,nome,curso,situacao,solicitacao,data_curso"),
       numero ? Promise.resolve({ data: [] }) : sb.from("reef_colaboradores").select("tarefa_id,nome,cursos,status,motivo,vencimentos").ilike("nome", `%${q}%`).order("id", { ascending: false }).limit(300),
     ]);
-    return [
+    return SMS.semDesligados([
       ...(a.data || []).map((r) => ({ ...r, fonte: "auto", obs: r.observacao })),
       ...(k.data || []).map((r) => ({ ...r, fonte: "kemis" })),
       ...(l.data || []).map((r) => ({ ...r, fonte: "lanc" })),
       ...(b.data || []).map((r) => ({ ...r, fonte: "busca", curso: r.cursos })),
-    ];
+    ]);
   }
   async function linhasPadrao() {
     const ids = [ultimas["automacao/executar"], ultimas["reef/kemis"]].filter(Boolean).map((t) => t.id);
@@ -1212,9 +1180,10 @@
     if (!sb) { location.replace("index.html"); return; }
     const s = await SMS.sessao();
     if (!s) { location.replace("index.html"); return; }
-    const { data: membro } = await sb.rpc("eh_membro");
+    if (await SMS.precisoTrocarSenha()) { location.replace("index.html#trocar-senha"); return; }
+    const { data: membro, error } = await sb.rpc("eh_membro");
     if (!membro) {
-      document.querySelector("main").replaceChildren(el("div", { class: "c-alerta erro", text: "Seu login ainda não foi liberado para o SMS Web. Peça para incluir o seu e-mail na tabela \"membros\" do Supabase." }));
+      document.querySelector("main").replaceChildren(SMS.semAcesso(s, error, "c-alerta erro"));
       return;
     }
     await SMS.carregarPerfil();

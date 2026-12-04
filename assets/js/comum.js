@@ -199,6 +199,11 @@
     await sb.auth.signOut();
     location.replace("index.html");
   }
+  /** Ainda está com a senha padrão do cadastro? (07_senha_padrao.sql; sem o SQL rodado = não) */
+  async function precisoTrocarSenha() {
+    const { data, error } = await sb.rpc("preciso_trocar_senha");
+    return !error && data === true;
+  }
 
   // ------------------------------------------------------------------ perfis: ADM / TST / Treinamentos
   //   admin        = tudo
@@ -737,10 +742,26 @@
     container.replaceChildren(el("table", {},
       el("thead", {}, el("tr", {}, ...colunas.map((c) => el("th", { scope: "col", text: c.titulo })))), corpo));
   }
+  // regra do SMS: colaborador desligado não aparece (linhas antigas gravadas antes da regra também somem).
+  // Exceção: arquivos enviados à mão (origem "Arquivo") – quem enviou precisa ver o retorno.
+  function ehDesligado(l) {
+    if (!l) return false;
+    if (l.origem !== "Arquivo" && /^(Desligado|Colaborador desligado)/.test(l.acao || "")) return true;
+    if (/^Desligado/.test(l.motivo || "")) return true;                 // busca da REEF
+    if (/^DESLIGADO/.test(l.sit_colab || "")) return true;              // Normativas (Kemis)
+    if (/^Desligado/.test(l.situacao || "")) return true;
+    return false;
+  }
+  // tira as linhas de desligados E todas as outras linhas da mesma pessoa (ex.: um "Conferir" de quem é desligado)
+  function semDesligados(linhas) {
+    const chave = (n) => String(n || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+    const fora = new Set(linhas.filter(ehDesligado).map((l) => chave(l.nome)).filter(Boolean));
+    return linhas.filter((l) => !ehDesligado(l) && !(l.origem !== "Arquivo" && fora.has(chave(l.nome))));
+  }
   async function linhasDe(tabelaNome, tarefaId, ordem) {
     const { data, error } = await sb.from(tabelaNome).select("*").eq("tarefa_id", tarefaId).order(ordem || "id").limit(5000);
     if (error) avisar(error.message, "erro");
-    return data || [];
+    return semDesligados(data || []);
   }
 
   // ------------------------------------------------------------------ arquivos e configurações
@@ -969,12 +990,25 @@
     return { atualizar };
   }
 
+  /** Aviso de "login não liberado": mostra QUEM está logado (o navegador guarda o último login)
+   *  e dá o botão para sair e entrar com outra conta. Se a checagem falhou, mostra o erro. */
+  function semAcesso(s, erro, classe) {
+    const email = (s && s.user && s.user.email) || "(sem e-mail)";
+    const texto = erro
+      ? `Não consegui conferir o seu acesso (${erro.message || erro}). Tente sair e entrar de novo.`
+      : `O login ${email} ainda não foi liberado para o SMS Web. Peça para incluir esse e-mail na tabela "membros" do Supabase, ou saia e entre com outra conta.`;
+    const btn = el("button", { type: "button", class: "btn", text: "Sair e entrar com outra conta" });
+    btn.addEventListener("click", sair);
+    return el("div", { class: classe }, el("p", { text: texto }), btn);
+  }
+
   async function iniciarPagina(ativo) {
     if (!sb) { location.replace("index.html"); return null; }
     const s = await exigirLogin();
-    const { data: membro } = await sb.rpc("eh_membro");
+    if (await precisoTrocarSenha()) { location.replace("index.html#trocar-senha"); return null; }
+    const { data: membro, error } = await sb.rpc("eh_membro");
     if (!membro) {
-      document.body.replaceChildren(el("div", { class: "pagina" }, el("div", { class: "aviso erro", text: "Seu login ainda não foi liberado para o SMS Web. Peça para incluir o seu e-mail na tabela \"membros\" do Supabase." })));
+      document.body.replaceChildren(el("div", { class: "pagina" }, semAcesso(s, error, "aviso erro")));
       return null;
     }
     await carregarPerfil();
@@ -1030,8 +1064,8 @@
   document.querySelectorAll(".carrossel-trilho").forEach(carrossel);
 
   window.SMS = {
-    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, iniciarPagina, carregarPerfil, soLeitura,
-    ehAdmin, nomePerfil, podeAbrir,
+    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, precisoTrocarSenha, semAcesso, iniciarPagina, carregarPerfil, soLeitura,
+    ehAdmin, nomePerfil, podeAbrir, ehDesligado, semDesligados,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
     QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };

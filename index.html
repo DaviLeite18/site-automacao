@@ -34,10 +34,12 @@
 
         <form id="form-nova-senha" hidden>
           <h2>Criar senha</h2>
+          <p class="aviso" id="aviso-senha-padrao" hidden>Primeiro acesso: você entrou com a senha padrão do cadastro. Para continuar, crie a sua senha pessoal.</p>
           <p class="aviso">Crie a sua senha (mínimo 8 caracteres).</p>
           <label class="campo"><span>Nova senha</span><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" required></label>
           <label class="campo"><span>Repita a senha</span><input type="password" id="nova-senha2" autocomplete="new-password" minlength="8" required></label>
           <button class="bt primario" type="submit">Salvar senha e entrar</button>
+          <button class="bt" type="button" id="bt-sair-nova-senha" hidden>Sair</button>
         </form>
 
         <p class="aviso erro" id="sem-config" hidden>

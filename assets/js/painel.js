@@ -15,11 +15,20 @@
   const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"]];
 
   // ================================================================== login
+  // novaSenha: "link" (esqueci a senha / convite) ou "padrao" (1º acesso com a senha padrão do cadastro)
   function mostrarLogin(novaSenha) {
     telaPainel.hidden = true;
     telaLogin.hidden = false;
     $("#form-login").hidden = !!novaSenha;
     $("#form-nova-senha").hidden = !novaSenha;
+    $("#aviso-senha-padrao").hidden = novaSenha !== "padrao";
+    $("#bt-sair-nova-senha").hidden = novaSenha !== "padrao";
+    if (novaSenha) $("#nova-senha").focus();
+  }
+  // logado: vai para a troca obrigatória (senha padrão) ou abre o site
+  async function seguir() {
+    if (await SMS.precisoTrocarSenha()) return mostrarLogin("padrao");
+    abrirPainel();
   }
 
   async function iniciar() {
@@ -30,12 +39,12 @@
       return;
     }
     sb.auth.onAuthStateChange((evento) => {
-      if (evento === "PASSWORD_RECOVERY") mostrarLogin(true);
+      if (evento === "PASSWORD_RECOVERY") mostrarLogin("link");
     });
     const s = await SMS.sessao();
-    if (s && querNovaSenha) return mostrarLogin(true);
+    if (s && querNovaSenha) return mostrarLogin("link");
     if (!s) return mostrarLogin(false);
-    abrirPainel();
+    seguir();
   }
 
   $("#form-login").addEventListener("submit", async (e) => {
@@ -46,7 +55,7 @@
     bt.disabled = false;
     if (error) return avisar(/invalid/i.test(error.message) ? "E-mail ou senha incorretos." : error.message, "erro");
     $("#login-senha").value = "";
-    abrirPainel();
+    seguir();
   });
 
   $("#bt-esqueci").addEventListener("click", async () => {
@@ -60,12 +69,25 @@
     e.preventDefault();
     const a = $("#nova-senha").value, b = $("#nova-senha2").value;
     if (a !== b) return avisar("As senhas não são iguais.", "erro");
-    const { error } = await sb.auth.updateUser({ password: a });
-    if (error) return avisar(error.message, "erro");
-    history.replaceState(null, "", location.pathname);
-    avisar("Senha salva.", "ok");
-    abrirPainel();
+    if (a.length < 8) return avisar("A senha precisa ter pelo menos 8 caracteres.", "erro");
+    const bt = e.submitter || $("#form-nova-senha button[type=submit]");
+    bt.disabled = true;
+    try {
+      const { error } = await sb.auth.updateUser({ password: a });
+      if (error) {
+        return avisar(/different from the old/i.test(error.message) ? "A senha nova precisa ser diferente da senha padrão."
+          : /weak|short|at least/i.test(error.message) ? "Senha fraca: use pelo menos 8 caracteres, misturando letras e números." : error.message, "erro");
+      }
+      await sb.rpc("senha_trocada");          // libera o acesso (some a troca obrigatória)
+      $("#nova-senha").value = $("#nova-senha2").value = "";
+      history.replaceState(null, "", location.pathname);
+      avisar("Senha salva.", "ok");
+      abrirPainel();
+    } finally {
+      bt.disabled = false;
+    }
   });
+  $("#bt-sair-nova-senha").addEventListener("click", SMS.sair);
 
   // ================================================================== painel
   async function abrirPainel() {
