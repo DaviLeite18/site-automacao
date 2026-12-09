@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Solicitação de curso · Portal do SMS</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
+  <link rel="stylesheet" href="assets/css/faltando.css">
+  <link rel="stylesheet" href="assets/css/solicitacao.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Solicitação de curso</h1>
+        <p>Os mesmos dados da Solicitação de cursos do VLP, mas o <b>período não é obrigatório</b>. Sem período, a solicitação fica
+          <b>aguardando a data</b>. Com o início e o fim preenchidos, o robô cria a solicitação no VLP como <b>Em andamento</b>, em até 1 minuto.</p>
+      </div>
+    </div>
+
+    <section class="cartao fv-login" id="login-sms" hidden>
+      <h2><span class="icone i-chave" aria-hidden="true"></span>Não consegui abrir os dados do SMS</h2>
+      <p class="dica intro" id="ls-msg" aria-live="polite"></p>
+      <div class="botoes"><button class="bt primario" type="button" id="ls-tentar">Tentar de novo</button></div>
+    </section>
+
+    <div id="painel" hidden>
+      <section class="cartao" id="sc-form-cartao" hidden>
+        <div class="cartao-cab">
+          <h2 id="sc-form-titulo"><span class="icone i-certificados" aria-hidden="true"></span>Nova solicitação</h2>
+          <div class="botoes junto"><button class="bt pequeno linha" type="button" id="sc-limpar">Limpar</button></div>
+        </div>
+        <p class="aviso" id="sc-listas-aviso" hidden></p>
+        <form id="sc-form" novalidate>
+          <div class="campos">
+            <label class="campo meio"><span>Colaborador</span>
+              <input type="text" id="sc-colab" list="sc-colabs" placeholder="nome ou matrícula" autocomplete="off" required></label>
+            <label class="campo meio"><span>Curso</span>
+              <input type="text" id="sc-curso" list="sc-cursos" placeholder="digite para procurar" autocomplete="off" required></label>
+          </div>
+          <p class="dica" id="sc-colab-info"></p>
+          <div class="campos">
+            <label class="campo meio"><span>Fornecedor</span><select id="sc-forn" required></select></label>
+            <label class="campo meio"><span>Centro de custo (unidade de negócio)</span><select id="sc-unid" required></select></label>
+          </div>
+          <div class="campos">
+            <label class="campo"><span>Data da solicitação</span><input type="date" id="sc-pedido" required></label>
+            <label class="campo"><span>Início do curso</span><input type="date" id="sc-ini"></label>
+            <label class="campo"><span>Fim do curso</span><input type="date" id="sc-fim"></label>
+            <label class="campo"><span>Hora do curso</span><input type="time" id="sc-hora"></label>
+            <label class="campo" hidden><span>Paga folga do curso</span><select id="sc-folga"><option value="N">Não</option><option value="S">Sim</option></select></label>
+          </div>
+          <p class="dica" id="sc-periodo-dica">Sem início e fim, a solicitação fica <b>aguardando a data</b> e não vai para o VLP.</p>
+          <div class="campos">
+            <label class="campo largo"><span>Observação</span><textarea id="sc-obs" rows="2" maxlength="900" placeholder="opcional: vai para a Obs. da solicitação no VLP"></textarea></label>
+          </div>
+
+          <details class="sc-opcoes" id="sc-opcoes-caixa" hidden>
+            <summary>Datas que a escola tem (quando o curso depende de vaga)</summary>
+            <p class="dica">Guarde aqui as datas disponíveis na escola e salve <b>sem período</b>. O funcionário recebe um e-mail do <b>sistemafcb@fratellicosulich.com.br</b>
+              (no e-mail do cadastro do VLP, com pedido de confirmação de leitura) com essas datas e um link com código só dele. Quando ele escolhe, a solicitação vai sozinha para o VLP.
+              Se ele responder por outro meio, clique em <b>Usar esta data</b> e salve.</p>
+            <div class="campos">
+              <label class="campo"><span>Início</span><input type="date" id="sc-op-ini"></label>
+              <label class="campo"><span>Fim</span><input type="date" id="sc-op-fim"></label>
+              <div class="campo"><span>&nbsp;</span><button class="bt linha" type="button" id="sc-op-add">Adicionar data</button></div>
+            </div>
+            <ul class="sc-op-lista" id="sc-op-lista"></ul>
+            <label class="sc-check"><input type="checkbox" id="sc-enviar" checked> Ao salvar sem período, mandar estas datas ao funcionário por e-mail</label>
+          </details>
+
+          <div class="botoes">
+            <button class="bt primario" type="submit" id="sc-salvar">Salvar solicitação</button>
+            <button class="bt linha" type="button" id="sc-desistir" hidden>Desistir da edição</button>
+          </div>
+          <datalist id="sc-colabs"></datalist>
+          <datalist id="sc-cursos"></datalist>
+        </form>
+      </section>
+      <p class="dica" id="sc-so-ver" hidden>Seu acesso só permite ver as solicitações. Para pedir um curso, peça a um administrador do portal a permissão de enviar e lançar certificados.</p>
+
+      <section class="cartao">
+        <div class="cartao-cab">
+          <h2><span class="icone i-acompanhamento" aria-hidden="true"></span>Solicitações</h2>
+          <div class="botoes junto">
+            <input type="search" id="sc-q" class="sc-busca" placeholder="Procurar colaborador ou curso" aria-label="Procurar colaborador ou curso">
+            <button class="bt pequeno linha" type="button" id="sc-atualizar">Atualizar</button>
+          </div>
+        </div>
+        <div class="abas filtro-res" id="sc-st" role="group" aria-label="Situação"></div>
+        <div class="tabela-caixa"><table class="sc-tabela">
+          <thead><tr><th>Colaborador</th><th>Curso</th><th>Fornecedor · centro de custo</th><th>Período</th><th>Situação</th><th>Pedido</th><th></th></tr></thead>
+          <tbody id="sc-corpo"><tr><td colspan="7"><div class="vazio">Carregando…</div></td></tr></tbody>
+        </table></div>
+        <p class="dica" id="sc-rodape"></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/sso-gestao.js"></script>
+  <script src="assets/js/efeitos.js"></script>
+  <script src="assets/js/solicitacao.js"></script>
+</body>
+</html>

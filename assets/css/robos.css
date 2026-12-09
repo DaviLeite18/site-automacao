@@ -1,0 +1,58 @@
+/* Portal do SMS – Robôs do VLP */
+.rb-geral { margin: .25rem 0 1rem; margin-left: 0; }
+.rb-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.rb-card { border: 1px solid #dbe3ec; border-left: 5px solid #94a3b8; border-radius: 12px; padding: 14px 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.rb-card.ok { border-left-color: #047857; } .rb-card.atencao { border-left-color: #d97706; } .rb-card.erro { border-left-color: #b91c1c; }
+.rb-cab { display: flex; gap: 12px; align-items: flex-start; }
+.rb-cab > div { flex: 1; min-width: 0; }
+.rb-cab h3 { margin: 0; font-size: 1.02rem; }
+.rb-num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #0f3a5c; color: #fff; font-weight: 800; display: grid; place-items: center; }
+.rb-txt { margin: 3px 0 0; font-size: .84rem; color: #475569; }
+.rb-prog { display: flex; align-items: center; gap: 8px; }
+.rb-prog progress { flex: 1; height: 12px; appearance: none; border: 0; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.rb-prog progress::-webkit-progress-bar { background: #e2e8f0; border-radius: 999px; }
+.rb-prog progress::-webkit-progress-value { background: #0f3a5c; border-radius: 999px; }
+.rb-prog progress::-moz-progress-bar { background: #0f3a5c; border-radius: 999px; }
+.rb-card.ok .rb-prog progress::-webkit-progress-value { background: #047857; } .rb-card.ok .rb-prog progress::-moz-progress-bar { background: #047857; }
+.rb-card.erro .rb-prog progress::-webkit-progress-value { background: #b91c1c; } .rb-card.erro .rb-prog progress::-moz-progress-bar { background: #b91c1c; }
+.rb-info { margin: 0; font-size: .85rem; min-height: 1.2em; }
+.rb-rodape { margin: 0; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .8rem; color: #334155; }
+.rb-rodape.suave { color: #64748b; }
+.abas button.ativa { font-weight: 800; }
+@media (max-width: 720px) { .rb-grade { grid-template-columns: 1fr; } }
+
+/* um robô por linha; a explicação abre em "Detalhes" */
+.rb-linhas { border: 1px solid #dbe3ec; border-radius: 12px; overflow: hidden; background: #fff; }
+.rb-linha { display: grid; grid-template-columns: 30px minmax(180px, 1.4fr) minmax(170px, 1.2fr) 110px minmax(140px, 1fr) auto 118px; align-items: center; gap: 12px; padding: 10px 14px; border-left: 5px solid #94a3b8; }
+.rb-linha + .rb-det + .rb-linha, .rb-linha + .rb-linha { border-top: 1px solid #e2e8f0; }
+.rb-linha.ok { border-left-color: #047857; } .rb-linha.atencao { border-left-color: #d97706; } .rb-linha.erro { border-left-color: #b91c1c; }
+.rb-linha .res-selo { justify-self: start; white-space: nowrap; }
+.rb-linha > .bt { white-space: nowrap; }
+.rb-nome { min-width: 0; }
+.rb-nome b { display: block; font-size: .97rem; line-height: 1.25; }
+.rb-sub { display: block; font-size: .8rem; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-quando { font-size: .8rem; color: #475569; }
+.rb-linha.ok .rb-prog progress::-webkit-progress-value { background: #047857; } .rb-linha.ok .rb-prog progress::-moz-progress-bar { background: #047857; }
+.rb-linha.erro .rb-prog progress::-webkit-progress-value { background: #b91c1c; } .rb-linha.erro .rb-prog progress::-moz-progress-bar { background: #b91c1c; }
+.rb-det-bt .seta { display: inline-block; transition: transform .15s; }
+.rb-det-bt[aria-expanded="true"] .seta { transform: rotate(180deg); }
+.rb-det { border-left: 5px solid transparent; border-top: 1px dashed #e2e8f0; padding: 4px 14px 12px 61px; background: #f8fafc; font-size: .84rem; color: #475569; }
+.rb-det p { margin: 6px 0; }
+.rb-dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 6px 0 0; }
+.rb-dl dt { font-weight: 700; color: #334155; } .rb-dl dd { margin: 0; }
+@media (max-width: 1100px) {
+  .rb-linha { grid-template-columns: 30px minmax(0, 1fr) auto auto; row-gap: 6px; }
+  .rb-linha .rb-prog { grid-column: 2 / 4; grid-row: 2; }
+  .rb-linha .res-selo { grid-column: 4; grid-row: 2; }
+  .rb-linha .rb-quando { grid-column: 2 / -1; grid-row: 3; }
+  .rb-det { padding-left: 14px; }
+}
+@media (max-width: 640px) {
+  .rb-linha { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .rb-linha .rb-nome { grid-column: 2 / -1; }
+  .rb-linha .rb-prog { grid-column: 2; grid-row: 2; }
+  .rb-linha .res-selo { grid-column: 3; grid-row: 2; }
+  .rb-linha .rb-quando { grid-column: 2 / -1; grid-row: 3; }
+  .rb-linha .rb-det-bt { grid-column: 2; grid-row: 4; justify-self: start; }
+  .rb-linha [data-rodar] { grid-column: 3; grid-row: 4; }
+}

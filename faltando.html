@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Faltando no VLP · Portal do SMS</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
+  <link rel="stylesheet" href="assets/css/faltando.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Faltando no VLP</h1>
+        <p>Treinamentos e cursos que a Matriz de documentos exige e que não estão anexados no VLP. Procure na pasta do colaborador no SharePoint,
+          inclua no VLP e marque a situação de cada um.</p>
+      </div>
+    </div>
+
+    <!-- dados do SMS – Gestão de Cursos: abertos só com o login do Portal do SMS (sso-gestao.js) -->
+    <section class="cartao fv-login" id="login-sms" hidden>
+      <h2><span class="icone i-chave" aria-hidden="true"></span>Não consegui abrir os dados do SMS</h2>
+      <p class="dica intro" id="ls-msg" aria-live="polite"></p>
+      <div class="botoes"><button class="bt primario" type="button" id="ls-tentar">Tentar de novo</button></div>
+    </section>
+
+    <!-- anexar no VLP: ver o PDF, ler com OCR, conferir e anexar (mesma leitura da tela Certificados) -->
+    <section class="cartao fv-anexar" id="anexar" hidden aria-labelledby="anx-titulo">
+      <div class="cartao-cab">
+        <h2 id="anx-titulo"><span class="icone i-certificados" aria-hidden="true"></span>Conferir o arquivo</h2>
+        <button class="bt pequeno linha" type="button" id="anx-fechar">Fechar</button>
+      </div>
+      <p class="fv-quem"><b id="anx-quem"></b> · falta <span class="res-selo erro" id="anx-curso"></span></p>
+      <div class="botoes junto" id="anx-links"></div>
+
+      <h3>1. Confira o PDF</h3>
+      <p class="dica intro">Se o robô achou o arquivo no SharePoint, ele já vem carregado com os campos preenchidos: clique em <b>Ver arquivo</b> e confira.
+        Se não achou, baixe o documento da pasta do colaborador, escolha aqui e mande ler.</p>
+      <div class="campos">
+        <label class="campo meio"><span>PDF do colaborador (até 15 MB)</span><input type="file" id="anx-arq" accept="application/pdf,.pdf"></label>
+      </div>
+      <div class="botoes">
+        <button class="bt linha" type="button" id="anx-ver" disabled>Ver arquivo</button>
+        <button class="bt primario" type="button" id="anx-ler" disabled>Ler com OCR</button>
+        <span class="dica" id="anx-arq-info" aria-live="polite"></span>
+      </div>
+      <div id="anx-quadro-ler" hidden></div>
+
+      <div id="anx-passo2" hidden>
+        <h3>2. Conferir o que vai para o VLP</h3>
+        <p class="aviso" id="anx-nome-aviso" hidden></p>
+        <p class="aviso" id="anx-curso-aviso" hidden></p>
+        <p class="dica" id="anx-leitura"></p>
+        <p class="dica">Lido no PDF: <b id="anx-lido"></b></p>
+        <div class="campos fv-campos">
+          <label class="campo meio"><span>Restrição no VLP</span><select id="anx-v-restr"></select></label>
+          <label class="campo meio"><span>Tipo de documento no VLP</span><select id="anx-v-tipo"></select></label>
+          <label class="campo"><span>Realizado em</span><input type="text" id="anx-v-ini" placeholder="dd/mm/aaaa" inputmode="numeric"></label>
+          <label class="campo"><span>Vence em</span><input type="text" id="anx-v-fim" placeholder="dd/mm/aaaa (vazio = sem validade)" inputmode="numeric"></label>
+          <label class="campo meio"><span>Emissor no VLP</span><input type="text" id="anx-v-emissor" list="anx-emissores" placeholder="digite para procurar"></label>
+          <datalist id="anx-emissores"></datalist>
+        </div>
+        <p class="dica" id="anx-v-emissor-dica"></p>
+        <p class="dica" id="anx-v-info"></p>
+        <div id="anx-vlp-pode" hidden>
+          <div class="marcas"><label class="marca-opcao"><input type="checkbox" id="anx-conferir" checked> <b>Só conferir</b> (o robô mostra o que faria, sem gravar no VLP)</label></div>
+          <div class="botoes">
+            <button class="bt linha" type="button" id="anx-ver2">Ver arquivo de novo</button>
+            <button class="bt primario" type="button" id="anx-incluir">Incluir no VLP</button>
+            <button class="bt linha" type="button" id="anx-incluido">Já incluí à mão: marcar como Incluído</button>
+          </div>
+        </div>
+        <p class="dica" id="anx-vlp-sem" hidden>Seu acesso não inclui no VLP: inclua à mão na aba <b>Cadastro → Documentos</b> e depois marque a linha como <b>Incluído no VLP</b>.</p>
+      </div>
+
+      <div id="anx-passo3" hidden>
+        <h3>3. Resultado no VLP</h3>
+        <div id="anx-resultado" aria-live="polite"></div>
+      </div>
+
+    </section>
+
+    <section class="cartao" id="lista" hidden>
+      <div class="cartao-cab">
+        <h2><span class="icone i-certificados" aria-hidden="true"></span>Treinamentos faltando no VLP</h2>
+        <div class="botoes junto">
+          <button class="bt pequeno linha" type="button" id="bt-atualizar">Atualizar</button>
+          <button class="bt pequeno linha" type="button" id="bt-csv">Baixar lista (Excel)</button>
+        </div>
+      </div>
+      <div class="resumo solto" id="resumo"></div>
+      <div class="fv-sp">
+        <p class="fv-pasta"><b>SharePoint:</b> <span>o robô procura a pasta de cada colaborador e o arquivo do curso na <a id="sp-raiz" target="_blank" rel="noopener">ATIVOS (FCdB-COLABS)</a>.</span> <span class="suave" id="sp-ultima"></span></p>
+        <div class="botoes junto"><button class="bt pequeno primario" type="button" id="bt-procurar" hidden>Procurar no SharePoint</button></div>
+      </div>
+      <div id="sp-quadro" hidden></div>
+      <div class="ferramentas">
+        <div class="abas filtro-res" id="f-st" role="group" aria-label="Situação"></div>
+        <div class="fv-prog" id="f-prog" aria-live="polite"></div>
+      </div>
+      <div class="ferramentas">
+        <input type="text" class="busca" id="f-q" placeholder="Buscar colaborador, matrícula, função, navio…" aria-label="Buscar">
+        <select id="f-cli" aria-label="Cliente"></select>
+        <select id="f-pos" aria-label="Posição"></select>
+        <select id="f-curso" aria-label="Treinamento"></select>
+        <span class="hist-conta" id="conta" aria-live="polite"></span>
+        <button class="bt pequeno linha" type="button" id="bt-limpar" hidden>Limpar filtros</button>
+      </div>
+      <div class="tabela-caixa resultado">
+        <table>
+          <thead><tr><th scope="col">Colaborador</th><th scope="col">Cliente / navio</th><th scope="col">Treinamento faltando no VLP</th>
+            <th scope="col">SharePoint</th><th scope="col">Situação</th><th scope="col">Marcado em</th></tr></thead>
+          <tbody id="corpo"></tbody>
+        </table>
+      </div>
+      <p class="dica" id="carimbo"></p>
+      <div class="legenda"><span class="atencao">Achei no SharePoint (falta incluir no VLP)</span><span class="erro">Não está no SharePoint</span><span class="ok">Incluído no VLP</span></div>
+    </section>
+  </main>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/sso-gestao.js"></script>
+  <script src="assets/js/efeitos.js"></script>
+  <script src="assets/js/faltando.js"></script>
+</body>
+</html>

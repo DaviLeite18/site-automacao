@@ -2,15 +2,16 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>Agendamento REEF</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Agendamento REEF · Portal do SMS</title>
   <link rel="icon" href="assets/img/fc.ico">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
 </head>
 <body>
-  <main class="pagina">
+  <main class="pagina" data-pedir="reef.pedir">
     <div class="cabeca">
       <div>
         <h1>Agendamento REEF <span class="tag-avancado">tela manual</span></h1>
@@ -30,7 +31,7 @@
           <div class="campo"><span>Treinamentos</span><div class="marcas" id="cursos"></div></div>
           <label class="marca-opcao"><input type="checkbox" id="conf-kemis" checked> Conferir antes no Kemis (já solicitado / com certificado)</label>
         </div>
-        <div class="botoes"><button class="bt primario" id="bt-buscar" type="button">Buscar e gerar formulário</button></div>
+        <div class="botoes"><button class="bt primario" id="bt-buscar" type="button" data-pode="reef.pedir">Buscar e gerar formulário</button></div>
         <div id="quadro-busca"></div>
       </div>
 
@@ -47,8 +48,8 @@
             <option value="todos">Todos</option><option value="inc">No formulário</option>
             <option value="ret">Retirados</option><option value="obs">Com observação</option>
           </select>
-          <button class="bt primario" id="bt-aplicar" type="button" disabled>Aplicar mudanças</button>
-          <button class="bt linha" id="bt-desfazer" type="button" hidden>Desfazer</button>
+          <button class="bt primario" id="bt-aplicar" type="button" data-pode="reef.pedir" disabled>Aplicar mudanças</button>
+          <button class="bt linha" id="bt-desfazer" type="button" data-pode="reef.pedir" hidden>Desfazer</button>
         </div>
         <div class="tabela-caixa" id="tab-colab"></div>
         <div class="legenda"><span class="ok">No formulário</span><span class="atencao">No formulário – conferir observação</span><span class="neutra">Retirado</span></div>
@@ -73,9 +74,9 @@
         </div>
         <p class="dica" id="env-remetente"></p>
         <div class="botoes">
-          <button class="bt primario" id="bt-enviar" type="button">Enviar e-mail e lançar</button>
-          <button class="bt linha" id="bt-conferir-lanc" type="button">Só conferir no VLP</button>
-          <button class="bt linha" id="bt-lancar" type="button">Só lançar no VLP (sem e-mail)</button>
+          <button class="bt primario" id="bt-enviar" type="button" data-pode="reef.pedir">Enviar e-mail e lançar</button>
+          <button class="bt linha" id="bt-conferir-lanc" type="button" data-pode="reef.pedir">Só conferir no VLP</button>
+          <button class="bt linha" id="bt-lancar" type="button" data-pode="reef.pedir">Só lançar no VLP (sem e-mail)</button>
         </div>
         <div id="quadro-enviar"></div>
         <div class="tabela-caixa solta" id="tab-lanc" hidden></div>
@@ -93,8 +94,8 @@
           <label class="campo meio"><span>Só estes nomes (opcional, um por linha)</span><textarea id="k-nomes" rows="2"></textarea></label>
         </div>
         <div class="botoes">
-          <button class="bt linha" id="bt-k-conferir" type="button">Buscar no Kemis e conferir</button>
-          <button class="bt primario" id="bt-k-atualizar" type="button">Conferir e atualizar no VLP</button>
+          <button class="bt linha" id="bt-k-conferir" type="button" data-pode="reef.pedir">Buscar no Kemis e conferir</button>
+          <button class="bt primario" id="bt-k-atualizar" type="button" data-pode="reef.pedir">Conferir e atualizar no VLP</button>
         </div>
       </div>
       <div class="cartao">
@@ -115,7 +116,7 @@
 
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/vendor/supabase.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/comum.js"></script>
   <script src="assets/js/efeitos.js"></script>

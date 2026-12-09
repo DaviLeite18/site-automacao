@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Robôs do VLP · Portal do SMS</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
+  <link rel="stylesheet" href="assets/css/faltando.css">
+  <link rel="stylesheet" href="assets/css/robos.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Robôs do VLP</h1>
+        <p>Os robôs só <b>leem</b> o VLP e mantêm o SMS e o quadro da logística atualizados. Rode um de cada vez ou todos juntos e acompanhe o percentual.
+          Só voltam dados dos treinamentos e módulos <b>ativos</b> na Matriz de documentos.</p>
+      </div>
+    </div>
+
+    <section class="cartao fv-login" id="login-sms" hidden>
+      <h2><span class="icone i-chave" aria-hidden="true"></span>Não consegui abrir os dados do SMS</h2>
+      <p class="dica intro" id="ls-msg" aria-live="polite"></p>
+      <div class="botoes"><button class="bt primario" type="button" id="ls-tentar">Tentar de novo</button></div>
+    </section>
+
+    <div id="painel" hidden>
+      <section class="cartao">
+        <div class="cartao-cab">
+          <h2><span class="icone i-robo" aria-hidden="true"></span>Robôs</h2>
+          <div class="botoes junto">
+            <button class="bt pequeno linha" type="button" id="bt-detalhes" aria-pressed="false">Mostrar detalhes</button>
+            <button class="bt pequeno linha" type="button" id="bt-atualizar">Atualizar</button>
+            <button class="bt primario" type="button" id="bt-todos">Rodar todos</button>
+          </div>
+        </div>
+        <div class="fv-prog rb-geral" id="rb-geral" aria-live="polite"></div>
+        <div class="rb-linhas" id="robos"></div>
+      </section>
+
+      <section class="cartao">
+        <div class="cartao-cab">
+          <h2><span class="icone i-acompanhamento" aria-hidden="true"></span>O que os robôs trouxeram</h2>
+          <div class="abas" role="group" aria-label="Lista">
+            <button type="button" data-lista="afast">Afastados</button>
+            <button type="button" data-lista="ferias">Férias</button>
+            <button type="button" data-lista="agend">Agendados</button>
+            <button type="button" data-lista="verif">Nomes para verificar</button>
+          </div>
+        </div>
+        <div id="rb-lista" hidden>
+          <div class="tabela-caixa"><table id="rb-lista-tab"></table></div>
+          <p class="dica" id="rb-lista-info"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/sso-gestao.js"></script>
+  <script src="assets/js/efeitos.js"></script>
+  <script src="assets/js/robos.js"></script>
+</body>
+</html>

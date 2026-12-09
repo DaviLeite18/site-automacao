@@ -1,9 +1,10 @@
 /*
- * SMS Web – tokens de design (Fratelli Cosulich)
+ * Portal do SMS – tokens de design (Fratelli Cosulich)
  *
- * Estilo "Ponte" (ponte de comando): um console calmo e preciso. Fundo claro de papel, o marinho da Fratelli
- * como tinta e cor de comando, Segoe UI para ler e Bahnschrift (DIN) para títulos, horários e números.
- * Cor de sinal (verde, âmbar, vermelho, cobalto) só quando quer dizer um estado.
+ * Mesmo visual do Logística de Pessoal (padrão Faturamento FCdB): menu lateral petróleo escuro, fundo cinza-azulado
+ * claro, cartões brancos com sombra suave, azul petróleo nas ações, vermelho Fratelli no detalhe e no que é perigoso.
+ * IBM Plex Sans para ler, IBM Plex Mono para números; no login, Playfair Display no título e DM Sans no formulário.
+ * As fontes ficam no próprio site (assets/fonts). Cor de sinal (verde, âmbar, vermelho, cobalto) só para um estado.
  *
  * Três camadas. Cada uma só aponta para a de baixo:
  *   1. PRIMITIVOS   valores crus (paleta, escala de espaço, tipo, raio, tempo). Sem significado.
@@ -16,45 +17,49 @@
 
 /* ================================================================ 1. PRIMITIVOS */
 :root {
-  /* marinho: a cor da marca (900 = marinho Fratelli) */
-  --marinho-50: #eef3fa;
-  --marinho-100: #dde7f4;
-  --marinho-200: #bccfe8;
-  --marinho-300: #8eabd3;
-  --marinho-500: #3f6aa6;
-  --marinho-600: #1d4b8a;
-  --marinho-700: #0f3a75;
-  --marinho-800: #062f62;
-  --marinho-900: #002855;
-  --marinho-950: #001a3a;
+  /* marinho: o petróleo do Logística (600 = azul das ações, 700 = item ativo do menu, 900/950 = menu lateral) */
+  --marinho-50: #e1eff6;
+  --marinho-75: #eef5fa;
+  --marinho-100: #cfe4f1;
+  --marinho-200: #b9c9dc;
+  --marinho-300: #6aaed0;
+  --marinho-400: #7cc0e3;
+  --marinho-500: #4f8cae;
+  --marinho-600: #0b5e86;
+  --marinho-700: #08577f;
+  --marinho-800: #073b57;
+  --marinho-850: #0f4468;
+  --marinho-900: #003a5d;
+  --marinho-950: #01213a;
+  --marinho-990: #041b3e;          /* fundo do login */
+  --marinho-vidro: #1e345c;        /* cartão de vidro do login */
 
-  /* aço: os neutros, levemente frios */
+  /* aço: os neutros, levemente azulados */
   --aco-0: #ffffff;
-  --aco-25: #fafbfc;
-  --aco-50: #f4f6f9;
-  --aco-100: #edf0f4;
-  --aco-150: #e3e7ed;
-  --aco-200: #d2d8e1;
-  --aco-300: #b3bcc9;
-  --aco-400: #8993a4;
-  --aco-500: #657186;
-  --aco-600: #4a5568;
-  --aco-700: #323c4d;
-  --aco-800: #1e2634;
-  --aco-900: #111827;
+  --aco-25: #f8f9fc;
+  --aco-50: #f2f6f8;
+  --aco-75: #f5f8fc;
+  --aco-100: #eef1f6;
+  --aco-150: #e6eaf2;
+  --aco-175: #e9edf4;
+  --aco-200: #d5dbe7;
+  --aco-300: #c9d2df;
+  --aco-400: #8a96a8;
+  --aco-450: #7a859e;
+  --aco-500: #4a5675;
+  --aco-600: #3f4a63;
+  --aco-700: #2a3550;
+  --aco-800: #1c2a46;
+  --aco-900: #14213d;
 
-  /* noite: fundos e textos do modo escuro */
-  --noite-50: #e8edf5;
-  --noite-200: #c9d3e2;
-  --noite-400: #93a1b8;
-  --noite-500: #5a6b86;
-  --noite-600: #354562;
-  --noite-700: #26344b;
-  --noite-750: #1e2a3e;
-  --noite-800: #182233;
-  --noite-850: #131b29;
-  --noite-900: #0f1622;
-  --noite-950: #0a0f18;
+  /* noite: textos claros sobre o menu e o login escuros */
+  --noite-50: #ffffff;
+  --noite-100: #d5deea;
+  --noite-200: #c9dbec;
+  --noite-300: #9fb9d2;
+  --noite-400: #9fb3cb;
+  --noite-500: #7e93ad;
+  --noite-600: #24557a;
 
   /* cobalto: "rodando" e ação no escuro */
   --cobalto-50: #eaf1fe;
@@ -65,29 +70,31 @@
   --cobalto-900: #16264a;
 
   /* sinal */
-  --verde-50: #e7f5ee;
-  --verde-200: #b3dfc8;
+  --verde-50: #e6f3ea;
+  --verde-200: #b5dac1;
   --verde-300: #74d2a6;
   --verde-400: #35c086;
-  --verde-600: #0f8a5f;
-  --verde-700: #0b6e4b;
-  --verde-800: #0a5a3e;
+  --verde-600: #2e7d4f;
+  --verde-700: #1f6b40;
+  --verde-800: #17583a;
   --verde-900: #123d2d;
   --verde-950: #0c241b;
-  --ambar-50: #fff6db;
-  --ambar-200: #f4dc93;
+  --ambar-50: #fff2db;
+  --ambar-100: #fff7e6;
+  --ambar-200: #f2d9a6;
   --ambar-300: #ffd166;
   --ambar-400: #f2b705;
-  --ambar-700: #8a5a00;
-  --ambar-800: #6e4a00;
+  --ambar-700: #8a5200;
+  --ambar-800: #6b4600;
   --ambar-900: #4d3a0f;
   --ambar-950: #2a210b;
-  --vermelho-50: #fdecea;
-  --vermelho-200: #f5bdb7;
-  --vermelho-300: #ff9d94;
+  --vermelho-50: #fde8e6;
+  --vermelho-200: #f4b8b2;
+  --vermelho-300: #ffa096;
   --vermelho-400: #ff6e64;
-  --vermelho-600: #d6241a;         /* vermelho Fratelli: parar, cancelar, erro */
-  --vermelho-700: #b31d14;
+  --vermelho-500: #ffe3df;         /* texto do erro sobre o vidro do login */
+  --vermelho-600: #db0116;         /* vermelho Fratelli: botão de criar, parar, cancelar, erro */
+  --vermelho-700: #b00012;
   --vermelho-800: #a3190f;
   --vermelho-850: #8f160d;
   --vermelho-900: #5c1f1a;
@@ -107,7 +114,9 @@
   --esp-3: 12px;
   --esp-3-5: 14px;
   --esp-4: 16px;
+  --esp-4-5: 18px;
   --esp-5: 20px;
+  --esp-5-5: 22px;
   --esp-6: 24px;
   --esp-7: 28px;
   --esp-8: 32px;
@@ -116,23 +125,30 @@
   --esp-14: 56px;
   --esp-16: 64px;
 
-  /* tipo: Segoe UI para ler, Bahnschrift (DIN) para títulos e números. As duas já estão no Windows */
-  --familia-texto: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, Roboto, sans-serif;
-  --familia-display: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
-  --familia-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  /* tipo: IBM Plex Sans para ler e para títulos, IBM Plex Mono para números; login com Playfair Display e DM Sans */
+  --familia-texto: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --familia-display: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --familia-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --familia-login: "DM Sans", system-ui, sans-serif;
+  --familia-serifa: "Playfair Display", Georgia, serif;
   --largura-normal: normal;
   --largura-semi: semi-condensed;
   --largura-estreita: condensed;
+  --tam-2xs: 11px;
   --tam-xs: 12px;
   --tam-sm: 13px;
   --tam-md: 14px;
   --tam-lg: 15px;
   --tam-xl: 17px;
+  --tam-16: 16px;
   --tam-2xl: 20px;
+  --tam-21: 21px;
   --tam-3xl: 24px;
+  --tam-titulo: 26px;
   --tam-4xl: 30px;
   --tam-5xl: 44px;
   --tam-6xl: 60px;
+  --tam-login-titulo: clamp(42px, 5vw, 72px);
   --peso-normal: 400;
   --peso-medio: 500;
   --peso-forte: 600;
@@ -147,9 +163,11 @@
   /* raio */
   --raio-xs: 4px;
   --raio-sm: 6px;
-  --raio-md: 8px;
-  --raio-lg: 12px;
+  --raio-md: 9px;
+  --raio-nav: 10px;
+  --raio-lg: 14px;
   --raio-xl: 16px;
+  --raio-2xl: 20px;
   --raio-pilula: 999px;
   --raio-circulo: 50%;
 
@@ -189,7 +207,7 @@
   --marca: var(--marinho-900);
   --vermelho: var(--vermelho-600);
   --vermelho-escuro: var(--vermelho-700);
-  --sobre-marca: var(--aco-0);            /* texto em cima do marinho ou do vermelho */
+  --sobre-marca: var(--aco-0);            /* texto em cima do petróleo ou do vermelho */
 
   /* superfícies e texto */
   --fundo: var(--aco-50);
@@ -198,32 +216,35 @@
   --superficie-3: var(--aco-100);
   --linha: var(--aco-150);
   --linha-forte: var(--aco-200);
-  --borda: var(--aco-300);                /* borda de campo */
+  --linha-cartao: var(--aco-175);
+  --borda: var(--aco-200);                /* borda de campo */
   --borda-forte: var(--aco-400);
   --texto: var(--aco-900);
   --suave: var(--aco-500);
-  --titulo: var(--marinho-900);
-  --icone-suave: var(--aco-400);
+  --apagado: var(--aco-450);
+  --titulo: var(--aco-900);
+  --icone-suave: var(--aco-450);
 
   /* ação */
-  --acao: var(--marinho-900);
-  --acao-hover: var(--marinho-700);
+  --acao: var(--marinho-600);
+  --acao-hover: var(--marinho-800);
   --acao-texto: var(--aco-0);
   --acao-suave: var(--marinho-50);
   --acao-suave-hover: var(--marinho-100);
-  --acao-suave-texto: var(--marinho-900);
+  --acao-suave-texto: var(--marinho-600);
+  --link: var(--marinho-600);
   --foco: var(--marinho-600);
   --anel-foco: color-mix(in srgb, var(--marinho-600) 22%, transparent);
   --selecao: color-mix(in srgb, var(--marinho-300) 45%, transparent);
-  --realce-linha: color-mix(in srgb, var(--marinho-500) 5%, transparent);
+  --realce-linha: var(--aco-75);
   --selecionado: var(--marinho-600);
 
   /* situação (mesmo significado das linhas dos programas) */
-  --ok: var(--verde-50);          --ok-texto: var(--verde-700);          --ok-borda: var(--verde-200);
-  --atencao: var(--ambar-50);     --atencao-texto: var(--ambar-800);     --atencao-borda: var(--ambar-200);
-  --erro: var(--vermelho-50);     --erro-texto: var(--vermelho-800);     --erro-borda: var(--vermelho-200);
+  --ok: var(--verde-50);          --ok-texto: var(--verde-600);          --ok-borda: var(--verde-200);
+  --atencao: var(--ambar-50);     --atencao-texto: var(--ambar-700);     --atencao-borda: var(--ambar-200);
+  --erro: var(--vermelho-50);     --erro-texto: var(--vermelho-600);     --erro-borda: var(--vermelho-200);
   --neutra: var(--aco-100);       --neutra-texto: var(--aco-500);
-  --info: var(--cobalto-50);      --info-texto: var(--cobalto-700);
+  --info: var(--marinho-50);      --info-texto: var(--marinho-600);
 
   /* sinal do robô e do automático */
   --sinal-ligado: var(--verde-600);
@@ -239,7 +260,7 @@
   --console-erro: var(--vermelho-300);
 
   /* aviso flutuante e dica (sempre escuros) */
-  --toast: var(--aco-900);
+  --toast: var(--marinho-950);
   --toast-texto: var(--aco-0);
   --toast-erro: var(--vermelho-850);
   --toast-ok: var(--verde-800);
@@ -247,81 +268,61 @@
   --toast-ok-faixa: var(--verde-300);
 
   /* véu atrás de janelas */
-  --veu: color-mix(in srgb, var(--marinho-950) 45%, transparent);
+  --veu: color-mix(in srgb, var(--marinho-950) 38%, transparent);
 
   /* forma e tipo */
   --raio: var(--raio-lg);
   --raio-p: var(--raio-md);
-  --sombra: 0 1px 2px color-mix(in srgb, var(--aco-900) 5%, transparent);
-  --sombra-media: 0 4px 12px -2px color-mix(in srgb, var(--aco-900) 10%, transparent), 0 1px 3px color-mix(in srgb, var(--aco-900) 6%, transparent);
-  --sombra-alta: 0 24px 48px -12px color-mix(in srgb, var(--marinho-950) 28%, transparent);
+  --sombra: 0 1px 2px color-mix(in srgb, var(--aco-900) 6%, transparent);
+  --sombra-cartao: 0 1px 2px color-mix(in srgb, var(--aco-900) 6%, transparent), 0 8px 22px color-mix(in srgb, var(--aco-900) 10%, transparent);
+  --sombra-media: 0 2px 4px color-mix(in srgb, var(--aco-900) 8%, transparent), 0 12px 28px color-mix(in srgb, var(--aco-900) 14%, transparent);
+  --sombra-alta: 0 18px 40px color-mix(in srgb, var(--aco-900) 18%, transparent);
   --fonte: var(--familia-texto);
   --fonte-display: var(--familia-display);
   --mono: var(--familia-mono);
   --largura: 1680px;
   --opacidade-desativado: .45;
 
-  /* login: painel da marca, sempre marinho */
-  --login-marca-fundo: var(--marinho-900);
-  --login-marca-fundo-2: var(--marinho-950);
-  --login-marca-texto: var(--marinho-100);
-  --login-marca-suave: var(--marinho-300);
-  --login-marca-grade: color-mix(in srgb, var(--aco-0) 6%, transparent);
-  --login-marca-luz: color-mix(in srgb, var(--cobalto-300) 22%, transparent);   /* a luz que passa devagar pela carta */
-  /* radar do login (efeitos.js lê estes tokens) */
-  --radar-linha: color-mix(in srgb, var(--aco-0) 7%, transparent);
-  --radar-varredura: color-mix(in srgb, var(--cobalto-300) 22%, transparent);
-  --radar-ponto: var(--verde-300);
-  --radar-alerta: var(--vermelho-400);
-  /* holofote que segue o mouse nos cartões */
-  --holofote: color-mix(in srgb, var(--marinho-500) 7%, transparent);
-  --login-marca-divisor: color-mix(in srgb, var(--aco-0) 14%, transparent);
-}
+  /* login (igual ao Logística): fundo petróleo escuro com a foto, título em serifa e cartão de vidro */
+  --login-fundo: var(--marinho-990);
+  --login-vidro: color-mix(in srgb, var(--marinho-vidro) 62%, transparent);
+  --login-vidro-borda: color-mix(in srgb, var(--noite-200) 28%, transparent);
+  --login-campo: color-mix(in srgb, var(--aco-0) 10%, transparent);
+  --login-campo-borda: color-mix(in srgb, var(--noite-200) 25%, transparent);
+  --login-texto: var(--noite-50);
+  --login-rotulo: var(--noite-200);
+  --login-suave: var(--noite-300);
+  --login-placeholder: var(--noite-400);
+  --login-foco: var(--marinho-400);
+  --login-erro: color-mix(in srgb, var(--vermelho-600) 18%, transparent);
+  --login-erro-borda: color-mix(in srgb, var(--vermelho-300) 50%, transparent);
+  --login-erro-texto: var(--vermelho-500);
+  --login-sombra-titulo: 0 6px 24px color-mix(in srgb, var(--marinho-990) 70%, transparent);
+  --login-sombra-cartao: 0 30px 60px color-mix(in srgb, var(--marinho-990) 45%, transparent);
+  --login-sombra-botao: 0 10px 24px color-mix(in srgb, var(--vermelho-600) 35%, transparent);
+  --login-esmaecer: linear-gradient(270deg, var(--marinho-990) 0%, var(--marinho-990) 27%,
+    color-mix(in srgb, var(--marinho-990) 55%, transparent) 38%, transparent 52%,
+    color-mix(in srgb, var(--marinho-990) 12%, transparent) 100%);
 
-/* ================================================================ 2b. SEMÂNTICOS (escuro) – só remapeia papéis */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --marca: var(--marinho-300);
-    --fundo: var(--noite-950);
-    --superficie: var(--noite-850);
-    --superficie-2: var(--noite-900);
-    --superficie-3: var(--noite-800);
-    --linha: var(--noite-700);
-    --linha-forte: var(--noite-600);
-    --borda: var(--noite-500);
-    --borda-forte: var(--noite-400);
-    --texto: var(--noite-50);
-    --suave: var(--noite-400);
-    --titulo: var(--noite-50);
-    --icone-suave: var(--noite-500);
-    --acao: var(--cobalto-600);
-    --acao-hover: var(--cobalto-500);
-    --acao-suave: var(--noite-750);
-    --acao-suave-hover: var(--noite-700);
-    --acao-suave-texto: var(--noite-50);
-    --foco: var(--cobalto-300);
-    --anel-foco: color-mix(in srgb, var(--cobalto-300) 30%, transparent);
-    --realce-linha: color-mix(in srgb, var(--cobalto-300) 6%, transparent);
-    --selecionado: var(--cobalto-300);
-    --ok: var(--verde-950);         --ok-texto: var(--verde-300);          --ok-borda: var(--verde-900);
-    --atencao: var(--ambar-950);    --atencao-texto: var(--ambar-300);     --atencao-borda: var(--ambar-900);
-    --erro: var(--vermelho-950);    --erro-texto: var(--vermelho-300);     --erro-borda: var(--vermelho-900);
-    --neutra: var(--noite-800);     --neutra-texto: var(--noite-400);
-    --info: var(--cobalto-900);     --info-texto: var(--cobalto-300);
-    --sinal-ligado: var(--verde-400);
-    --sinal-desligado: var(--vermelho-400);
-    --sinal-nulo: var(--noite-500);
-    --sinal-rodando: var(--cobalto-300);
-    --toast: var(--noite-750);
-    --sombra: 0 1px 2px color-mix(in srgb, black 30%, transparent);
-    --sombra-media: 0 4px 12px -2px color-mix(in srgb, black 45%, transparent);
-    --sombra-alta: 0 24px 48px -12px color-mix(in srgb, black 60%, transparent);
-    --veu: color-mix(in srgb, black 60%, transparent);
-    --login-marca-fundo: var(--noite-900);
-    --holofote: color-mix(in srgb, var(--cobalto-300) 7%, transparent);
-    --login-marca-fundo-2: var(--noite-950);
-  }
+  /* menu lateral (igual ao Logística) */
+  --menu-fundo: linear-gradient(180deg, var(--marinho-900) 0%, var(--marinho-950) 100%);
+  --menu-linha: var(--marinho-850);
+  --menu-texto: var(--noite-100);
+  --menu-texto-forte: var(--noite-50);
+  --menu-rotulo: var(--noite-500);
+  --menu-icone: var(--noite-400);
+  --menu-destaque: var(--marinho-400);
+  --menu-hover: color-mix(in srgb, var(--aco-0) 6%, transparent);
+  --menu-ativo: var(--marinho-700);
+  --menu-ativo-sombra: 0 6px 16px color-mix(in srgb, var(--marinho-950) 45%, transparent);
+  --menu-grupo-fundo: color-mix(in srgb, var(--aco-0) 6%, transparent);
+  --menu-grupo-icone: var(--vermelho-600);
+  --menu-avatar: var(--marinho-850);
+  --menu-erro-texto: var(--vermelho-500);
+  --fixo: var(--marinho-500);                 /* permissão que não dá para tirar (administrador) */
+
+  /* holofote que segue o mouse nos cartões */
+  --holofote: color-mix(in srgb, var(--marinho-500) 6%, transparent);
 }
 
 /* ================================================================ 3. COMPONENTES */
@@ -336,63 +337,63 @@
 
   /* página */
   --pagina-largura: var(--largura);
-  --pagina-padding: var(--esp-8) var(--esp-10) var(--esp-16);
-  --pagina-padding-celular: var(--esp-5) var(--esp-4) var(--esp-12);
+  --pagina-padding: var(--esp-6) var(--esp-8) var(--esp-12);
+  --pagina-padding-celular: var(--esp-4-5) var(--esp-3-5) var(--esp-10);
   --pagina-gutter: var(--esp-6);
-  --secao-gap: var(--esp-5);
+  --secao-gap: var(--esp-4-5);
 
-  /* tipo de página */
-  --h1-tam: var(--tam-4xl);
+  /* tipo de página: título no centro com o traço vermelho embaixo (igual ao Logística) */
+  --h1-tam: var(--tam-titulo);
   --h1-tam-celular: var(--tam-3xl);
-  --h2-tam: var(--tam-xl);
+  --h2-tam: var(--tam-16);
   --h3-tam: var(--tam-lg);
   --corpo-tam: var(--tam-md);
   --dica-tam: var(--tam-sm);
-
-  /* menu lateral (telas grandes) e barra do alto (telas médias e celular) */
-  --lateral-fundo: var(--superficie);
-  --lateral-borda: var(--linha);
-  --lateral-largura: 252px;
-  --lateral-largura-recolhido: 72px;
+  --titulo-traco-largura: 72px;
+  --titulo-traco-altura: var(--traco-4);
   --holofote-raio: 420px;
   --cursor-console: var(--console-hora);
-  --logo-altura-recolhido: 26px;
-  --bt-recolher-tamanho: 36px;
-  --topo-altura: 60px;
-  --logo-placa-fundo: var(--login-marca-fundo);   /* a logo é branca: sempre sobre marinho */
-  --logo-altura-topo: 22px;
-  --logo-login-largura: 240px;
-  --marca-tam: var(--tam-lg);
-  --marca-sub-tam: var(--tam-xs);
-  --nav-padding: var(--esp-2) var(--esp-3);
-  --nav-altura: 38px;
-  --nav-raio: var(--raio-md);
-  --nav-texto: var(--suave);
-  --nav-icone: var(--icone-suave);
-  --nav-fundo-hover: var(--superficie-3);
-  --nav-texto-hover: var(--texto);
-  --nav-ativo-fundo: var(--acao-suave);
-  --nav-ativo-texto: var(--acao-suave-texto);
-  --nav-ativo-indicador: var(--traco-3);
-  --nav-grupo-tam: var(--tam-xs);
-  --usuario-largura-max: 220px;
 
-  /* selo do robô e do automático (no menu) */
-  --selo-fundo: var(--superficie-2);
-  --selo-fundo-hover: var(--superficie-3);
-  --selo-borda: var(--linha);
-  --selo-fundo-desligado: var(--erro);
-  --selo-borda-desligado: var(--erro-borda);
+  /* menu lateral (igual ao Logística): petróleo escuro, logo, grupos e o usuário no pé */
+  --menu-largura: 250px;
+  --menu-largura-min: 230px;
+  --menu-padding: var(--esp-5-5) var(--esp-3);
+  --menu-marca-logo: 150px;
+  --menu-marca-tam: var(--tam-sm);
+  --menu-marca-espaco: .12em;
+  --menu-rotulo-tam: var(--tam-2xs);
+  --menu-rotulo-espaco: .14em;
+  --menu-item-padding: var(--esp-2-5) var(--esp-3-5);
+  --menu-item-tam: var(--tam-lg);
+  --menu-sub-tam: var(--tam-md);
+  --menu-externo-tam: .85em;          /* seta de "abre numa guia nova" no fim do item */
+  --menu-selo-erros-tam: 20px;        /* selo vermelho com os erros do robô para corrigir (administradores) */
+  --menu-selo-erros-fundo: var(--menu-grupo-icone);
+  --menu-selo-erros-texto: var(--menu-texto-forte);
+  --menu-grupo-raio: var(--raio-lg);
+  --menu-grupo-icone-tam: 30px;
+  --menu-avatar-tam: 36px;
+  --menu-usuario-largura: 128px;
+  --topo-celular-altura: 60px;
+
+  /* selo do robô e do automático (no pé do menu escuro) */
+  --selo-fundo: color-mix(in srgb, var(--aco-0) 7%, transparent);
+  --selo-fundo-hover: color-mix(in srgb, var(--aco-0) 12%, transparent);
+  --selo-borda: var(--menu-linha);
+  --selo-texto: var(--menu-texto);
+  --selo-fundo-desligado: color-mix(in srgb, var(--vermelho-600) 22%, transparent);
+  --selo-borda-desligado: color-mix(in srgb, var(--vermelho-300) 45%, transparent);
+  --selo-texto-desligado: var(--menu-erro-texto);
   --selo-padding: var(--esp-1-5) var(--esp-3) var(--esp-1-5) var(--esp-2-5);
   --selo-sinal: var(--esp-2);
   --selo-halo: var(--traco-3);
 
   /* cartão */
   --cartao-fundo: var(--superficie);
-  --cartao-borda: var(--linha);
+  --cartao-borda: var(--linha-cartao);
   --cartao-raio: var(--raio);
-  --cartao-sombra: var(--sombra);
-  --cartao-padding: var(--esp-6);
+  --cartao-sombra: var(--sombra-cartao);
+  --cartao-padding: var(--esp-4-5) var(--esp-5);
   --cartao-padding-celular: var(--esp-4);
   --cartao-titulo-gap: var(--esp-4);
   --cartao-estreito: 640px;
@@ -422,15 +423,16 @@
   --dia-alerta-tamanho: var(--esp-6);
   --dia-x-tamanho: var(--esp-3);
 
-  /* botão */
+  /* botão (igual ao Logística: branco com borda; primário azul petróleo; perigo vermelho) */
   --bt-altura: 40px;
   --bt-altura-celular: var(--alvo-toque);
   --bt-padding: var(--esp-2) var(--esp-4);
   --bt-raio: var(--raio-md);
   --bt-peso: var(--peso-forte);
-  --bt-fundo: var(--acao-suave);
-  --bt-fundo-hover: var(--acao-suave-hover);
-  --bt-texto: var(--acao-suave-texto);
+  --bt-fundo: var(--superficie);
+  --bt-fundo-hover: var(--superficie-2);
+  --bt-texto: var(--texto);
+  --bt-borda: var(--linha-forte);
   --bt-primario-fundo: var(--acao);
   --bt-primario-fundo-hover: var(--acao-hover);
   --bt-primario-texto: var(--acao-texto);
@@ -440,10 +442,10 @@
   --bt-linha-fundo: var(--superficie);
   --bt-linha-fundo-hover: var(--superficie-2);
   --bt-linha-borda: var(--linha-forte);
-  --bt-linha-borda-hover: var(--borda);
+  --bt-linha-borda-hover: var(--borda-forte);
   --bt-linha-texto: var(--texto);
-  --bt-sombra: var(--sombra);
-  --bt-sombra-hover: var(--sombra-media);
+  --bt-sombra: none;
+  --bt-sombra-hover: var(--sombra);
   --bt-subir: -1px;
   --bt-apertar: .98;
   --bt-pequeno-altura: 32px;
@@ -456,7 +458,7 @@
   --bt-desativado: var(--opacidade-desativado);
 
   /* campo */
-  --campo-altura: 40px;
+  --campo-altura: 38px;
   --campo-altura-celular: var(--alvo-toque);
   --edicao-nome-largura: 16rem;            /* tabela de conferência (Anexar arquivos): nome do colaborador */
   --edicao-data-largura: 7.5rem;           /* ...e as datas dd/mm/aaaa */
@@ -478,15 +480,14 @@
   --marcador-cor: var(--acao);
   --marcador-celula: 28px;
 
-  /* abas (controle segmentado) */
-  --abas-fundo: var(--superficie-3);
-  --abas-padding: var(--esp-1);
-  --abas-raio: var(--raio-md);
-  --aba-padding: var(--esp-2) var(--esp-4);
-  --aba-raio: var(--raio-sm);
+  /* abas (igual ao Logística: traço vermelho embaixo da aba ativa) */
+  --abas-linha: var(--linha);
+  --aba-altura: 40px;
+  --aba-padding: 0 var(--esp-3-5);
   --aba-texto: var(--suave);
-  --aba-texto-ativa: var(--titulo);
-  --aba-fundo-ativa: var(--superficie);
+  --aba-texto-ativa: var(--texto);
+  --aba-indicador: var(--vermelho);
+  --aba-indicador-largura: var(--traco-3);
 
   /* plaquetas: chip, status, tag */
   --pilula-padding: var(--esp-0-5) var(--esp-2);
@@ -528,15 +529,17 @@
   --passos-altura-max: 340px;
 
   /* tabela */
-  --tabela-tam: var(--tam-md);
-  --tabela-cab-tam: var(--tam-xs);
+  --tabela-tam: var(--tam-sm);
+  --tabela-cab-tam: var(--tam-2xs);
   --tabela-cab-fundo: var(--superficie-2);
   --tabela-cab-texto: var(--suave);
-  --tabela-cab-padding: var(--esp-2-5) var(--esp-3-5);
-  --tabela-celula-padding: var(--esp-2-5) var(--esp-3-5);
+  --tabela-cab-padding: var(--esp-2-5) var(--esp-2-5);
+  --tabela-celula-padding: var(--esp-2) var(--esp-2-5);
   --tabela-borda: var(--linha);
   --tabela-realce: var(--realce-linha);
   --tabela-altura-max: 560px;
+  --filtro-col-largura: 96px;                                                 /* filtro embaixo do título da coluna (Histórico) */
+  --filtro-data-largura: 132px;
   --tabela-mudou: inset var(--traco-3) 0 0 var(--vermelho);
   --tabela-faixa: var(--traco-3);                                              /* faixa colorida à esquerda da linha (resultado) */
   --tabela-zebra: color-mix(in srgb, var(--tabela-cab-fundo) 45%, transparent);
@@ -551,17 +554,37 @@
   --sinal-grande: var(--esp-3);
   --sinal-controle: var(--esp-3-5);
 
-  /* login */
-  --login-titulo-tam: var(--tam-6xl);
-  --login-titulo-tam-celular: var(--tam-5xl);
-  --login-form-largura: 380px;
-  --login-padding: var(--esp-14);
-  --login-padding-celular: var(--esp-6);
-  --login-grade-passo: 48px;
-  --login-sistema-icone: 36px;
+  /* login (igual ao Logística) */
+  --login-faixa: 6px;                      /* traço vermelho na borda esquerda da tela */
+  --login-padding-x: 6%;
+  --login-gap: var(--esp-10);
+  --login-foto-largura: 76%;
+  --login-titulo-traco: 96px;
+  --login-titulo-traco-altura: 5px;
+  --login-form-largura: 360px;
+  --login-form-raio: var(--raio-2xl);
+  --login-form-padding: var(--esp-7) var(--esp-8);
+  --login-logo-largura: 220px;
+  --login-nome-tam: var(--tam-21);
+  --login-campo-altura: 46px;
+  --login-campo-raio: var(--raio-nav);
+  --login-campo-tam: var(--tam-16);
+  --login-botao-altura: 48px;
+  --login-botao-tam: var(--tam-xl);
+
+  /* usuários e acessos (igual ao Logística) */
+  --usuario-cartao-padding: var(--esp-4) var(--esp-4-5);
+  --usuario-cartao-raio: var(--raio-lg);
+  --usuario-grupo-rotulo: 190px;
+  --pchip-altura: 34px;
+  --pchip-padding: 0 var(--esp-3-5);
+  --pchip-on: var(--acao);
+  --pchip-fixo: var(--fixo);
+  --novo-usuario-altura: 44px;
+  --senha-provisoria-tam: var(--tam-2xl);
 
   /* janela de confirmação */
-  --dialogo-largura: 480px;
+  --dialogo-largura: 520px;
   --dialogo-fundo: var(--superficie);
   --dialogo-borda: var(--linha);
   --dialogo-raio: var(--raio-xl);
@@ -611,6 +634,8 @@
   --ic-parar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12' rx='1.5'/%3E%3C/svg%3E");   /* Parar */
   --ic-baixar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5v12M7 10.5l5 5 5-5M5 20.5h14'/%3E%3C/svg%3E");   /* Baixar arquivo */
   --ic-seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h15M13.5 6l6 6-6 6'/%3E%3C/svg%3E");   /* Ir para */
+  --ic-gestao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 9.5 12 5l9.5 4.5L12 14Z'/%3E%3Cpath d='M6.5 11.6V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.4M21.5 9.5V15'/%3E%3C/svg%3E");   /* Gestão de Cursos e Treinamentos */
+  --ic-externo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4.5h5.5V10M19.5 4.5 11 13M17.5 13.5v5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1h5'/%3E%3C/svg%3E");   /* Abre numa guia nova */
   --ic-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5.5l6.5 6.5L9 18.5'/%3E%3C/svg%3E");   /* Abrir / fechar */
   --ic-fechar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");   /* Cancelar */
   --ic-salvar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5 10-11'/%3E%3C/svg%3E");   /* Salvar */

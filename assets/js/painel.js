@@ -1,12 +1,11 @@
-/* SMS Web – login e Painel (index.html): Iniciar / Parar, o que roda sozinho e configurações */
+/* Portal do SMS – login (igual ao Logística de Pessoal) e Painel (index.html): Iniciar / Parar, o que roda sozinho e configurações */
 (function () {
   "use strict";
   const { sb, el, $, avisar } = SMS;
   const CURSOS = ["NR-12", "NR-20/26", "NR-11/17"];
 
-  const telaLogin = $("#tela-login");
+  const telaLogin = $("#login");
   const telaPainel = $("#tela-painel");
-  const querNovaSenha = /type=(recovery|invite)/.test(location.hash);
 
   let confs = {};          // chave -> valor
   let agenda = {};         // robo_status.info.agenda
@@ -15,79 +14,69 @@
   const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"]];
 
   // ================================================================== login
-  // novaSenha: "link" (esqueci a senha / convite) ou "padrao" (1º acesso com a senha padrão do cadastro)
-  function mostrarLogin(novaSenha) {
+  // mensagens que outras páginas mandam pelo endereço (index.html#desativado, #sessao)
+  const MSG = {
+    desativado: "Seu acesso está desativado. Fale com um administrador do portal.",
+    sessao: "Sua sessão foi encerrada. Entre novamente.",
+  };
+  const sairLocal = async () => { try { await sb.auth.signOut({ scope: "local" }); } catch (e) { /* já estava fora */ } };
+  function mostrarLogin(msg) {
     telaPainel.hidden = true;
     telaLogin.hidden = false;
-    $("#form-login").hidden = !!novaSenha;
-    $("#form-nova-senha").hidden = !novaSenha;
-    $("#aviso-senha-padrao").hidden = novaSenha !== "padrao";
-    $("#bt-sair-nova-senha").hidden = novaSenha !== "padrao";
-    if (novaSenha) $("#nova-senha").focus();
+    const erro = $("#lErr");
+    erro.textContent = msg || "";
+    erro.hidden = !msg;
+    $("#lBtn").disabled = false;
+    $("#lBtn").textContent = "Entrar";
   }
-  // logado: vai para a troca obrigatória (senha padrão) ou abre o site
+  // logado: confere o acesso, pede a senha nova no 1º acesso e abre a primeira tela permitida
   async function seguir() {
-    if (await SMS.precisoTrocarSenha()) return mostrarLogin("padrao");
-    abrirPainel();
+    try { await SMS.carregarPerfil(); } catch (e) { return mostrarLogin("Não consegui conferir o seu acesso: " + e.message); }
+    const eu = SMS.eu();
+    if (!eu) { await sairLocal(); return mostrarLogin("Seu e-mail não tem acesso ao Portal do SMS. Peça a um administrador do portal para criar o seu acesso."); }
+    if (!eu.ativo) { await sairLocal(); return mostrarLogin(MSG.desativado); }
+    if (eu.troca_senha) {
+      // a janela de senha abre por cima do login (igual ao Logística); só some depois de salvar
+      if (!(await SMS.janelaSenha(true))) return;
+      try { await SMS.carregarPerfil(); } catch (e) { return mostrarLogin("Não consegui conferir o seu acesso: " + e.message); }
+    }
+    if (SMS.podeAbrir("painel")) return abrirPainel();
+    const outra = SMS.primeiraPagina();
+    if (outra) return location.replace(outra);
+    await sairLocal();
+    mostrarLogin("Seu usuário ainda não tem permissão para nenhuma tela. Peça a um administrador do portal para liberar.");
   }
 
   async function iniciar() {
     if (!sb) {
-      telaLogin.hidden = false;
-      $("#form-login").hidden = true;
-      $("#sem-config").hidden = false;
+      mostrarLogin("O site ainda não foi ligado ao Supabase: preencha assets/js/config.js (veja o LEIA-ME).");
+      $("#lBtn").disabled = true;
       return;
     }
-    sb.auth.onAuthStateChange((evento) => {
-      if (evento === "PASSWORD_RECOVERY") mostrarLogin("link");
-    });
+    const aviso = MSG[location.hash.replace(/^#/, "")] || "";
+    if (aviso) history.replaceState(null, "", location.pathname);
     const s = await SMS.sessao();
-    if (s && querNovaSenha) return mostrarLogin("link");
-    if (!s) return mostrarLogin(false);
+    if (!s) return mostrarLogin(aviso);
+    if (!(await SMS.sessaoValida())) { await sairLocal(); return mostrarLogin(MSG.sessao); }
     seguir();
   }
 
-  $("#form-login").addEventListener("submit", async (e) => {
+  $("#fLogin").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const bt = $("#bt-entrar");
+    const bt = $("#lBtn");
+    const email = $("#lUser").value.trim().toLowerCase(), senha = $("#lPass").value;
     bt.disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email: $("#login-email").value.trim(), password: $("#login-senha").value });
-    bt.disabled = false;
-    if (error) return avisar(/invalid/i.test(error.message) ? "E-mail ou senha incorretos." : error.message, "erro");
-    $("#login-senha").value = "";
+    bt.textContent = "Entrando…";
+    $("#lErr").hidden = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+    if (error) {
+      return mostrarLogin(/invalid/i.test(error.message) ? "E-mail ou senha incorretos."
+        : /rate|many|too/i.test(error.message) ? "Muitas tentativas. Espere alguns minutos e tente de novo."
+        : "Não foi possível entrar: " + error.message);
+    }
+    $("#lPass").value = "";
     seguir();
   });
-
-  $("#bt-esqueci").addEventListener("click", async () => {
-    const email = $("#login-email").value.trim();
-    if (!email) return avisar("Digite o seu e-mail primeiro.", "erro");
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    avisar(error ? error.message : "Se o e-mail estiver cadastrado, chega um link para criar uma senha nova.", error ? "erro" : "ok");
-  });
-
-  $("#form-nova-senha").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const a = $("#nova-senha").value, b = $("#nova-senha2").value;
-    if (a !== b) return avisar("As senhas não são iguais.", "erro");
-    if (a.length < 8) return avisar("A senha precisa ter pelo menos 8 caracteres.", "erro");
-    const bt = e.submitter || $("#form-nova-senha button[type=submit]");
-    bt.disabled = true;
-    try {
-      const { error } = await sb.auth.updateUser({ password: a });
-      if (error) {
-        return avisar(/different from the old/i.test(error.message) ? "A senha nova precisa ser diferente da senha padrão."
-          : /weak|short|at least/i.test(error.message) ? "Senha fraca: use pelo menos 8 caracteres, misturando letras e números." : error.message, "erro");
-      }
-      await sb.rpc("senha_trocada");          // libera o acesso (some a troca obrigatória)
-      $("#nova-senha").value = $("#nova-senha2").value = "";
-      history.replaceState(null, "", location.pathname);
-      avisar("Senha salva.", "ok");
-      abrirPainel();
-    } finally {
-      bt.disabled = false;
-    }
-  });
-  $("#bt-sair-nova-senha").addEventListener("click", SMS.sair);
 
   // ================================================================== painel
   async function abrirPainel() {
@@ -114,8 +103,10 @@
 
     await carregarConfig();
     await carregarTarefas();
-    sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => carregarTarefas()).subscribe();
+    carregarErros();
+    sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => { carregarTarefas(); agendarErros(); }).subscribe();
     setInterval(carregarTarefas, 30000);
+    setInterval(carregarErros, 300000);
     setInterval(desenharRotina, 30000);
   }
 
@@ -287,7 +278,7 @@
       el("div", { class: "rotina-quando" },
         el("span", { class: "dica" }, "Última: ", i.ult ? `${SMS.dataHora(i.ult.criado_em)} ` : "ainda não rodou", i.ult ? SMS.seloStatus(i.ult.status) : ""),
         el("span", { class: "dica" }, "Próxima: ", proxima(i))),
-      i.rodar ? el("button", { class: "bt pequeno linha so-admin", type: "button", onclick: i.rodar }, SMS.icone("play"), "Rodar agora") : null)));
+      i.rodar ? el("button", { class: "bt pequeno linha", type: "button", "data-pode": "painel.controlar", onclick: i.rodar }, SMS.icone("play"), "Rodar agora") : null)));
   }
 
   // "Rodar agora" dos ativos (fora do horário). O modo segue o automático: "só conferir" se ele estiver assim
@@ -525,6 +516,48 @@
   }
 
   // ------------------------------------------------------------------ últimas tarefas (para os cartões das telas manuais e o "O que roda sozinho")
+  // ------------------------------------------------------------------ Erros para corrigir (só administradores)
+  let errosTimer = 0;
+  const agendarErros = () => { clearTimeout(errosTimer); errosTimer = setTimeout(carregarErros, 3000); };
+  async function carregarErros() {
+    const caixa = $("#erros");
+    if (!caixa) return;
+    if (!SMS.ehAdmin()) { caixa.hidden = true; return; }
+    const { data, error } = await sb.rpc("erros_para_corrigir");
+    if (error) { caixa.hidden = true; return; }
+    const lista = Array.isArray(data) ? data : [];
+    SMS.selarErros(lista.length);
+    caixa.hidden = false;
+    $("#erros-qtd").hidden = !lista.length;
+    $("#erros-qtd").textContent = lista.length ? String(lista.length) : "";
+    if (!lista.length) {
+      $("#tab-erros").replaceChildren(el("div", { class: "vazio", text: "Nenhum erro para corrigir nos últimos 15 dias." }));
+      $("#erros-info").textContent = `Conferido em ${SMS.dataHora(new Date().toISOString())}.`;
+      return;
+    }
+    SMS.tabela($("#tab-erros"), [
+      { chave: "nome", titulo: "Colaborador", fmt: (l) => el("span", {}, l.nome || "—",
+        l.voltou ? el("span", { class: "chip erro voltou", text: "voltou", title: "Foi marcado como corrigido, mas o robô errou de novo depois" }) : "") },
+      { chave: "tipo", titulo: "Tipo", nw: true },
+      { chave: "onde", titulo: "Onde", nw: true },
+      { chave: "curso", titulo: "Curso", nw: true },
+      { chave: "motivo", titulo: "O que aconteceu" },
+      { chave: "unidade", titulo: "Unidade" },
+      { chave: "ultima", titulo: "Última vez", nw: true, fmt: (l) => SMS.dataHora(l.ultima) },
+      { chave: "vezes", titulo: "Vezes", num: true },
+      { chave: "x", titulo: "", nw: true, fmt: (l) => el("span", { class: "erros-acoes" },
+        el("a", { class: "link", href: "acompanhamento.html#tarefa=" + encodeURIComponent(l.tarefa_id), text: "Ver tarefa" }),
+        el("button", { class: "bt pequeno linha", type: "button", onclick: () => marcarCorrigido(l) }, SMS.icone("salvar"), "Corrigido")) },
+    ], lista, (l) => (l.tipo === "Erro" ? "erro" : "atencao"));
+    $("#erros-info").textContent = `Conferido em ${SMS.dataHora(new Date().toISOString())}. "Vezes" conta quantas rodadas deram o mesmo problema.`;
+  }
+  async function marcarCorrigido(l) {
+    const { error } = await sb.rpc("marcar_erro_corrigido", { p_chave: l.chave });
+    if (error) return SMS.avisar("Não consegui marcar: " + error.message, "erro");
+    SMS.avisar(`${l.nome || "Item"}: marcado como corrigido.`, "ok");
+    carregarErros();
+  }
+
   async function carregarTarefas() {
     // última execução automática de cada rotina
     const [{ data }, { data: at }] = await Promise.all([

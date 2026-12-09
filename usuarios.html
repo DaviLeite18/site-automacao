@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Usuários e acessos · Portal do SMS</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Usuários e acessos</h1>
+        <p>Quem entra no Portal do SMS e o que cada pessoa pode fazer em cada tela.</p>
+      </div>
+    </div>
+
+    <section class="cartao usuarios-cartao" aria-labelledby="u-titulo">
+      <div class="ut" id="u-titulo"><i></i>Usuários · login individual</div>
+      <p class="sub">Crie o acesso pelo e-mail. O portal gera uma <b>senha provisória</b>, que aparece uma vez só para você passar à pessoa, e a troca é obrigatória no 1º acesso. Escolha um perfil para começar e ajuste os acessos nos botões do cartão de cada pessoa. Senha esquecida: use <b>Resetar senha</b>.</p>
+      <form class="unovo" id="f-novo" novalidate>
+        <input type="email" id="n-email" placeholder="e-mail@fratellicosulich.com.br" autocomplete="off" spellcheck="false" aria-label="E-mail" required>
+        <input type="text" id="n-nome" placeholder="Nome completo" autocomplete="off" aria-label="Nome completo" required>
+        <select id="n-perfil" aria-label="Perfil inicial">
+          <option value="treinamentos">Perfil: Treinamentos</option>
+          <option value="tst">Perfil: TST</option>
+          <option value="nenhum">Sem acesso (escolher depois)</option>
+          <option value="admin">Perfil: Administrador (tudo)</option>
+        </select>
+        <button class="bt perigo" type="submit" id="n-criar">Criar usuário</button>
+      </form>
+      <div class="usuarios-filtro">
+        <input type="text" id="u-busca" placeholder="Buscar por nome ou e-mail" autocomplete="off" aria-label="Buscar usuário">
+        <p class="dica" id="u-conta" aria-live="polite"></p>
+      </div>
+      <div class="ulista" id="u-lista"></div>
+    </section>
+  </main>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/efeitos.js"></script>
+  <script src="assets/js/usuarios.js"></script>
+</body>
+</html>

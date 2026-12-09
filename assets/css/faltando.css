@@ -1,0 +1,43 @@
+/* Portal do SMS – Faltando no VLP */
+.fv-pasta { margin: .75rem 0; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .9rem; }
+.fv-pasta a { word-break: break-all; }
+.fv-pasta code { font-size: .85em; }
+.fv-sub { font-weight: 400; font-size: .8rem; color: var(--texto-suave, #64748b); margin-top: 2px; }
+.fv-pos, .fv-af { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
+.fv-pos.emb { background: #ede9fe; color: #5b21b6; }
+.fv-pos.prog { background: #ccfbf1; color: #0f766e; }
+.fv-af { background: #fce7f3; color: #9d174d; }
+.fv-sel { font: inherit; font-size: .85rem; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; max-width: 100%; }
+.txt-erro { color: #b91c1c; }
+.fv-login form { max-width: 520px; }
+.ferramentas select { font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; max-width: 100%; }
+@media (max-width: 720px) { .ferramentas select, .ferramentas .busca { width: 100%; } }
+.fv-anexar { border: 2px solid #1c5582; }
+.fv-anexar h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; }
+.fv-quem { margin: .25rem 0 .6rem; }
+.fv-campos .campo { min-width: 140px; }
+.fv-campos input.invalido { border-color: #b91c1c; background: #fef2f2; }
+.fv-prog { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-left: auto; font-size: .9rem; }
+.fv-prog progress { width: 220px; height: 12px; appearance: none; border: 0; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.fv-prog progress::-webkit-progress-bar { background: #e2e8f0; border-radius: 999px; }
+.fv-prog progress::-webkit-progress-value { background: #047857; border-radius: 999px; }
+.fv-prog progress::-moz-progress-bar { background: #047857; border-radius: 999px; }
+.fv-prog-sub { color: #64748b; font-size: .82rem; }
+@media (max-width: 720px) { .fv-prog { margin-left: 0; } .fv-prog progress { width: 100%; } }
+.fv-novo { display: inline-block; margin-left: 6px; font-size: .7rem; font-weight: 900; color: #fff; background: #c026d3; border-radius: 999px; padding: 1px 7px; vertical-align: middle; }
+.fv-passos { margin: .3rem 0 .6rem 1.1rem; font-size: .88rem; } .fv-campos select { max-width: 100%; }
+/* busca no SharePoint pelo robô (Procurar no SharePoint) */
+.fv-sp { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: .75rem 0; }
+.fv-sp .fv-pasta { margin: 0; }
+#sp-quadro { margin: .25rem 0 1rem; }
+.fv-acoes { min-width: 230px; }
+.fv-acoes .bt { margin: 2px 2px 2px 0; }
+.fv-achou { font-size: .82rem; font-weight: 700; color: #047857; margin-bottom: 3px; overflow-wrap: anywhere; }
+.fv-naoachou { font-size: .8rem; color: #b45309; margin-bottom: 3px; }
+.fv-outro { font-size: .8rem; font-weight: 700; color: #b91c1c; margin-bottom: 3px; }
+.fv-semforn { color: #b45309; font-weight: 600; }
+/* Solicitação de curso do portal na linha */
+.fv-solic { font-size: .8rem; color: #334155; margin-top: 3px; }
+.fv-solic a { font-weight: 600; }
+.fv-solic.ok { color: #047857; }
+.fv-solic.erro { color: #b91c1c; }

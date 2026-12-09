@@ -2,49 +2,26 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>Central do robô</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Central do robô · Portal do SMS</title>
   <link rel="icon" href="assets/img/fc.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <!-- Página NOVA e independente: não usa o app.css das telas atuais (só o comum.js para login e banco) -->
+  <!-- Central do robô: componentes próprios (central.css), com o menu e o visual do portal (portal.css) -->
+  <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/central.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
 </head>
 <body class="central">
-  <a class="c-pular" href="#c-conteudo">Pular para o conteúdo</a>
-
-  <header class="c-topo">
-    <div class="c-topo-dentro">
-      <a class="c-marca" href="#inicio">
-        <span class="c-marca-icone" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8c2-2 4-2 6 0s4 2 6 0 4-2 4-2M4 13c2-2 4-2 6 0s4 2 6 0 4-2 4-2M4 18c2-2 4-2 6 0s4 2 6 0 4-2 4-2"/></svg>
-        </span>
-        <b>Central do robô</b>
-      </a>
-      <nav class="c-nav" aria-label="Seções">
+  <main class="c-pagina" id="c-conteudo" tabindex="-1">
+    <div class="c-cabeca">
+      <nav class="c-nav" aria-label="Seções da Central do robô">
         <a href="#inicio" data-vista="inicio">Início</a>
         <a href="#colaboradores" data-vista="colaboradores">Colaboradores</a>
         <a href="#robo" data-vista="robo">O robô</a>
-        <a href="#mao" data-vista="mao" class="so-admin">Fazer à mão</a>
+        <a href="#mao" data-vista="mao" data-pode-algum="reef.pedir automacao.pedir certificados.enviar">Fazer à mão</a>
       </nav>
-      <div class="c-topo-dir">
-        <span class="c-pill" id="c-pill" aria-live="polite"><i aria-hidden="true"></i><span>…</span></span>
-        <div class="c-conta">
-          <button class="c-avatar" id="c-avatar" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="c-menu-conta">…</button>
-          <div class="c-menu" id="c-menu-conta" role="menu" hidden>
-            <span class="c-menu-email" id="c-email"></span>
-            <a role="menuitem" href="index.html">Painel atual</a>
-            <a role="menuitem" href="acompanhamento.html">Acompanhamento</a>
-            <button role="menuitem" type="button" id="c-sair">Sair</button>
-          </div>
-        </div>
-      </div>
     </div>
-  </header>
 
-  <main class="c-pagina" id="c-conteudo" tabindex="-1">
     <!-- ============================== Início -->
     <section class="c-vista" id="vista-inicio" aria-labelledby="c-saudacao" hidden>
       <p class="c-data" id="c-data"></p>
@@ -119,11 +96,11 @@
         </section>
         <section class="c-cartao c-chave-cartao">
           <div><h2 id="c-auto-t">Automático</h2><p class="c-suave" id="c-auto-txt"></p></div>
-          <button class="c-interruptor" id="c-auto-bt" type="button" role="switch" aria-checked="false" aria-labelledby="c-auto-t"><span></span></button>
+          <button class="c-interruptor" id="c-auto-bt" type="button" data-pode="painel.controlar" role="switch" aria-checked="false" aria-labelledby="c-auto-t"><span></span></button>
         </section>
         <section class="c-cartao c-chave-cartao">
           <div><h2 id="c-teste-t">Modo teste</h2><p class="c-suave" id="c-teste-txt"></p></div>
-          <button class="c-interruptor" id="c-teste-bt" type="button" role="switch" aria-checked="false" aria-labelledby="c-teste-t"><span></span></button>
+          <button class="c-interruptor" id="c-teste-bt" type="button" data-pode="painel.controlar" role="switch" aria-checked="false" aria-labelledby="c-teste-t"><span></span></button>
         </section>
       </div>
       <div class="c-alerta erro" id="c-robo-erro" hidden></div>
@@ -154,16 +131,16 @@
       <p class="c-lead">Para o que o robô não faz sozinho, ou quando você quer algo fora do horário. Escolha o que precisa.</p>
       <div class="c-mao-grade">
         <div class="c-passos" role="tablist" aria-label="O que fazer" id="c-passos">
-          <button type="button" role="tab" id="passo-pdf" aria-controls="mao-pdf" data-passo="pdf"><span class="c-num">1</span><span><b>Ler certificados em PDF</b><small>Para certificados que chegaram por e-mail ou papel.</small></span></button>
-          <button type="button" role="tab" id="passo-reef" aria-controls="mao-reef" data-passo="reef"><span class="c-num">2</span><span><b>Formulário da REEF</b><small id="c-passo-reef-dica">Montar de novo fora do horário.</small></span></button>
-          <button type="button" role="tab" id="passo-periodo" aria-controls="mao-periodo" data-passo="periodo"><span class="c-num">3</span><span><b>Cursos de outro período</b><small id="c-passo-periodo-dica">Buscar além do período do automático.</small></span></button>
+          <button type="button" role="tab" id="passo-pdf" aria-controls="mao-pdf" data-passo="pdf" data-pode="certificados.enviar"><span class="c-num">1</span><span><b>Ler certificados em PDF</b><small>Para certificados que chegaram por e-mail ou papel.</small></span></button>
+          <button type="button" role="tab" id="passo-reef" aria-controls="mao-reef" data-passo="reef" data-pode="reef.pedir"><span class="c-num">2</span><span><b>Formulário da REEF</b><small id="c-passo-reef-dica">Montar de novo fora do horário.</small></span></button>
+          <button type="button" role="tab" id="passo-periodo" aria-controls="mao-periodo" data-passo="periodo" data-pode="automacao.pedir"><span class="c-num">3</span><span><b>Cursos de outro período</b><small id="c-passo-periodo-dica">Buscar além do período do automático.</small></span></button>
         </div>
 
         <!-- 1. PDFs -->
         <section class="c-cartao c-mao-painel" role="tabpanel" id="mao-pdf" aria-labelledby="passo-pdf" hidden>
           <h2 class="c-h2">Ler certificados em PDF</h2>
           <p class="c-suave">O robô lê nome, curso, datas e fornecedor. Você confere e ele lança no VLP: <b>certificado vira Apto</b>, <b>declaração vira Apto Parcial</b> (só CBSP e CPSO).</p>
-          <label class="c-soltar" id="c-soltar">
+          <label class="c-soltar" id="c-soltar" data-pode="certificados.enviar">
             <input type="file" id="c-pdfs" accept="application/pdf,.pdf" multiple>
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
             <b>Solte os PDFs aqui ou <u>escolha no computador</u></b>
@@ -174,7 +151,7 @@
             <h3 class="c-h3">Lidos e prontos para conferir</h3>
             <ul class="c-lidos" id="c-lidos"></ul>
             <div class="c-acoes-linha">
-              <button class="c-bt primario" type="button" id="c-lancar">Lançar no VLP</button>
+              <button class="c-bt primario" type="button" id="c-lancar" data-pode="certificados.enviar">Lançar no VLP</button>
               <label class="c-marca-opcao"><input type="checkbox" id="c-pdf-conferir"> Só conferir (não grava)</label>
               <span class="c-suave" id="c-pdf-info"></span>
             </div>
@@ -191,7 +168,7 @@
           <p class="c-suave">O robô busca no VLP quem vence NR-12, NR-20/26 ou NR-11/17 e monta o formulário. Para conferir os nomes e enviar o e-mail, use a tela da REEF.</p>
           <div class="c-ultima" id="c-reef-ultima"></div>
           <div class="c-acoes-linha">
-            <button class="c-bt primario" type="button" id="c-reef-montar">Montar o formulário agora</button>
+            <button class="c-bt primario" type="button" id="c-reef-montar" data-pode="reef.pedir">Montar o formulário agora</button>
             <a class="c-bt" href="reef.html">Abrir a tela da REEF</a>
           </div>
           <div class="c-progresso" id="c-reef-prog" hidden></div>
@@ -201,7 +178,7 @@
         <section class="c-cartao c-mao-painel" role="tabpanel" id="mao-periodo" aria-labelledby="passo-periodo" hidden>
           <h2 class="c-h2">Cursos de outro período</h2>
           <p class="c-suave">Procura cursos concluídos no Kemis, Asurre e SharePoint num período que você escolhe e atualiza as solicitações no VLP.</p>
-          <form class="c-form" id="c-form-periodo">
+          <form class="c-form" id="c-form-periodo" data-pode="automacao.pedir">
             <label class="c-campo"><span>De</span><input type="date" id="c-per-ini" required></label>
             <label class="c-campo"><span>Até</span><input type="date" id="c-per-fim" required></label>
             <fieldset class="c-campo c-largo"><legend>Onde procurar</legend>
@@ -223,9 +200,10 @@
 
   <div id="c-avisos" class="c-avisos" role="status" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/vendor/supabase.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/comum.js"></script>
+  <script src="assets/js/efeitos.js"></script>
   <script src="assets/js/central.js"></script>
 </body>
 </html>

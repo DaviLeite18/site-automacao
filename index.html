@@ -2,52 +2,33 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>SMS Treinamentos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Portal do SMS · Treinamentos</title>
   <link rel="icon" href="assets/img/fc.ico">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
 </head>
 <body>
-  <!-- Login -->
-  <div class="login-fundo" id="tela-login" hidden>
-    <main class="login">
-      <section class="login-marca">
-        <img class="login-logo" src="assets/img/fratelli-vertical.png" alt="Fratelli Cosulich" width="600" height="198">
-        <h1>SMS Treinamentos</h1>
-        <p>Treinamentos do SMS em dia no VLP.</p>
-        <ul>
-          <li><span class="icone i-reef" aria-hidden="true"></span>Agendamento REEF</li>
-          <li><span class="icone i-automacao" aria-hidden="true"></span>Automação de Treinamentos</li>
-        </ul>
-      </section>
-
-      <section class="login-corpo">
-        <form id="form-login" autocomplete="on">
-          <h2>Entrar</h2>
-          <label class="campo"><span>E-mail</span><input type="email" id="login-email" autocomplete="username" required></label>
-          <label class="campo"><span>Senha</span><input type="password" id="login-senha" autocomplete="current-password" required></label>
-          <button class="bt primario" type="submit" id="bt-entrar">Entrar</button>
-          <button class="link" type="button" id="bt-esqueci">Esqueci a senha</button>
-        </form>
-
-        <form id="form-nova-senha" hidden>
-          <h2>Criar senha</h2>
-          <p class="aviso" id="aviso-senha-padrao" hidden>Primeiro acesso: você entrou com a senha padrão do cadastro. Para continuar, crie a sua senha pessoal.</p>
-          <p class="aviso">Crie a sua senha (mínimo 8 caracteres).</p>
-          <label class="campo"><span>Nova senha</span><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" required></label>
-          <label class="campo"><span>Repita a senha</span><input type="password" id="nova-senha2" autocomplete="new-password" minlength="8" required></label>
-          <button class="bt primario" type="submit">Salvar senha e entrar</button>
-          <button class="bt" type="button" id="bt-sair-nova-senha" hidden>Sair</button>
-        </form>
-
-        <p class="aviso erro" id="sem-config" hidden>
-          O site ainda não foi ligado ao Supabase. Preencha <b>web/assets/js/config.js</b> (veja o LEIA-ME).
-        </p>
-      </section>
-    </main>
-  </div>
+  <!-- ======================= LOGIN (igual ao Logística de Pessoal) ======================= -->
+  <section id="login" hidden>
+    <img class="flag" src="assets/img/login-fundo.webp" alt="" width="1140" height="972">
+    <div class="fade"></div>
+    <div class="tit"><b>Portal do SMS<br>Treinamentos</b><i></i></div>
+    <form id="fLogin" autocomplete="on">
+      <div class="logo"><img src="assets/img/fratelli-vertical.png" alt="Fratelli Cosulich" width="600" height="198"></div>
+      <div class="cab">
+        <div class="nome">SMS · Treinamentos</div>
+        <div class="sub">Acesso restrito · insira e-mail e senha</div>
+      </div>
+      <div class="err" id="lErr" role="alert" hidden></div>
+      <label>E-MAIL<input id="lUser" type="email" autocomplete="username" placeholder="nome@fratellicosulich.com.br" required></label>
+      <label>SENHA<input id="lPass" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
+      <button type="submit" id="lBtn">Entrar</button>
+      <div class="foot" id="lFoot">Esqueceu a senha? Peça a um administrador do portal para resetar.<br>Fratelli Cosulich do Brasil · SMS</div>
+    </form>
+  </section>
 
   <!-- Painel -->
   <div id="tela-painel" hidden>
@@ -66,15 +47,15 @@
               <div class="dica" id="auto-detalhe"></div>
             </div>
             <div class="controle-botoes">
-              <button class="bt primario grande so-admin" id="bt-iniciar" type="button" hidden><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
-              <button class="bt perigo grande so-admin" id="bt-parar" type="button" hidden><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
+              <button class="bt primario grande" id="bt-iniciar" type="button" data-pode="painel.controlar" hidden><span class="icone i-play" aria-hidden="true"></span> Iniciar</button>
+              <button class="bt perigo grande" id="bt-parar" type="button" data-pode="painel.controlar" hidden><span class="icone i-parar" aria-hidden="true"></span> Parar</button>
               <a class="bt linha grande" href="acompanhamento.html">Ver o Acompanhamento <span class="icone i-seta" aria-hidden="true"></span></a>
             </div>
           </div>
-          <label class="marca-opcao so-conferir so-admin"><input type="checkbox" id="so-conferir">
+          <label class="marca-opcao so-conferir" data-pode="painel.controlar"><input type="checkbox" id="so-conferir">
             <span><b>Só conferir</b>: roda sem gravar nem enviar nada.</span></label>
           <div class="aviso erro" id="auto-erro" hidden></div>
-          <div class="aviso codigo-kemis so-admin" id="kemis-codigo" hidden>
+          <div class="aviso codigo-kemis" id="kemis-codigo" data-pode="painel.controlar" hidden>
             <span><b>Código do Kemis:</b> veja o e-mail da conta do Kemis.</span>
             <form id="form-kemis-codigo">
               <input type="text" id="kemis-codigo-valor" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="Código do Kemis" required>
@@ -97,16 +78,26 @@
         </section>
       </div>
 
+      <!-- Erros para corrigir (só administradores) -->
+      <section class="cartao" id="erros" aria-labelledby="erros-titulo" hidden>
+        <h2 id="erros-titulo"><span class="icone i-atencao" aria-hidden="true"></span>Erros para corrigir
+          <span class="chip erro" id="erros-qtd"></span></h2>
+        <p class="dica intro">Colaboradores que o robô não conseguiu tratar nos últimos 15 dias. Verifique e corrija o cadastro
+          (no VLP, no Kemis, no fornecedor ou na planilha de unidades) e clique em <b>Corrigido</b>. Se o robô errar de novo com a mesma pessoa, ela volta para a lista.</p>
+        <div class="tabela-caixa" id="tab-erros"></div>
+        <p class="dica" id="erros-info"></p>
+      </section>
+
       <!-- O que roda sozinho -->
       <section class="cartao" aria-labelledby="rotina-titulo">
         <h2 id="rotina-titulo"><span class="icone i-automacao" aria-hidden="true"></span>O que roda sozinho</h2>
         <ul class="rotina" id="rotina"></ul>
       </section>
 
-      <h2 class="secao-titulo so-admin">Ajustes do robô</h2>
+      <h2 class="secao-titulo" data-pode-algum="painel.acessos painel.configurar">Ajustes do robô</h2>
 
       <!-- Acessos do robô (logins e senhas) -->
-      <details class="cartao config so-admin" id="acessos">
+      <details class="cartao config" id="acessos" data-pode="painel.acessos">
         <summary><span class="icone i-chave" aria-hidden="true"></span><span class="config-titulo">Acessos do robô</span><span class="dica" id="a-resumo">logins e senhas que o robô usa</span></summary>
         <div class="config-corpo">
           <p class="dica intro">A senha é criptografada no navegador e só o robô consegue ler. Em branco, mantém a atual.</p>
@@ -160,7 +151,7 @@
       </details>
 
       <!-- Configurações -->
-      <details class="cartao config so-admin" id="config">
+      <details class="cartao config" id="config" data-pode="painel.configurar">
         <summary><span class="icone i-ajustes" aria-hidden="true"></span><span class="config-titulo">Configurações do automático</span></summary>
         <div class="config-corpo">
           <div class="carrossel-trilho">
@@ -247,7 +238,7 @@
     </main>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="assets/vendor/supabase.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/comum.js"></script>
   <script src="assets/js/efeitos.js"></script>

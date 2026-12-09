@@ -20,6 +20,7 @@
     "reef/cobrar": "Mensagem no VLP",
     "automacao/ler_arquivos": "Leitura de certificados (OCR)",
     "automacao/anexar": "Certificados/declarações → VLP",
+    "automacao/procurar_sp": "Procurar no SharePoint (Faltando no VLP)",
     "automacao/executar": "Externos",
     "automacao/ativos": "Ativos sem CBSP/T-HUET",
   };
@@ -184,7 +185,7 @@
     return dataHora(iso);
   }
 
-  // ------------------------------------------------------------------ login
+  // ------------------------------------------------------------------ login e sessão
   async function sessao() {
     if (!sb) return null;
     const { data } = await sb.auth.getSession();
@@ -195,119 +196,297 @@
     if (!s) { location.replace("index.html"); throw new Error("sem login"); }
     return s;
   }
+  /** Confere no servidor se a sessão guardada no navegador ainda vale (pode ter sido encerrada em outro lugar). */
+  // administradores: quantos erros do robô estão esperando correção (selo vermelho no item Painel do menu)
+  function selarErros(n) {
+    const a = document.querySelector('nav.side a.item[data-id="painel"]');
+    if (!a) return;
+    let selo = a.querySelector(".selo-erros");
+    if (!n) { if (selo) selo.remove(); return; }
+    if (!selo) { selo = el("span", { class: "selo-erros" }); a.append(selo); }
+    selo.textContent = n > 99 ? "99+" : String(n);
+    selo.title = n === 1 ? "1 erro do robô para corrigir" : `${n} erros do robô para corrigir`;
+    selo.setAttribute("aria-label", selo.title);
+  }
+  async function contarErros(ativo) {
+    if (!ehAdmin()) return;
+    if (ativo === "painel") {   // o Painel mostra o quadro completo e acende o selo sozinho
+      try { sessionStorage.setItem("sms_erros_avisado", "1"); } catch (e) {}
+      return;
+    }
+    const { data, error } = await sb.rpc("erros_para_corrigir");
+    if (error || !Array.isArray(data)) return;
+    selarErros(data.length);
+    // aviso uma vez por sessão (o quadro completo fica no Painel)
+    let avisado = "";
+    try { avisado = sessionStorage.getItem("sms_erros_avisado") || ""; sessionStorage.setItem("sms_erros_avisado", "1"); } catch (e) {}
+    if (data.length && !avisado)
+      avisar(data.length === 1 ? "Há 1 erro do robô para corrigir. Veja no Painel." : `Há ${data.length} erros do robô para corrigir. Veja no Painel.`, "erro");
+  }
+
+  async function sessaoValida() {
+    if (!(await sessao())) return false;
+    const u = await sb.auth.getUser();
+    if (!u.error && u.data && u.data.user) return true;
+    const r = await sb.auth.refreshSession();
+    return !r.error && !!(r.data && r.data.session);
+  }
+  /** "Sair" encerra a sessão deste navegador no servidor (igual ao Logística: não derruba o mesmo usuário em outro computador). */
   async function sair() {
-    await sb.auth.signOut();
+    try { if (sb) await sb.auth.signOut({ scope: "local" }); } catch (e) { /* já estava fora */ }
     location.replace("index.html");
   }
-  /** Ainda está com a senha padrão do cadastro? (07_senha_padrao.sql; sem o SQL rodado = não) */
-  async function precisoTrocarSenha() {
-    const { data, error } = await sb.rpc("preciso_trocar_senha");
-    return !error && data === true;
-  }
 
-  // ------------------------------------------------------------------ perfis: ADM / TST / Treinamentos
-  //   admin        = tudo
-  //   tst          = Acompanhamento + telas manuais (pede as tarefas delas); não liga/para nem muda configurações
-  //   treinamentos = só o Acompanhamento, só olhando
-  // Classes: "so-admin" some para quem não é ADM; "so-editor" some só para Treinamentos (CSS). O banco também recusa.
-  let perfil = "admin";
-  const PERFIS = { admin: "ADM", tst: "TST", treinamentos: "Treinamentos" };
-  const PAGINAS = {
-    admin: null,                                                         // todas
-    tst: ["acompanhamento", "reef", "automacao", "certificados"],
-    treinamentos: ["acompanhamento"],
+  // ------------------------------------------------------------------ permissões por tela (igual ao Logística)
+  // O banco (01_estrutura.sql) é quem garante: aqui só escondemos o que a pessoa não pode usar.
+  const PERMISSOES = ["painel.ver", "painel.controlar", "painel.configurar", "painel.acessos", "central.ver",
+    "acompanhamento.ver", "acompanhamento.tratar", "reef.ver", "reef.pedir", "automacao.ver", "automacao.pedir",
+    "certificados.ver", "certificados.enviar", "admin.usuarios"];
+  // atalhos na tela Usuários e acessos (os perfis de antes); ADM = Administrador (tudo)
+  const PERFIS = {
+    tst: { nome: "TST", perms: ["acompanhamento.ver", "acompanhamento.tratar", "reef.ver", "reef.pedir", "automacao.ver", "automacao.pedir",
+      "certificados.ver", "certificados.enviar"] },
+    treinamentos: { nome: "Treinamentos", perms: ["acompanhamento.ver", "acompanhamento.tratar"] },
   };
-  const soLeitura = () => perfil === "treinamentos";
-  const ehAdmin = () => perfil === "admin";
-  const nomePerfil = () => PERFIS[perfil] || perfil;
+  // telas, na ordem do menu (a primeira que a pessoa pode ver é onde ela cai depois do login)
+  const PAGINAS = [
+    { id: "painel", href: "index.html", txt: "Painel", icone: "painel", pode: "painel.ver" },
+    { id: "central", href: "central.html", txt: "Central do robô", icone: "robo", pode: "central.ver", oculto: true },   // fora do menu (a tela continua no ar)
+    { id: "acompanhamento", href: "acompanhamento.html", txt: "Acompanhamento", icone: "acompanhamento", pode: "acompanhamento.ver" },
+    { id: "faltando", href: "faltando.html", txt: "Faltando no VLP", icone: "certificados", pode: "acompanhamento.ver" },
+    { id: "solicitacao", href: "solicitacao.html", txt: "Solicitação de curso", icone: "reef", pode: "acompanhamento.ver" },
+    { id: "robos", href: "robos.html", txt: "Robôs do VLP", icone: "robo", pode: "acompanhamento.ver" },
+    { id: "reef", href: "reef.html", txt: "REEF (manual)", icone: "reef", pode: "reef.ver", grupo: "manuais" },
+    { id: "automacao", href: "automacao.html", txt: "Automação (manual)", icone: "automacao", pode: "automacao.ver", grupo: "manuais" },
+    { id: "certificados", href: "certificados.html", txt: "Certificados (OCR)", icone: "certificados", pode: "certificados.ver", grupo: "manuais" },
+    { id: "usuarios", href: "usuarios.html", txt: "Usuários e acessos", icone: "chave", pode: "admin.usuarios", grupo: "admin" },
+  ];
+  // outros sistemas da empresa: aparecem para todos os usuários e abrem numa guia nova.
+  // "?de=portal" faz o outro sistema mostrar o botão "Voltar ao portal".
+  const OUTROS_SISTEMAS = [
+    { id: "gestao", href: "https://sms.fratellicosulich.tech/?de=portal", txt: "Gestão de Cursos e Treinamentos", icone: "gestao" },
+  ];
+  // tarefas e configurações: a mesma regra do banco ("tarefas: pedir" e "config: mudar")
+  const TAREFA_PODE = {
+    "reef/buscar": ["reef.pedir", "painel.controlar"], "reef/kemis": ["reef.pedir", "painel.controlar"], "reef/cobrar": ["painel.controlar"],
+    "reef/regerar": ["reef.pedir"], "reef/enviar": ["reef.pedir"], "reef/lancar": ["reef.pedir"],
+    "automacao/executar": ["automacao.pedir", "painel.controlar"], "automacao/ativos": ["painel.controlar"],
+    "automacao/ler_arquivos": ["certificados.enviar"], "automacao/anexar": ["certificados.enviar"],
+    "automacao/procurar_sp": ["certificados.enviar"],
+  };
+  const CONFIG_PODE = {
+    sistema: ["painel.controlar"], kemis_codigo: ["painel.controlar"], acessos: ["painel.acessos"],
+    reef_auto_busca: ["painel.configurar"], reef_auto_kemis: ["painel.configurar"], automacao_auto: ["painel.configurar"],
+    reef_auto_prazo: ["painel.configurar"], ativos_auto: ["painel.configurar"], reef_email: ["painel.configurar", "reef.pedir"],
+    msg_tratados: ["acompanhamento.tratar", "central.ver"],
+  };
+
+  let eu = null;   // { id, email, nome, admin, ativo, troca_senha, permissoes: [...] }
+  const pode = (chave) => !!eu && (eu.admin || (eu.permissoes || []).includes(chave));
+  const ehAdmin = () => !!eu && !!eu.admin;
+  const podeAbrir = (pagina) => { const p = PAGINAS.find((x) => x.id === pagina); return !!p && pode(p.pode); };
+  const primeiraPagina = () => (PAGINAS.find((p) => !p.oculto && pode(p.pode)) || {}).href || null;
+  const podeTarefa = (sistema, acao) => ehAdmin() || (TAREFA_PODE[`${sistema}/${acao}`] || []).some(pode);
+  const podeConfig = (chave) => ehAdmin() || (CONFIG_PODE[chave] || []).some(pode);
+  const podePedir = () => ["painel.controlar", "reef.pedir", "automacao.pedir", "certificados.enviar"].some(pode);
+  const soLeitura = () => !podePedir();
+  /** Nome do acesso: Administrador, um dos perfis (TST, Treinamentos) ou "Acesso personalizado". */
+  function nomePerfil(u) {
+    u = u || eu;
+    if (!u) return "";
+    if (u.admin) return "Administrador";
+    const tem = [...new Set(u.permissoes || u.perm || [])].sort().join(",");
+    if (!tem) return "Sem acesso";
+    for (const p of Object.values(PERFIS)) if ([...p.perms].sort().join(",") === tem) return p.nome;
+    return "Acesso personalizado";
+  }
+  function bloqueado(msg) {
+    avisar(msg || "Seu acesso não permite fazer isso. Peça a um administrador do portal.", "erro");
+    return true;
+  }
+  /** Lê quem está logado e o que pode fazer. Marca o <html> com as classes pode-* (o portal.css esconde o resto). */
   async function carregarPerfil() {
     const { data, error } = await sb.rpc("meu_perfil");
-    // sem o 06_perfis.sql rodado: todos admin, como antes; "leitura" (versão antiga) = Treinamentos
-    perfil = error || !data ? "admin" : data === "leitura" ? "treinamentos" : PERFIS[data] ? data : "treinamentos";
-    document.documentElement.dataset.perfil = perfil;
-    return perfil;
+    if (error) throw error;
+    eu = data || null;
+    const raiz = document.documentElement;
+    for (const c of PERMISSOES) raiz.classList.toggle("pode-" + c.replace(/\./g, "-"), pode(c));
+    raiz.classList.toggle("eh-admin", ehAdmin());
+    return eu;
   }
-  const podeAbrir = (pagina) => !PAGINAS[perfil] || PAGINAS[perfil].includes(pagina);
-  function bloqueadoLeitura() {
-    if (!soLeitura()) return false;
-    avisar("Seu acesso (Treinamentos) é só para acompanhar. Peça para um ADM ou TST fazer isso.", "erro");
-    return true;
-  }
-  function bloqueadoNaoAdmin() {
-    if (ehAdmin()) return false;
-    avisar(`Seu acesso (${nomePerfil()}) não muda o automático nem as configurações. Peça para um ADM.`, "erro");
-    return true;
+  /** Elementos fixos que pedem pelo menos uma de várias permissões: data-pode-algum="a b c". */
+  function aplicarPermissoes(raiz) {
+    (raiz || document).querySelectorAll("[data-pode-algum]").forEach((e) => {
+      e.hidden = !e.dataset.podeAlgum.split(/\s+/).filter(Boolean).some(pode);
+    });
   }
 
-  // ------------------------------------------------------------------ topo + robô
-  function montarTopo(ativo, s) {
-    const pill = el("span", { class: "robo" }, el("i"), el("span", { text: "Robô…" }));
-    const pillAuto = el("a", { class: "robo", href: "index.html" }, el("i"), el("span", { text: "Automático…" }));
-    const manuais = [["reef", "reef.html", "REEF (manual)"], ["automacao", "automacao.html", "Automação (manual)"],
-      ["certificados", "certificados.html", "Certificados (OCR)"]]
-      .map(([id, href, txt]) => el("a", { href, class: "avancado" + (id === ativo ? " ativo" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
-        icone(id), el("span", { class: "nav-txt", text: txt })));
-    const btSair = el("button", { class: "bt pequeno linha", type: "button", onclick: sair }, icone("sair"), el("span", { class: "rotulo", text: "Sair" }));
-    // "Telas manuais": grupo que abre e fecha; lembra a escolha e abre sozinho numa tela manual
-    let abrirManuais = manuais.some((a) => a.classList.contains("ativo"));
-    if (!abrirManuais) { try { abrirManuais = localStorage.getItem("menu:manuais") === "1"; } catch (e) { /* sem armazenamento */ } }
-    const subManuais = el("div", { class: "nav-sub so-editor", id: "nav-manuais", hidden: !abrirManuais }, ...manuais);
-    const btManuais = el("button", { class: "nav-grupo so-editor", type: "button", "aria-expanded": String(abrirManuais), "aria-controls": "nav-manuais" },
-      el("span", { text: "Telas manuais" }), icone("chevron"));
-    btManuais.addEventListener("click", () => {
-      const abrir = subManuais.hidden;
-      subManuais.hidden = !abrir;
-      btManuais.setAttribute("aria-expanded", String(abrir));
-      try { localStorage.setItem("menu:manuais", abrir ? "1" : "0"); } catch (e) { /* idem */ }
+  // ------------------------------------------------------------------ senha (igual ao Logística)
+  /**
+   * Janela "Crie sua senha" (obrigatória no 1º acesso e depois de um reset: não fecha até salvar) ou "Alterar senha".
+   * Devolve true quando a senha foi trocada.
+   */
+  function janelaSenha(obrigatoria) {
+    return new Promise((resolver) => {
+      const erro = el("p", { class: "erro-senha", role: "alert", hidden: true });
+      const nova = el("input", { type: "password", autocomplete: "new-password", minlength: "8", required: true });
+      const rep = el("input", { type: "password", autocomplete: "new-password", minlength: "8", required: true });
+      const btOk = el("button", { class: "bt-p pri", type: "submit", text: "Salvar senha" });
+      const btVoltar = el("button", { class: "bt-p", type: "button", text: obrigatoria ? "Sair" : "Cancelar" });
+      const form = el("form", { novalidate: true },
+        el("h2", { id: "senha-titulo", text: obrigatoria ? "Crie sua senha" : "Alterar senha" }),
+        el("p", { text: obrigatoria
+          ? "Primeiro acesso: troque a senha provisória por uma senha sua (mínimo 8 caracteres)."
+          : "Digite a nova senha (mínimo 8 caracteres)." }),
+        erro,
+        el("label", {}, "NOVA SENHA", nova),
+        el("label", {}, "REPITA A NOVA SENHA", rep),
+        el("div", { class: "acoes" }, btVoltar, btOk));
+      const dlg = el("dialog", { class: "senha-dialogo", "aria-labelledby": "senha-titulo", "aria-modal": "true" }, form);
+      document.body.append(dlg);
+      const fechar = (ok) => { if (dlg.open) dlg.close(); dlg.remove(); resolver(ok); };
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); if (!obrigatoria) fechar(false); });
+      btVoltar.addEventListener("click", () => (obrigatoria ? sair() : fechar(false)));
+      const falha = (m) => { erro.textContent = m; erro.hidden = false; };
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        erro.hidden = true;
+        const a = nova.value, b = rep.value;
+        if (a.length < 8) return falha("A senha precisa ter pelo menos 8 caracteres.");
+        if (a !== b) return falha("As duas senhas não são iguais.");
+        btOk.disabled = true;
+        try {
+          const { error } = await sb.auth.updateUser({ password: a });
+          if (error) {
+            return falha(/different from the old|same as/i.test(error.message) ? "A senha nova precisa ser diferente da atual."
+              : /weak|short|at least|pwned|leaked|known/i.test(error.message) ? "Senha fraca ou conhecida: use pelo menos 8 caracteres, misturando letras e números."
+              : error.message);
+          }
+          if (obrigatoria) {
+            const r = await sb.rpc("senha_trocada");
+            if (r.error) return falha("Não consegui liberar o acesso: " + r.error.message);
+            if (r.data === false) return falha("A senha nova precisa ser diferente da senha provisória.");
+          }
+          nova.value = rep.value = "";
+          fechar(true);
+          avisar("Senha salva.", "ok");
+        } finally {
+          btOk.disabled = false;
+        }
+      });
+      dlg.showModal();
+      nova.focus();
     });
-    // menu lateral recolhível: recolhe sozinho em telas médias (até 1200px); acima disso, lembra a escolha
-    const raiz = document.documentElement;
-    const media = matchMedia("(max-width: 1200px)");
-    let prefRecolhido = false;
-    try { prefRecolhido = localStorage.getItem("menu:recolhido") === "1"; } catch (e) { /* sem armazenamento */ }
-    const btRecolher = el("button", { class: "bt-recolher", type: "button", "aria-controls": "menu-lateral" },
-      icone("menu"), el("span", { class: "so-leitor", text: "Recolher o menu" }));
-    function aplicarMenu() {
-      const recolhido = media.matches || prefRecolhido;
-      raiz.classList.toggle("menu-recolhido", recolhido);
-      btRecolher.setAttribute("aria-expanded", String(!recolhido));
-      btRecolher.lastChild.textContent = recolhido ? "Abrir o menu" : "Recolher o menu";
+  }
+
+  /** Mensagem no lugar da página quando a pessoa entrou mas não pode ver nada (ou a checagem falhou). */
+  function semAcesso(s, erro) {
+    const email = (eu && eu.email) || (s && s.user && s.user.email) || "";
+    const texto = erro
+      ? `Não consegui conferir o seu acesso (${erro.message || erro}). Saia e entre de novo.`
+      : !eu ? `O login ${email} não tem cadastro no Portal do SMS. Peça a um administrador do portal para criar o seu acesso.`
+        : `O seu usuário (${email}) ainda não tem permissão para nenhuma tela. Peça a um administrador do portal para liberar.`;
+    const bt = el("button", { type: "button", class: "bt-p pri", text: "Sair" });
+    bt.addEventListener("click", sair);
+    return el("div", { class: "sem-acesso" }, el("h1", { text: "Portal do SMS" }), el("p", { text: texto }), bt);
+  }
+  function mostrarSemAcesso(s, erro) {
+    document.body.replaceChildren(semAcesso(s, erro));
+  }
+
+  // ------------------------------------------------------------------ usuários (Edge Function admin-usuarios)
+  /** Chama a função que cria, muda, reseta e exclui usuários. Devolve a resposta ou lança o erro em português. */
+  async function chamarAdmin(corpo) {
+    const s = await sessao();
+    if (!s) throw new Error("Sua sessão foi encerrada. Entre novamente.");
+    const r = await fetch(URL_SB + "/functions/v1/admin-usuarios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: String(CFG.supabaseAnonKey || "").trim(), Authorization: "Bearer " + s.access_token },
+      body: JSON.stringify(corpo),
+    });
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* resposta sem JSON */ }
+    if (!r.ok || j.erro) throw new Error(j.erro || `Não consegui falar com o servidor (${r.status}).`);
+    return j;
+  }
+
+  // ------------------------------------------------------------------ menu lateral (igual ao Logística)
+  function montarMenu(ativo) {
+    const item = (p) => el("a", { class: "item" + (p.id === ativo ? " on" : ""), href: p.href, "data-id": p.id, "aria-current": p.id === ativo ? "page" : null },
+      icone(p.icone), el("span", { text: p.txt }));
+    const vis = PAGINAS.filter((p) => !p.oculto && pode(p.pode));
+    const principais = vis.filter((p) => !p.grupo), manuais = vis.filter((p) => p.grupo === "manuais"), admin = vis.filter((p) => p.grupo === "admin");
+    const menu = el("div", { class: "menu", id: "menu-itens" });
+    if (principais.length) menu.append(el("div", { class: "sec", text: "MENU" }), ...principais.map(item));
+    if (manuais.length) {
+      // "Telas manuais": grupo que abre e fecha; lembra a escolha e abre sozinho numa tela manual
+      let aberto = manuais.some((p) => p.id === ativo);
+      if (!aberto) { try { aberto = localStorage.getItem("menu:manuais") !== "0"; } catch (e) { aberto = true; } }
+      const itens = el("div", { class: "mod-itens", id: "menu-manuais", hidden: !aberto }, ...manuais.map(item));
+      const bt = el("button", { type: "button", "aria-expanded": String(aberto), "aria-controls": "menu-manuais" },
+        el("span", { class: "ico" }, icone("ajustes")), el("span", { text: "Telas manuais" }), el("span", { class: "seta" }, icone("chevron")));
+      bt.addEventListener("click", () => {
+        const abrir = itens.hidden;
+        itens.hidden = !abrir;
+        bt.setAttribute("aria-expanded", String(abrir));
+        try { localStorage.setItem("menu:manuais", abrir ? "1" : "0"); } catch (e) { /* sem armazenamento */ }
+      });
+      menu.append(el("div", { class: "sec", text: "MÓDULOS" }), el("div", { class: "mod" }, bt, itens));
+      manuais.forEach((p, i) => dica(itens.children[i], "Tela manual (avançado). No dia a dia, o automático do Painel faz tudo sozinho."));
     }
-    btRecolher.addEventListener("click", () => {
-      if (media.matches) { raiz.classList.toggle("menu-recolhido"); btRecolher.setAttribute("aria-expanded", String(!raiz.classList.contains("menu-recolhido"))); return; }
-      prefRecolhido = !prefRecolhido;
-      try { localStorage.setItem("menu:recolhido", prefRecolhido ? "1" : "0"); } catch (e) { /* idem */ }
-      aplicarMenu();
+    if (OUTROS_SISTEMAS.length) {
+      menu.append(el("div", { class: "sec", text: "SISTEMAS" }), ...OUTROS_SISTEMAS.map((p) =>
+        el("a", { class: "item", href: p.href, target: "_blank", rel: "noopener" },
+          icone(p.icone), el("span", { text: p.txt }), el("span", { class: "so-leitor", text: " (abre numa guia nova)" }),
+          el("span", { class: "ext" }, icone("externo")))));
+    }
+    if (admin.length) menu.append(el("div", { class: "sec", text: "ADMINISTRAÇÃO" }), ...admin.map(item));
+
+    // selos do automático e do robô
+    const pill = el("span", { class: "robo", tabindex: "0" }, el("i"), el("span", { text: "Robô…" }));
+    const pillAuto = pode("painel.ver") ? el("a", { class: "robo", href: "index.html" }, el("i"), el("span", { text: "Automático…" }))
+      : el("span", { class: "robo", tabindex: "0" }, el("i"), el("span", { text: "Automático…" }));
+    // usuário logado
+    // nome curto e iniciais: primeiro e último nome ("Yan do Couto Mauricio Diniz" -> "Yan Diniz", "YD")
+    const nome = String((eu && (eu.nome || eu.email)) || "").trim();
+    const LIGA = new Set(["da", "de", "do", "das", "dos", "e"]);
+    const partes = (nome.includes("@") ? nome.split("@")[0].split(/[._-]+/) : nome.split(/\s+/)).filter((x) => x && !LIGA.has(x.toLowerCase()));
+    const ponta = partes.length > 1 ? [partes[0], partes[partes.length - 1]] : partes;
+    const iniciais = ponta.map((x) => x[0].toUpperCase()).join("") || "?";
+    const curto = nome.includes("@") ? nome : ponta.map((x) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase()).join(" ");
+    const btSenha = el("button", { type: "button", class: "me-senha", text: "Alterar senha" });
+    btSenha.addEventListener("click", () => janelaSenha(false));
+    const btSair = el("button", { type: "button", class: "me-sair" }, icone("sair"), el("span", { class: "so-leitor", text: "Sair" }));
+    btSair.addEventListener("click", sair);
+    const btAbrir = el("button", { type: "button", class: "menu-abrir", "aria-expanded": "false", "aria-controls": "menu-itens" },
+      icone("menu"), el("span", { text: "Menu" }));
+    const nav = el("nav", { class: "side", id: "menu-lateral", "aria-label": "Menu principal" },
+      el("a", { class: "brand", href: primeiraPagina() || "index.html" },
+        el("img", { src: "assets/img/fratelli-vertical.png", alt: "Fratelli Cosulich", width: "600", height: "198" }),
+        el("span", {}, "PORTAL DO SMS", el("br"), "TREINAMENTOS")),
+      btAbrir, menu,
+      el("div", { class: "selos" }, pillAuto, pill),
+      el("div", { class: "me" },
+        el("div", { class: "av", "aria-hidden": "true", text: iniciais }),
+        el("div", { class: "me-txt" }, el("span", { class: "me-nome", text: curto }), el("span", { class: "me-perfil", text: nomePerfil() }), btSenha),
+        btSair));
+    btAbrir.addEventListener("click", () => {
+      const abrir = !nav.classList.contains("aberto");
+      nav.classList.toggle("aberto", abrir);
+      btAbrir.setAttribute("aria-expanded", String(abrir));
     });
-    media.addEventListener("change", aplicarMenu);
-    aplicarMenu();
-    const topo = el("header", { class: "topo", id: "menu-lateral" },
-      el("div", { class: "topo-dentro" },
-        btRecolher,
-        el("a", { class: "marca", href: ehAdmin() ? "index.html" : "acompanhamento.html" },
-          el("span", { class: "marca-placa" }, el("img", { src: "assets/img/fratelli-horizontal.png", alt: "Fratelli Cosulich", width: "300", height: "55" })),
-          el("b", { text: "SMS Treinamentos" })),
-        el("nav", { class: "nav", "aria-label": "Sistemas" },
-          ...[["painel", "index.html", "Painel"], ["acompanhamento", "acompanhamento.html", "Acompanhamento"]]
-            .map(([id, href, txt]) => el("a", { href, class: (id === ativo ? "ativo" : "") + (id === "painel" ? " so-admin" : ""), "aria-current": id === ativo ? "page" : null, "data-rotulo": txt },
-              icone(id), el("span", { class: "nav-txt", text: txt }))),
-          btManuais,
-          subManuais),
-        el("div", { class: "topo-dir" },
-          ehAdmin() ? pillAuto : null,
-          pill,
-          el("span", { class: "usuario", text: s && s.user ? s.user.email : "" }),
-          !ehAdmin() ? el("span", { class: "tag perfil-tag", text: nomePerfil() }) : null,
-          btSair)));
-    manuais.forEach((a) => dica(a, "Tela manual (avançado). No dia a dia, use o Painel."));
-    dica(btSair, s && s.user ? "Sair da conta " + s.user.email : "Sair");
+
+    // estrutura: menu + conteúdo lado a lado; "Pular para o conteúdo" é o primeiro Tab
+    const conteudo = document.querySelector("main");
+    const app = el("div", { id: "app" });
+    conteudo.before(app);
+    app.append(nav, conteudo);
+    if (!conteudo.id) conteudo.id = "conteudo";
+    conteudo.setAttribute("tabindex", "-1");
+    document.body.prepend(el("a", { class: "pular", href: "#" + conteudo.id, text: "Pular para o conteúdo" }));
+
+    dica(btSair, "Sair da conta " + ((eu && eu.email) || ""));
     dica(pill, "Robô no servidor");
-    dica(pillAuto, "Automático: Iniciar e Parar ficam no Painel");
-    // "Pular para o conteúdo": primeiro item do Tab, leva direto ao <main> sem passar pelo menu
-    const conteudo = document.querySelector("main.pagina");
-    if (conteudo) { if (!conteudo.id) conteudo.id = "conteudo"; conteudo.setAttribute("tabindex", "-1"); }
-    document.body.prepend(topo);
-    if (conteudo) document.body.prepend(el("a", { class: "pular", href: "#" + conteudo.id, text: "Pular para o conteúdo" }));
     vigiarRobo((info) => {
       pill.className = "robo " + info.estado;
       pill.lastChild.textContent = info.texto;
@@ -316,7 +495,7 @@
     vigiarSistema((e) => {
       pillAuto.className = "robo " + ({ ligado: "ligado", erro: "desligado", desligado: "" })[e.estado];
       pillAuto.lastChild.textContent = e.texto;
-      dica(pillAuto, e.detalhe + " Iniciar e Parar ficam no Painel.");
+      dica(pillAuto, e.detalhe + (pode("painel.ver") ? " Iniciar e Parar ficam no Painel." : ""));
     });
   }
 
@@ -350,7 +529,7 @@
     setInterval(carregar, 10000);
   }
   async function ligarSistema(ligar, opcoes) {
-    if (bloqueadoNaoAdmin()) return false;
+    if (!pode("painel.controlar") && bloqueado("Seu acesso não liga nem para o automático. Peça a um administrador do portal.")) return false;
     const s = await sessao();
     const quem = s && s.user ? s.user.email : "";
     const valor = ligar
@@ -402,12 +581,8 @@
     try { return await fn(); }
     finally { if (bt) { bt.disabled = estava; bt.removeAttribute("aria-busy"); } }
   }
-  // tarefas que o TST pode pedir (as das telas manuais) – mesma lista do 06_perfis.sql
-  const TAREFAS_TST = ["reef/buscar", "reef/regerar", "reef/enviar", "reef/lancar", "reef/kemis",
-    "automacao/executar", "automacao/ler_arquivos", "automacao/anexar"];
   async function criarTarefa(sistema, acao, parametros) {
-    if (bloqueadoLeitura()) throw new Error("perfil Treinamentos");
-    if (perfil === "tst" && !TAREFAS_TST.includes(`${sistema}/${acao}`) && bloqueadoNaoAdmin()) throw new Error("perfil TST");
+    if (!podeTarefa(sistema, acao)) { bloqueado("Seu acesso não pede essa tarefa. Peça a um administrador do portal."); throw new Error("sem permissão"); }
     return comBotaoOcupado(async () => {
       const { data, error } = await sb.from("tarefas").insert({ sistema, acao, parametros: parametros || {} }).select().single();
       if (error) { avisar("Não consegui pedir a tarefa: " + error.message, "erro"); throw error; }
@@ -416,9 +591,9 @@
     });
   }
   async function cancelarTarefa(id) {
-    if (bloqueadoLeitura()) return;
-    const { error } = await sb.from("tarefas").update({ cancelar: true }).eq("id", id);
+    const { data, error } = await sb.from("tarefas").update({ cancelar: true }).eq("id", id).select("id");
     if (error) avisar("Não consegui cancelar: " + error.message, "erro");
+    else if (!data || !data.length) avisar("Seu acesso só cancela as tarefas que você pediu.", "erro");
     else avisar("Cancelamento pedido. O robô para em alguns segundos.");
   }
   async function ultimaTarefa(sistema, acao, filtroStatus) {
@@ -447,6 +622,7 @@
     if (k === "reef/lancar") return (r.criar ? `${r.criadas ?? 0} criada(s)` : `${r.a_lancar ?? 0} para lançar`) + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "reef/kemis") return `${r.aprovados ?? 0} aprovados, ${r.atualizados ?? 0} → Apto` + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/procurar_sp") return r.erro_geral || `${r.achados ?? 0} achado(s) de ${r.total ?? 0}; ${r.sem_pasta ?? 0} sem pasta, ${r.sem_arquivo ?? 0} sem arquivo – confira em Faltando no VLP`;
     if (k === "automacao/ler_arquivos") return `${r.total ?? 0} PDF(s) lido(s)` + (r.conferir_leitura ? `, ${r.conferir_leitura} para conferir` : "") + " – confira em Certificados (OCR)";
     if (k === "reef/cobrar") return `${r.datas_acertadas ?? 0} data(s) acertada(s), ${r.cobrados ?? 0} cobrado(s); ${r.lidas ?? 0} leram, ${r.nao_lidas ?? 0} não leram`;
     return "";
@@ -564,7 +740,7 @@
     const titulo = el("span", { class: "titulo" });
     const selo = el("span");
     const quando = el("span", { class: "quando" });
-    const btCancelar = el("button", { class: "bt pequeno linha so-editor", type: "button", hidden: true }, icone("fechar"), "Cancelar");
+    const btCancelar = el("button", { class: "bt pequeno linha", type: "button", hidden: true }, icone("fechar"), "Cancelar");
     const barra = el("div");
     const resumo = el("div", { class: "resumo", hidden: true });
     const consoleEl = el("div", { class: "console", role: "log", "aria-live": "off", tabindex: "0" });
@@ -644,7 +820,8 @@
       titulo.textContent = nomeAcao(t) + (t.automatica ? " (automático)" : "");
       selo.replaceChildren(seloStatus(t.status));
       quando.textContent = `pedido ${dataHora(t.criado_em)} por ${t.criado_por_email || "—"}` + (t.terminado_em ? `, terminou ${dataHora(t.terminado_em)}` : "");
-      btCancelar.hidden = terminou(t) || t.cancelar;
+      // quem controla o automático cancela qualquer uma; os outros, só as que pediram (o banco confere)
+      btCancelar.hidden = terminou(t) || t.cancelar || !(pode("painel.controlar") || (eu && t.criado_por === eu.id));
       const p = t.progresso;
       barra.style.width = terminou(t) ? "100%" : (p && p.total ? Math.round((100 * p.atual) / p.total) + "%" : (t.status === "rodando" ? "4%" : "0"));
       const chips = opcoes.resumo && t.resumo ? opcoes.resumo(t) : [];
@@ -783,7 +960,7 @@
     return data || { valor: {} };
   }
   async function salvarConfig(chave, valor) {
-    if (bloqueadoNaoAdmin()) return false;
+    if (!podeConfig(chave) && bloqueado()) return false;
     const { data, error } = await comBotaoOcupado(() => sb.from("configuracoes").update({ valor }).eq("chave", chave).select());
     if (error || !data || !data.length) {
       avisar("Não consegui salvar" + (error ? ": " + error.message : " (rode o 01_estrutura.sql e ligue o robô uma vez)."), "erro");
@@ -1010,31 +1187,45 @@
     return { atualizar };
   }
 
-  /** Aviso de "login não liberado": mostra QUEM está logado (o navegador guarda o último login)
-   *  e dá o botão para sair e entrar com outra conta. Se a checagem falhou, mostra o erro. */
-  function semAcesso(s, erro, classe) {
-    const email = (s && s.user && s.user.email) || "(sem e-mail)";
-    const texto = erro
-      ? `Não consegui conferir o seu acesso (${erro.message || erro}). Tente sair e entrar de novo.`
-      : `O login ${email} ainda não foi liberado para o SMS Web. Peça para incluir esse e-mail na tabela "membros" do Supabase, ou saia e entre com outra conta.`;
-    const btn = el("button", { type: "button", class: "btn", text: "Sair e entrar com outra conta" });
-    btn.addEventListener("click", sair);
-    return el("div", { class: classe }, el("p", { text: texto }), btn);
-  }
-
+  /**
+   * Começo de toda página: confere o login no servidor, lê as permissões, pede a senha nova se for o 1º acesso,
+   * manda para outra tela se esta não for permitida e monta o menu. Devolve a sessão (ou null se saiu da página).
+   */
   async function iniciarPagina(ativo) {
     if (!sb) { location.replace("index.html"); return null; }
-    const s = await exigirLogin();
-    if (await precisoTrocarSenha()) { location.replace("index.html#trocar-senha"); return null; }
-    const { data: membro, error } = await sb.rpc("eh_membro");
-    if (!membro) {
-      document.body.replaceChildren(el("div", { class: "pagina" }, semAcesso(s, error, "aviso erro")));
+    const s = await sessao();
+    if (!s) { location.replace("index.html"); return null; }
+    if (!(await sessaoValida())) {
+      try { await sb.auth.signOut({ scope: "local" }); } catch (e) { /* já estava fora */ }
+      location.replace("index.html#sessao");
       return null;
     }
-    await carregarPerfil();
-    // cada perfil só abre as telas dele; o resto manda para o Acompanhamento
-    if (!podeAbrir(ativo)) { location.replace("acompanhamento.html"); return null; }
-    montarTopo(ativo, s);
+    try { await carregarPerfil(); } catch (e) { mostrarSemAcesso(s, e); return null; }
+    if (!eu) { mostrarSemAcesso(s, null); return null; }
+    if (!eu.ativo) {
+      try { await sb.auth.signOut({ scope: "local" }); } catch (e) { /* idem */ }
+      location.replace("index.html#desativado");
+      return null;
+    }
+    if (eu.troca_senha) {
+      if (!(await janelaSenha(true))) return null;
+      try { await carregarPerfil(); } catch (e) { mostrarSemAcesso(s, e); return null; }
+    }
+    if (!podeAbrir(ativo)) {
+      const outra = primeiraPagina();
+      if (outra) location.replace(outra); else mostrarSemAcesso(s, null);
+      return null;
+    }
+    montarMenu(ativo);
+    contarErros(ativo);
+    aplicarPermissoes();
+    // tela manual com acesso só para ver: avisa no alto (os botões que pedem tarefas já sumiram)
+    const conteudo = document.querySelector("main");
+    if (conteudo && conteudo.dataset.pedir && !pode(conteudo.dataset.pedir)) {
+      const aviso = el("p", { class: "aviso", text: "Seu acesso nesta tela é só para ver. Para pedir tarefas, fale com um administrador do portal." });
+      const cab = conteudo.querySelector(".cabeca");
+      if (cab) cab.after(aviso); else conteudo.prepend(aviso);
+    }
     return s;
   }
 
@@ -1084,8 +1275,9 @@
   document.querySelectorAll(".carrossel-trilho").forEach(carrossel);
 
   window.SMS = {
-    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sair, precisoTrocarSenha, semAcesso, iniciarPagina, carregarPerfil, soLeitura,
-    ehAdmin, nomePerfil, podeAbrir, ehDesligado, semDesligados,
+    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sessaoValida, sair, semAcesso, mostrarSemAcesso,
+    iniciarPagina, carregarPerfil, aplicarPermissoes, janelaSenha, chamarAdmin, eu: () => eu, pode, podeTarefa, podeConfig, podePedir, soLeitura,
+    ehAdmin, selarErros, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
     QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };

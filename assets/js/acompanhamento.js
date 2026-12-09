@@ -355,7 +355,7 @@
   }
 
   // ------------------------------------------------------------------ não leram a mensagem do app (aviso para o SMS tratar)
-  // Todos os perfis (ADM, TST e Treinamentos) veem e podem marcar "Tratado".
+  // Quem tem a permissão "Marcar Tratado" (Acompanhamento) marca; os outros só veem.
   const DIAS_SEM_LER = 2;
   function dataBr(txt) {           // "30/11/2026 09:02" -> Date
     const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(txt || "");
@@ -393,7 +393,7 @@
       { chave: "mensagem", titulo: "Mensagem" },
       { chave: "enviada_em", titulo: "Enviada em", nw: true },
       { chave: "matricula", titulo: "Matrícula", nw: true },
-      { chave: "x", titulo: "", fmt: (l) => el("button", { class: "bt pequeno linha", type: "button", onclick: () => marcarTratado(l) },
+      { chave: "x", titulo: "", fmt: (l) => el("button", { class: "bt pequeno linha", type: "button", "data-pode": "acompanhamento.tratar", onclick: () => marcarTratado(l) },
         SMS.icone("salvar"), "Tratado") },
     ], pendentes, (l) => (l.status === "Não lida" ? "atencao" : "erro"));
   }

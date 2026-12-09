@@ -1,0 +1,32 @@
+/* Portal do SMS – Solicitação de curso */
+#sc-form .campos { margin-bottom: var(--esp-3, .75rem); }
+#sc-form textarea { font: inherit; resize: vertical; }
+#sc-colab-info { margin: -.25rem 0 .75rem; min-height: 1.2em; }
+#sc-periodo-dica { margin: -.25rem 0 .75rem; }
+.sc-opcoes { border: 1px dashed #cbd5e1; border-radius: 10px; padding: .6rem .8rem; margin: .25rem 0 1rem; background: #f8fafc; }
+.sc-opcoes > summary { cursor: pointer; font-weight: 600; color: #0f172a; }
+.sc-opcoes[open] > summary { margin-bottom: .5rem; }
+.sc-op-lista { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.sc-op-lista li { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.sc-op-lista li > span { font-variant-numeric: tabular-nums; min-width: 12rem; font-weight: 600; }
+.sc-busca { font: inherit; font-size: .9rem; padding: 5px 9px; border: 1px solid #cbd5e1; border-radius: 8px; min-width: 240px; }
+.sc-tabela { width: 100%; border-collapse: collapse; }
+.sc-tabela th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .02em; color: #64748b; padding: .45rem .5rem; border-bottom: 1px solid #e2e8f0; }
+.sc-tabela td { padding: .5rem; border-bottom: 1px solid #f1f5f9; vertical-align: top; font-size: .9rem; }
+.sc-tabela .nw { white-space: nowrap; }
+.sc-tabela .forte { font-weight: 600; }
+.sc-acoes { width: 1%; }
+.sc-bts { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; }
+.sc-bts .bt { margin: 0; white-space: nowrap; }
+.sc-tabela .fv-sub { max-width: 22rem; }
+.sc-cancelada td { color: #94a3b8; }
+.sc-envio.ok { color: #047857; }
+.sc-envio.erro { color: #b91c1c; }
+.sc-check { display: flex; align-items: center; gap: .5rem; margin-top: .75rem; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.sc-check input { width: 1.05rem; height: 1.05rem; }
+.sc-erro { font-size: .8rem; color: #b91c1c; margin-top: 3px; max-width: 28rem; }
+.sc-det td { background: #f8fafc; }
+.sc-det dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0; font-size: .85rem; }
+.sc-det dt { color: #64748b; }
+.sc-det dd { margin: 0; }
+@media (max-width: 760px) { .sc-busca { min-width: 0; width: 100%; } .sc-op-lista li > span { min-width: 0; } }

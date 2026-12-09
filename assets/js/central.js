@@ -183,7 +183,7 @@
     if (sist.estado === "erro") {
       itens.push({ peso: "urgente", rotulo: "Parado por erro", classe: "erro", meta: sist.v.parado_em ? "parou às " + hhmm(sist.v.parado_em) : "",
         titulo: "O automático parou por causa de um erro", texto: sist.v.parado_por_erro || "",
-        acoes: [{ txt: "Ligar de novo", primario: true, fn: () => ligarAutomatico(true) },
+        acoes: [{ txt: "Ligar de novo", primario: true, pode: "painel.controlar", fn: () => ligarAutomatico(true) },
           { href: "acompanhamento.html" + (sist.v.tarefa_erro ? "#tarefa=" + encodeURIComponent(sist.v.tarefa_erro) : ""), txt: "Ver o erro" }] });
     }
     const kc = confs.kemis_codigo || {};
@@ -198,7 +198,7 @@
       if (e.classe === "erro" || e.classe === "atencao") {
         itens.push({ peso: "erro", rotulo: "Acesso", classe: e.classe, titulo: `Senha do ${nome}: ${e.rotulo}`,
           texto: e.classe === "atencao" ? "A senha foi salva para outra chave do robô (robô reinstalado ou outro usuário do Windows)." : "Sem essa senha o robô não consegue entrar.",
-          acoes: [{ txt: "Atualizar a senha", primario: true, fn: () => dialogoAcesso(sec, nome) }] });
+          acoes: [{ txt: "Atualizar a senha", primario: true, pode: "painel.acessos", fn: () => dialogoAcesso(sec, nome) }] });
       }
     }
     // automação: o que a última rodada deixou para você
@@ -219,7 +219,7 @@
           itens.push({ peso: "atencao", rotulo: "Conferir certificado", classe: "atencao", meta, nome: r.nome, curso: r.curso,
             titulo: `${nomeBonito(r.nome)} · ${r.curso}`,
             texto: r.observacao || "O robô achou o curso concluído, mas precisa que você confira antes de gravar no VLP.",
-            acoes: [{ txt: "Lançar com o PDF", primario: true, fn: () => irPara("mao", "pdf") }, verRodada,
+            acoes: [{ txt: "Lançar com o PDF", primario: true, pode: "certificados.enviar", fn: () => irPara("mao", "pdf") }, verRodada,
               { txt: "Marcar como visto", fn: () => marcarVisto(chave, `${nomeBonito(r.nome)}: marcado como visto.`) }] });
         } else if (tipo === "desligado") {
           itens.push({ peso: "info", rotulo: "Confirmar", classe: "info", meta, nome: r.nome, curso: r.curso, confirmar: true,
@@ -329,6 +329,7 @@
   // ------------------------------------------------------------------ topo
   function desenharPill() {
     const pill = $("#c-pill");
+    if (!pill) return;               // o selo do robô agora fica no menu do portal
     let classe = "", txt = "";
     const prox = proximaRodada();
     if (roboInfo.estado === "desligado") { classe = "erro"; txt = "Robô desligado"; }
@@ -388,8 +389,8 @@
 
   function botao(a) {
     if (a.href) return el("a", { class: "c-bt" + (a.primario ? " primario" : ""), href: a.href, text: a.txt });
-    const soVer = /^(Ver|Baixar)\b/.test(a.txt);   // o resto muda algo: perfil "leitura" não vê
-    return el("button", { class: "c-bt" + (a.primario ? " primario" : "") + (soVer ? "" : " so-admin"), type: "button", text: a.txt, onclick: a.fn });
+    // a.pode = permissão que a ação pede (sem ela, o botão some: portal.css)
+    return el("button", { class: "c-bt" + (a.primario ? " primario" : ""), type: "button", "data-pode": a.pode || null, text: a.txt, onclick: a.fn });
   }
   function cartaoPendencia(i) {
     const corpo = [
@@ -399,13 +400,13 @@
     ];
     if (i.codigoKemis) {
       const inp = el("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "12", "aria-label": "Código do Kemis" });
-      corpo.push(el("form", { class: "c-acoes-linha so-admin", onsubmit: (e) => { e.preventDefault(); enviarCodigoKemis(inp.value.trim(), inp); } },
+      corpo.push(el("form", { class: "c-acoes-linha", "data-pode": "painel.controlar", onsubmit: (e) => { e.preventDefault(); enviarCodigoKemis(inp.value.trim(), inp); } },
         el("span", { class: "c-campos-mini" }, inp), el("button", { class: "c-bt primario", type: "submit", text: "Enviar código" })));
     }
     if (i.naoLeram) {
       const lista = el("ul", { class: "c-pend-lista", hidden: true }, ...i.naoLeram.map((l) => el("li", {},
         el("span", {}, el("b", { text: nomeBonito(l.nome) }), el("small", { text: `${l.status} · ${l.dias} dias · ${l.curso || ""} ${l.solicitacao || ""}`.trim() })),
-        el("button", { class: "c-bt pequeno so-admin", type: "button", text: "Tratado", onclick: () => marcarTratado(l) }))));
+        el("button", { class: "c-bt pequeno", type: "button", "data-pode": "acompanhamento.tratar", text: "Tratado", onclick: () => marcarTratado(l) }))));
       const bt = el("button", { class: "c-bt", type: "button", "aria-expanded": "false", text: "Ver os nomes" });
       bt.addEventListener("click", () => { lista.hidden = !lista.hidden; bt.setAttribute("aria-expanded", String(!lista.hidden)); bt.textContent = lista.hidden ? "Ver os nomes" : "Esconder os nomes"; });
       corpo.push(el("div", { class: "c-acoes-linha" }, bt), lista);
@@ -738,7 +739,7 @@
       const freq = r.manual ? "só quando pedir (Rodar agora)"
         : !inc ? "fora do automático" : r.dia ? `todo dia ${c.hora || r.hora}` : `a cada ${minutosDe(k)} min`;
       return el("li", { class: inc ? "" : "fora" }, el("div", { class: "topo" }, el("b", { text: r.curto }), el("span", { class: "freq", text: freq })),
-        el("p", { text: r.texto }), el("button", { class: "c-bt so-admin", type: "button", text: "Rodar agora", onclick: () => rodarAgora(k) }));
+        el("p", { text: r.texto }), el("button", { class: "c-bt", type: "button", "data-pode": "painel.controlar", text: "Rodar agora", onclick: () => rodarAgora(k) }));
     }));
   }
   function desenharAcessos() {
@@ -751,7 +752,7 @@
       const sm = el("small", { class: e.classe, text: txt });
       if (e.quando) SMS.dica(sm, e.quando, { semFoco: true });
       return el("li", {}, el("div", {}, el("b", { text: nome === "SharePoint" ? "SharePoint" : nome }), sm),
-        el("button", { class: "c-bt-texto so-admin", type: "button", text: "Alterar", "aria-label": `Alterar o acesso do ${nome}`, onclick: () => dialogoAcesso(sec, nome) }));
+        el("button", { class: "c-bt-texto", type: "button", "data-pode": "painel.acessos", text: "Alterar", "aria-label": `Alterar o acesso do ${nome}`, onclick: () => dialogoAcesso(sec, nome) }));
     }));
   }
   function desenharRobo() {
@@ -952,7 +953,7 @@
   function seguir(t, caixa, rotulo) {
     return new Promise((resolver) => {
       caixa.hidden = false;
-      const txt = el("span"), barra = el("span"), bt = el("button", { class: "c-bt pequeno so-admin", type: "button", text: "Cancelar", onclick: () => SMS.cancelarTarefa(t.id) });
+      const txt = el("span"), barra = el("span"), bt = el("button", { class: "c-bt pequeno", type: "button", text: "Cancelar", hidden: !podeCancelar(t), onclick: () => SMS.cancelarTarefa(t.id) });
       caixa.className = "c-progresso";
       caixa.replaceChildren(txt, el("span", { class: "barra", "aria-hidden": "true" }, barra), bt);
       const mostrar = (x) => {
@@ -1157,7 +1158,7 @@
   }
   function lerHash() {
     const [v, p] = location.hash.replace(/^#/, "").split("/");
-    const vista = VISTAS.includes(v) && !(v === "mao" && SMS.soLeitura()) ? v : "inicio";
+    const vista = VISTAS.includes(v) && !(v === "mao" && !podeMao()) ? v : "inicio";
     const mudou = vista !== vistaAtual;
     vistaAtual = vista;
     for (const x of VISTAS) $("#vista-" + x).hidden = x !== vista;
@@ -1176,29 +1177,17 @@
   }
 
   // ------------------------------------------------------------------ início
+  // pode cancelar: quem controla o automático (qualquer uma) ou quem pediu a tarefa (o banco confere)
+  const podeCancelar = (t) => SMS.pode("painel.controlar") || !!(SMS.eu() && t && t.criado_por === SMS.eu().id);
+  // "Fazer à mão": cada passo pede a sua permissão
+  const PASSO_PODE = { pdf: "certificados.enviar", reef: "reef.pedir", periodo: "automacao.pedir" };
+  const podeMao = () => Object.values(PASSO_PODE).some(SMS.pode);
+
   async function iniciar() {
-    if (!sb) { location.replace("index.html"); return; }
-    const s = await SMS.sessao();
-    if (!s) { location.replace("index.html"); return; }
-    if (await SMS.precisoTrocarSenha()) { location.replace("index.html#trocar-senha"); return; }
-    const { data: membro, error } = await sb.rpc("eh_membro");
-    if (!membro) {
-      document.querySelector("main").replaceChildren(SMS.semAcesso(s, error, "c-alerta erro"));
-      return;
-    }
-    await SMS.carregarPerfil();
-    // Central: só o ADM dono (08_central_dono.sql); outro ADM vai para o Painel, os demais para o Acompanhamento
-    if (!SMS.podeAbrir("central")) { location.replace(SMS.ehAdmin() ? "index.html" : "acompanhamento.html"); return; }
-    eu = s.user ? s.user.email : "";
-    const local = eu.split("@")[0].split(/[._-]+/).filter(Boolean);
-    $("#c-avatar").textContent = ((local[0] || "?")[0] + (local[1] ? local[1][0] : "")).toUpperCase();
-    $("#c-avatar").setAttribute("aria-label", "Conta " + eu);
-    $("#c-email").textContent = eu;
-    const menu = $("#c-menu-conta"), av = $("#c-avatar");
-    av.addEventListener("click", () => { menu.hidden = !menu.hidden; av.setAttribute("aria-expanded", String(!menu.hidden)); });
-    document.addEventListener("click", (e) => { if (!e.target.closest(".c-conta")) { menu.hidden = true; av.setAttribute("aria-expanded", "false"); } });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { menu.hidden = true; av.setAttribute("aria-expanded", "false"); av.focus(); } });
-    $("#c-sair").addEventListener("click", SMS.sair);
+    // o portal confere o login no servidor, a senha provisória e a permissão da tela, e monta o menu
+    const s = await SMS.iniciarPagina("central");
+    if (!s) return;
+    eu = (SMS.eu() && SMS.eu().email) || (s.user ? s.user.email : "");
 
     // interruptores
     $("#c-auto-bt").addEventListener("click", () => ligarAutomatico(!ligado()));
@@ -1245,7 +1234,7 @@
     SMS.vigiarSistema((e) => { const mudou = e.estado !== sist.estado || !!(e.v || {}).so_conferir !== !!sist.v.so_conferir; sist = { estado: e.estado, v: e.v || {} }; if (mudou) recarregarLogo(); else desenhar(); });
     sb.channel("central-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, recarregarLogo).subscribe();
     window.addEventListener("hashchange", lerHash);
-    mostrarPasso("pdf");
+    mostrarPasso(Object.keys(PASSO_PODE).find((p) => SMS.pode(PASSO_PODE[p])) || "pdf");
     await recarregar();
     lerHash();
     retomarLeitura();
