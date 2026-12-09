@@ -11,7 +11,7 @@
   let agenda = {};         // robo_status.info.agenda
   let chaveRobo = null;    // robo_status.info.chave = { id, jwk } (chave PÚBLICA do robô)
   let sistemaLigado = false;
-  const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"]];
+  const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"], ["gestao", "Portal de Gestão"]];
 
   // ================================================================== login
   // mensagens que outras páginas mandam pelo endereço (index.html#desativado, #sessao)
@@ -155,6 +155,7 @@
       kemis: k.ligado !== false || (autoLig && a.kemis !== false),
       asurre: autoLig && a.asurre !== false,
       gmail: b.ligado !== false && (confs.reef_email || {}).envio === "gmail",   // no Automático/Outlook o Gmail é opcional
+      gestao: (confs.pendencias_auto || {}).ligado !== false,   // pendências: as listas vêm do portal de Gestão
     };
     return ACESSOS.filter(([sec]) => precisa[sec] && estadoAcesso(sec).classe !== "ok").map(([, nome]) => nome);
   }
@@ -268,9 +269,10 @@
         prox: proximaSemanal(at.dia || 1, at.hora || "06:00"), rodar: rodarAtivos },
       { inc: pe.ligado !== false, titulo: "Pendências do portal de Gestão", ult: ultimaPendencias(),
         texto: `Dias úteis às ${pe.hora || "07:30"}`,
-        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer 30/90 (e-mail)", pe.sem_emissor !== false && "sem emissor"]
+        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "CBSP/T-HUET a vencer (e-mail)",
+          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
-        dicaDetalhe: "Vencidos: certificado válido no OneDrive/ATIVOS, Asurre ou Kemis. A vencer: fornecedores; sem nada vai no e-mail. Sem emissor: OCR do certificado do cadastro.",
+        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos: certificado válido no portal. CBSP/T-HUET a vencer: fornecedores; sem nada vai no e-mail. Declarações CBSP/CPSO: definitivo no OneDrive ou fornecedores. Sem emissor: OCR + lista de emissores do VLP.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
@@ -305,7 +307,7 @@
   }
 
   // ---- Pendências do portal de Gestão (robô: pendencias.py) – 1 vez por dia útil
-  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "sem_emissor"];
+  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor"];
   function ultimaPendencias() {
     return ACOES_PENDENCIAS.map((a) => ultimas[`automacao/${a}`]).filter(Boolean)
       .sort((x, y) => (x.criado_em < y.criado_em ? 1 : -1))[0];
@@ -331,7 +333,7 @@
     if (!acoes.length) return avisar("Marque pelo menos uma rotina em Configurações > Pendências do portal de Gestão.", "erro");
     if (!(await SMS.confirmar({
       titulo: "Rodar agora: Pendências do portal de Gestão?",
-      texto: "Vencidos: procura certificado válido no OneDrive/ATIVOS, Asurre e Kemis. A vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Sem emissor: lê o certificado do cadastro (OCR).",
+      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos: certificado válido no portal. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Declarações CBSP/CPSO: procura o definitivo no OneDrive e nos fornecedores. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
       detalhes: [["Rotinas", acoes.map((a) => SMS.nomeAcao({ sistema: "automacao", acao: a })).join("; ")],
         ["E-mail", pe.email || "administrativo.sms@fratellicosulich.com.br"],
         ["Modo", teste ? "teste (só confere: não grava nem envia e-mail)" : "GRAVA no VLP e envia o e-mail"]],
@@ -406,6 +408,7 @@
     $("#c-pend-limite").value = pe.limite_emissor || 150;
     $("#c-pend-vencidos").checked = pe.vencidos !== false;
     $("#c-pend-avencer").checked = pe.a_vencer !== false;
+    $("#c-pend-decl").checked = pe.declaracoes !== false;
     $("#c-pend-emissor").checked = pe.sem_emissor !== false;
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
@@ -434,8 +437,9 @@
       dia: entre($("#c-ativos-dia").value, 1, 7, 1), hora: $("#c-ativos-hora").value || "06:00" };
     const pend = { ...(confs.pendencias_auto || {}), ligado: $("#c-pend-inc").checked, hora: $("#c-pend-hora").value || "07:30",
       email: $("#c-pend-email").value.trim(), limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
-      vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked, sem_emissor: $("#c-pend-emissor").checked };
-    if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos "a vencer" sem agendamento.', "erro");
+      vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked,
+      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked };
+    if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos CBSP/T-HUET sem renovação.', "erro");
     const bt = $("#bt-salvar-config");
     bt.disabled = true;
     let ok = true;

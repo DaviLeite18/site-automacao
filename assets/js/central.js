@@ -123,7 +123,7 @@
   // ------------------------------------------------------------------ acessos (mesma regra do Painel)
   const ACESSOS = [["vlp", "VLP", "nosso sistema — onde o robô grava"], ["kemis", "Kemis", "fornecedor · cursos e certificados"],
     ["asurre", "Asurre", "fornecedor · cursos e certificados"], ["microsoft", "SharePoint", "documentos de fornecedores (conta Microsoft)"],
-    ["gmail", "Gmail", "envia o e-mail da REEF"]];
+    ["gmail", "Gmail", "envia o e-mail da REEF"], ["gestao", "Portal de Gestão", "lista das pendências (vencidos, a vencer, sem emissor)"]];
   function estadoAcesso(sec) {
     const a = (confs.acessos || {})[sec] || {};
     if (!a.usuario || !a.senha) {
@@ -139,7 +139,8 @@
     const k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {};
     const autoLig = a.ligado !== false;
     return { vlp: true, kemis: k.ligado !== false || (autoLig && a.kemis !== false), asurre: autoLig && a.asurre !== false,
-      gmail: (confs.reef_auto_busca || {}).ligado !== false && (confs.reef_email || {}).envio === "gmail" };
+      gmail: (confs.reef_auto_busca || {}).ligado !== false && (confs.reef_email || {}).envio === "gmail",
+      gestao: (confs.pendencias_auto || {}).ligado !== false };
   }
 
   // ------------------------------------------------------------------ vistos ("Marcar como visto" / "Está certo")
