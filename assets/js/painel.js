@@ -142,7 +142,7 @@
     if (b.ligado !== false && !((confs.reef_email || {}).para || "").trim()) p.push("preencha o destinatário do e-mail da REEF");
     if (a.ligado !== false && !(a.kemis !== false || a.asurre !== false || a.sharepoint !== false)) p.push("marque ao menos uma origem da Automação");
     if (b.ligado === false && k.ligado === false && a.ligado === false && (confs.reef_auto_prazo || {}).ligado === false
-        && (confs.ativos_auto || {}).ligado === false) p.push("inclua pelo menos uma parte no automático");
+        && (confs.ativos_auto || {}).ligado === false && (confs.pendencias_auto || {}).ligado === false) p.push("inclua pelo menos uma parte no automático");
     return p;
   }
 
@@ -249,7 +249,7 @@
   let ultimas = {};
   function desenharRotina() {
     const b = confs.reef_auto_busca || {}, k = confs.reef_auto_kemis || {}, a = confs.automacao_auto || {}, e = confs.reef_email || {};
-    const pz = confs.reef_auto_prazo || {}, at = confs.ativos_auto || {};
+    const pz = confs.reef_auto_prazo || {}, at = confs.ativos_auto || {}, pe = confs.pendencias_auto || {};
     const origens = [a.kemis !== false && "Kemis", a.asurre !== false && "Asurre", a.sharepoint !== false && "SharePoint"].filter(Boolean).join(", ");
     const itens = [
       { inc: b.ligado !== false, titulo: "REEF", ult: ultimas["reef/buscar"],
@@ -266,6 +266,12 @@
         texto: `Toda ${DIAS_SEMANA[at.dia || 1]} às ${at.hora || "06:00"}`, detalhe: "Certificado na pasta ATIVOS do SharePoint",
         dicaDetalhe: "Quem está ativo no VLP sem CBSP ou T-HUET: o robô procura o certificado na pasta ATIVOS do SharePoint.",
         prox: proximaSemanal(at.dia || 1, at.hora || "06:00"), rodar: rodarAtivos },
+      { inc: pe.ligado !== false, titulo: "Pendências do portal de Gestão", ult: ultimaPendencias(),
+        texto: `Dias úteis às ${pe.hora || "07:30"}`,
+        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer 30/90 (e-mail)", pe.sem_emissor !== false && "sem emissor"]
+          .filter(Boolean).join(", ") || "nenhuma rotina marcada",
+        dicaDetalhe: "Vencidos: certificado válido no OneDrive/ATIVOS, Asurre ou Kemis. A vencer: fornecedores; sem nada vai no e-mail. Sem emissor: OCR do certificado do cadastro.",
+        prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
     const proxima = (i) => !i.inc ? el("b", { class: "parado", text: "fora do automático" })
@@ -293,6 +299,49 @@
     }))) return;
     try {
       await SMS.criarTarefa("automacao", "ativos", { conferir: teste });
+      avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
+      carregarTarefas();
+    } catch (e) { /* criarTarefa já avisou */ }
+  }
+
+  // ---- Pendências do portal de Gestão (robô: pendencias.py) – 1 vez por dia útil
+  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "sem_emissor"];
+  function ultimaPendencias() {
+    return ACOES_PENDENCIAS.map((a) => ultimas[`automacao/${a}`]).filter(Boolean)
+      .sort((x, y) => (x.criado_em < y.criado_em ? 1 : -1))[0];
+  }
+  function proximaDiaUtil(hora) {
+    if (!sistemaLigado) return "—";
+    const [h, m] = String(hora || "07:30").split(":").map(Number);
+    const agora = new Date();
+    const alvo = new Date(agora); alvo.setHours(h || 0, m || 0, 0, 0);
+    const util = (d) => (d.getDay() || 7) <= 5;
+    const feitaHoje = agenda.pendencias_dia === SMS.isoLocal(agora) || (agenda.pendencias_dia === undefined && alvo <= agora);
+    if (!util(alvo) || feitaHoje) {
+      do { alvo.setDate(alvo.getDate() + 1); } while (!util(alvo));
+    } else if (alvo <= agora) return "em instantes";
+    const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
+    if (SMS.isoLocal(alvo) === SMS.isoLocal(agora) || SMS.isoLocal(alvo) === SMS.isoLocal(amanha)) return textoProxima(alvo);
+    return `${DIAS_SEMANA[alvo.getDay() || 7]} ${pad(alvo.getDate())}/${pad(alvo.getMonth() + 1)} às ${horaDe(alvo)}`;
+  }
+  async function rodarPendencias() {
+    const pe = confs.pendencias_auto || {};
+    const teste = sistemaLigado ? !!((await SMS.lerConfig("sistema")).valor || {}).so_conferir : $("#so-conferir").checked;
+    const acoes = ACOES_PENDENCIAS.filter((a) => pe[a] !== false);
+    if (!acoes.length) return avisar("Marque pelo menos uma rotina em Configurações > Pendências do portal de Gestão.", "erro");
+    if (!(await SMS.confirmar({
+      titulo: "Rodar agora: Pendências do portal de Gestão?",
+      texto: "Vencidos: procura certificado válido no OneDrive/ATIVOS, Asurre e Kemis. A vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Sem emissor: lê o certificado do cadastro (OCR).",
+      detalhes: [["Rotinas", acoes.map((a) => SMS.nomeAcao({ sistema: "automacao", acao: a })).join("; ")],
+        ["E-mail", pe.email || "administrativo.sms@fratellicosulich.com.br"],
+        ["Modo", teste ? "teste (só confere: não grava nem envia e-mail)" : "GRAVA no VLP e envia o e-mail"]],
+      confirmar: "Rodar agora",
+    }))) return;
+    try {
+      for (const a of acoes) {
+        const extra = a === "a_vencer" && pe.email ? { email: pe.email } : a === "sem_emissor" && pe.limite_emissor ? { limite: pe.limite_emissor } : {};
+        await SMS.criarTarefa("automacao", a, { conferir: teste, ...extra });
+      }
       avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
       carregarTarefas();
     } catch (e) { /* criarTarefa já avisou */ }
@@ -350,6 +399,14 @@
     $("#c-ativos-inc").checked = at.ligado !== false;
     $("#c-ativos-dia").value = String(at.dia || 1);
     $("#c-ativos-hora").value = at.hora || "06:00";
+    const pe = confs.pendencias_auto || {};
+    $("#c-pend-inc").checked = pe.ligado !== false;
+    $("#c-pend-hora").value = pe.hora || "07:30";
+    $("#c-pend-email").value = pe.email || "administrativo.sms@fratellicosulich.com.br";
+    $("#c-pend-limite").value = pe.limite_emissor || 150;
+    $("#c-pend-vencidos").checked = pe.vencidos !== false;
+    $("#c-pend-avencer").checked = pe.a_vencer !== false;
+    $("#c-pend-emissor").checked = pe.sem_emissor !== false;
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
     desenharRotina();
@@ -375,11 +432,15 @@
     if (prazo.ligado && (!prazo.titulo || !prazo.texto)) return avisar("Preencha o título e o texto da mensagem de cobrança.", "erro");
     const ativos = { ...(confs.ativos_auto || {}), ligado: $("#c-ativos-inc").checked,
       dia: entre($("#c-ativos-dia").value, 1, 7, 1), hora: $("#c-ativos-hora").value || "06:00" };
+    const pend = { ...(confs.pendencias_auto || {}), ligado: $("#c-pend-inc").checked, hora: $("#c-pend-hora").value || "07:30",
+      email: $("#c-pend-email").value.trim(), limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
+      vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked, sem_emissor: $("#c-pend-emissor").checked };
+    if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos "a vencer" sem agendamento.', "erro");
     const bt = $("#bt-salvar-config");
     bt.disabled = true;
     let ok = true;
     for (const [chave, valor] of [["reef_auto_busca", busca], ["reef_email", email], ["reef_auto_kemis", kemis], ["automacao_auto", auto],
-      ["reef_auto_prazo", prazo], ["ativos_auto", ativos]]) {
+      ["reef_auto_prazo", prazo], ["ativos_auto", ativos], ["pendencias_auto", pend]]) {
       const { data, error } = await sb.from("configuracoes").update({ valor }).eq("chave", chave).select();
       if (error || !data || !data.length) {
         ok = false;
@@ -563,9 +624,9 @@
     const [{ data }, { data: at }] = await Promise.all([
       sb.from("tarefas").select("sistema,acao,status,criado_em").eq("automatica", true)
         .in("acao", ["buscar", "kemis", "executar", "cobrar"]).order("criado_em", { ascending: false }).limit(30),
-      // ativos: a última, automática ou pedida pelo "Rodar agora"
-      sb.from("tarefas").select("sistema,acao,status,criado_em").eq("sistema", "automacao").eq("acao", "ativos")
-        .order("criado_em", { ascending: false }).limit(1),
+      // ativos e pendências do portal: a última, automática ou pedida pelo "Rodar agora"
+      sb.from("tarefas").select("sistema,acao,status,criado_em").eq("sistema", "automacao")
+        .in("acao", ["ativos", ...ACOES_PENDENCIAS]).order("criado_em", { ascending: false }).limit(20),
     ]);
     ultimas = {};
     for (const t of [...(data || []), ...(at || [])]) { const k = `${t.sistema}/${t.acao}`; if (!ultimas[k]) ultimas[k] = t; }

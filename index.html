@@ -227,6 +227,21 @@
               </div>
               <p class="dica">1 vez por semana. Todo ativo do VLP sem nenhum CBSP ou T-HUET com pasta em ATIVOS: acha o certificado válido no SharePoint e lança no VLP (sem fornecedor no PDF, fica para conferir). Leva cerca de 1 hora.</p>
             </fieldset>
+            <fieldset class="bloco">
+              <legend>Pendências do portal de Gestão</legend>
+              <label class="marca-opcao"><input type="checkbox" id="c-pend-inc"> Incluir no automático</label>
+              <div class="campos">
+                <label class="campo"><span>Horário (dias úteis)</span><input type="time" id="c-pend-hora"></label>
+                <label class="campo largo"><span>E-mail dos "a vencer" sem agendamento</span><input type="email" id="c-pend-email" maxlength="200"></label>
+                <label class="campo"><span>Documentos sem emissor por dia</span><input type="number" id="c-pend-limite" min="10" max="1000" step="10"></label>
+              </div>
+              <div class="marcas">
+                <label class="marca-opcao"><input type="checkbox" id="c-pend-vencidos"> Vencidos: procurar certificado válido (OneDrive/ATIVOS, Asurre, Kemis) e lançar</label>
+                <label class="marca-opcao"><input type="checkbox" id="c-pend-avencer"> A vencer em 30/90 dias: conferir fornecedores e mandar o e-mail</label>
+                <label class="marca-opcao"><input type="checkbox" id="c-pend-emissor"> Documentos sem emissor: ler o certificado (OCR) e gravar o emissor</label>
+              </div>
+              <p class="dica">Segunda a sexta, 1 vez por dia. Antes de tudo confere a Solicitação de curso e o cadastro do colaborador no VLP; desligado não entra. Emissor só é gravado quando o nome lido bate com a lista de emissores do VLP; o resto fica para conferir.</p>
+            </fieldset>
           </div>
           <div class="botoes">
             <button class="bt primario" id="bt-salvar-config" type="button"><span class="icone i-salvar" aria-hidden="true"></span> Salvar configurações</button>

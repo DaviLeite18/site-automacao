@@ -63,6 +63,19 @@
   RESULTADOS["reef/lancar"] = RESULTADOS["reef/enviar"];
   RESULTADOS["automacao/anexar"] = RESULTADOS["automacao/executar"];
   RESULTADOS["automacao/ativos"] = RESULTADOS["automacao/executar"];
+  // pendências do portal de Gestão (pendencias.py): mesma tabela, com as ações próprias
+  RESULTADOS["automacao/vencidos"] = {
+    ...RESULTADOS["automacao/executar"],
+    classe: (l) => {
+      const a = l.acao || "";
+      if (a === "ERRO") return "erro";
+      if (GRAVOU.test(a) || /^Emissor gravado/.test(a)) return "ok";
+      if (/^(Pendente|Conferir|Para conferir|Não encontrado|Sem certificado|Sem agendamento|Criaria|Passaria|Atualizaria|Gravaria)/.test(a)) return "atencao";
+      return "neutra";
+    },
+  };
+  RESULTADOS["automacao/a_vencer"] = RESULTADOS["automacao/vencidos"];
+  RESULTADOS["automacao/sem_emissor"] = RESULTADOS["automacao/vencidos"];
 
   function chips(t) {
     const r = t.resumo || {};
@@ -86,6 +99,17 @@
       ["Próximo passo", "conferir e enviar em Certificados (OCR)"]];
     if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
+    const modo = r.conferir_modo ? [["Modo", "só conferir (nada gravado)", "atencao"]] : [];
+    if (k === "automacao/vencidos") return [["Vencidos", r.total ?? 0], ["Lançados no VLP", r.lancados ?? 0, r.lancados ? "ok" : ""],
+      ["Sem certificado válido", r.sem_certificado ?? 0, r.sem_certificado ? "atencao" : ""], ["Já tratados", r.ja_tratados ?? 0],
+      ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+    if (k === "automacao/a_vencer") return [["Período", r.periodo || "—"], ["A vencer", r.total ?? 0], ["Lançados (curso novo)", r.lancados ?? 0, r.lancados ? "ok" : ""],
+      ["Já tratados", r.ja_tratados ?? 0], ["Sem nada (no e-mail)", r.no_email ?? 0, r.no_email ? "atencao" : ""],
+      ["E-mail", r.email || "—"], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+    if (k === "automacao/sem_emissor") return [["Sem emissor", r.total ?? 0], ["Emissor gravado", r.gravados ?? 0, r.gravados ? "ok" : ""],
+      ["Para conferir", (r.conferir ?? 0) + (r.sem_pdf ?? 0), (r.conferir || r.sem_pdf) ? "atencao" : ""],
+      ["Ficam p/ próxima rodada", Math.max((r.total ?? 0) - (r.pulados ?? 0) - (r.gravados ?? 0) - (r.conferir ?? 0) - (r.sem_pdf ?? 0) - (r.erros ?? 0), 0)],
+      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     return [];
   }
   const errosItens = (t) => ((t.resumo || {}).erros || 0);

@@ -23,6 +23,9 @@
     "automacao/procurar_sp": "Procurar no SharePoint (Faltando no VLP)",
     "automacao/executar": "Externos",
     "automacao/ativos": "Ativos sem CBSP/T-HUET",
+    "automacao/vencidos": "Vencidos → certificado válido",
+    "automacao/a_vencer": "A vencer 30/90 dias (e-mail)",
+    "automacao/sem_emissor": "Documentos sem emissor (OCR)",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
 
@@ -273,11 +276,12 @@
     "automacao/executar": ["automacao.pedir", "painel.controlar"], "automacao/ativos": ["painel.controlar"],
     "automacao/ler_arquivos": ["certificados.enviar"], "automacao/anexar": ["certificados.enviar"],
     "automacao/procurar_sp": ["certificados.enviar"],
+    "automacao/vencidos": ["painel.controlar"], "automacao/a_vencer": ["painel.controlar"], "automacao/sem_emissor": ["painel.controlar"],
   };
   const CONFIG_PODE = {
     sistema: ["painel.controlar"], kemis_codigo: ["painel.controlar"], acessos: ["painel.acessos"],
     reef_auto_busca: ["painel.configurar"], reef_auto_kemis: ["painel.configurar"], automacao_auto: ["painel.configurar"],
-    reef_auto_prazo: ["painel.configurar"], ativos_auto: ["painel.configurar"], reef_email: ["painel.configurar", "reef.pedir"],
+    reef_auto_prazo: ["painel.configurar"], ativos_auto: ["painel.configurar"], pendencias_auto: ["painel.configurar"], reef_email: ["painel.configurar", "reef.pedir"],
     msg_tratados: ["acompanhamento.tratar", "central.ver"],
   };
 
@@ -622,6 +626,9 @@
     if (k === "reef/lancar") return (r.criar ? `${r.criadas ?? 0} criada(s)` : `${r.a_lancar ?? 0} para lançar`) + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "reef/kemis") return `${r.aprovados ?? 0} aprovados, ${r.atualizados ?? 0} → Apto` + (r.erros ? `, ${r.erros} com erro` : "");
     if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return `${r.gravados ?? 0} gravado(s), ${r.pendentes ?? 0} pendente(s), ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/vencidos") return `${r.lancados ?? 0} lançado(s), ${r.sem_certificado ?? 0} sem certificado válido, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/a_vencer") return `${r.no_email ?? 0} no e-mail, ${r.lancados ?? 0} lançado(s), ${r.ja_tratados ?? 0} já tratado(s)` + (r.email ? ` – ${r.email}` : "");
+    if (k === "automacao/sem_emissor") return `${r.gravados ?? 0} emissor(es), ${(r.conferir ?? 0) + (r.sem_pdf ?? 0)} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/procurar_sp") return r.erro_geral || `${r.achados ?? 0} achado(s) de ${r.total ?? 0}; ${r.sem_pasta ?? 0} sem pasta, ${r.sem_arquivo ?? 0} sem arquivo – confira em Faltando no VLP`;
     if (k === "automacao/ler_arquivos") return `${r.total ?? 0} PDF(s) lido(s)` + (r.conferir_leitura ? `, ${r.conferir_leitura} para conferir` : "") + " – confira em Certificados (OCR)";
     if (k === "reef/cobrar") return `${r.datas_acertadas ?? 0} data(s) acertada(s), ${r.cobrados ?? 0} cobrado(s); ${r.lidas ?? 0} leram, ${r.nao_lidas ?? 0} não leram`;
