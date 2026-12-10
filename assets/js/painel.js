@@ -270,9 +270,9 @@
       { inc: pe.ligado !== false, titulo: "Pendências do portal de Gestão", ult: ultimaPendencias(),
         texto: `Dias úteis às ${pe.hora || "07:30"}`,
         detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "CBSP/T-HUET a vencer (e-mail)",
-          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor"]
+          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
-        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos: certificado válido no portal. CBSP/T-HUET a vencer: fornecedores; sem nada vai no e-mail. Declarações CBSP/CPSO: definitivo no OneDrive ou fornecedores. Sem emissor: OCR + lista de emissores do VLP.",
+        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS/DRAKE), Asurre ou Kemis. CBSP/T-HUET a vencer: fornecedores; sem nada vai no e-mail. Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir).",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
@@ -307,7 +307,7 @@
   }
 
   // ---- Pendências do portal de Gestão (robô: pendencias.py) – 1 vez por dia útil
-  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor"];
+  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao"];
   function ultimaPendencias() {
     return ACOES_PENDENCIAS.map((a) => ultimas[`automacao/${a}`]).filter(Boolean)
       .sort((x, y) => (x.criado_em < y.criado_em ? 1 : -1))[0];
@@ -333,7 +333,7 @@
     if (!acoes.length) return avisar("Marque pelo menos uma rotina em Configurações > Pendências do portal de Gestão.", "erro");
     if (!(await SMS.confirmar({
       titulo: "Rodar agora: Pendências do portal de Gestão?",
-      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos: certificado válido no portal. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Declarações CBSP/CPSO: procura o definitivo no OneDrive e nos fornecedores. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
+      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS/DRAKE), Asurre ou Kemis. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Declarações CBSP/CPSO vencendo: procura o definitivo no OneDrive e nos fornecedores; no cadastro do colaborador cria a restrição (se ainda não houver) e o documento com o PDF. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
       detalhes: [["Rotinas", acoes.map((a) => SMS.nomeAcao({ sistema: "automacao", acao: a })).join("; ")],
         ["E-mail", pe.email || "administrativo.sms@fratellicosulich.com.br"],
         ["Modo", teste ? "teste (só confere: não grava nem envia e-mail)" : "GRAVA no VLP e envia o e-mail"]],
@@ -409,6 +409,7 @@
     $("#c-pend-vencidos").checked = pe.vencidos !== false;
     $("#c-pend-avencer").checked = pe.a_vencer !== false;
     $("#c-pend-decl").checked = pe.declaracoes !== false;
+    $("#c-pend-restricao").checked = pe.sem_restricao !== false;
     $("#c-pend-emissor").checked = pe.sem_emissor !== false;
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
@@ -438,7 +439,7 @@
     const pend = { ...(confs.pendencias_auto || {}), ligado: $("#c-pend-inc").checked, hora: $("#c-pend-hora").value || "07:30",
       email: $("#c-pend-email").value.trim(), limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
       vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked,
-      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked };
+      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked, sem_restricao: $("#c-pend-restricao").checked };
     if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos CBSP/T-HUET sem renovação.', "erro");
     const bt = $("#bt-salvar-config");
     bt.disabled = true;

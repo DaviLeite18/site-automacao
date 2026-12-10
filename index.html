@@ -244,10 +244,11 @@
                 <label class="campo"><span>Documentos sem emissor por dia</span><input type="number" id="c-pend-limite" min="10" max="1000" step="10"></label>
               </div>
               <div class="marcas">
-                <label class="marca-opcao"><input type="checkbox" id="c-pend-vencidos"> Vencidos: certificado válido no portal → vincular no VLP</label>
+                <label class="marca-opcao"><input type="checkbox" id="c-pend-vencidos"> Vencidos do portal: procurar certificado válido (OneDrive ATIVOS/DRAKE, Asurre, Kemis) e lançar no VLP</label>
                 <label class="marca-opcao"><input type="checkbox" id="c-pend-avencer"> CBSP e T-HUET a vencer em 30/90 dias: conferir fornecedores e mandar o e-mail</label>
-                <label class="marca-opcao"><input type="checkbox" id="c-pend-decl"> Declarações de CBSP/CPSO: procurar o definitivo (OneDrive, fornecedores) e lançar</label>
+                <label class="marca-opcao"><input type="checkbox" id="c-pend-decl"> Declarações de CBSP/CPSO vencendo: procurar o definitivo (OneDrive, fornecedores) e pôr no cadastro (restrição + documento com PDF)</label>
                 <label class="marca-opcao"><input type="checkbox" id="c-pend-emissor"> Documentos sem emissor: ler o certificado (OCR), comparar com a lista do VLP e gravar</label>
+                <label class="marca-opcao"><input type="checkbox" id="c-pend-restricao"> Documentos sem restrição: ligar o documento do cadastro à restrição do curso (cria a restrição se não existir)</label>
               </div>
               <p class="dica">Segunda a sexta, 1 vez por dia. As listas vêm do portal de Gestão (precisa do acesso "Portal de Gestão" em Acessos do robô) e tudo é gravado no VLP. Desligado não entra; afastado por INSS/atestado fica fora do e-mail (férias entra com a data de volta). Emissor que não bate com a lista do VLP fica como divergência para revisar.</p>
             </fieldset>
