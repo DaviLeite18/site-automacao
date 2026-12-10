@@ -11,7 +11,7 @@
   let agenda = {};         // robo_status.info.agenda
   let chaveRobo = null;    // robo_status.info.chave = { id, jwk } (chave PÚBLICA do robô)
   let sistemaLigado = false;
-  const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"], ["gestao", "Portal de Gestão"]];
+  const ACESSOS = [["vlp", "VLP"], ["kemis", "Kemis"], ["asurre", "Asurre"], ["drake", "Drake"], ["microsoft", "Conta Microsoft"], ["gmail", "Gmail"], ["gestao", "Portal de Gestão"]];
 
   // ================================================================== login
   // mensagens que outras páginas mandam pelo endereço (index.html#desativado, #sessao)
@@ -272,7 +272,7 @@
         detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "CBSP/T-HUET a vencer (e-mail)",
           pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
-        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS/DRAKE), Asurre ou Kemis. CBSP/T-HUET a vencer: fornecedores; sem nada vai no e-mail. Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir).",
+        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. CBSP/T-HUET a vencer: fornecedores; sem nada vai no e-mail. Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir).",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
@@ -333,7 +333,7 @@
     if (!acoes.length) return avisar("Marque pelo menos uma rotina em Configurações > Pendências do portal de Gestão.", "erro");
     if (!(await SMS.confirmar({
       titulo: "Rodar agora: Pendências do portal de Gestão?",
-      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS/DRAKE), Asurre ou Kemis. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Declarações CBSP/CPSO vencendo: procura o definitivo no OneDrive e nos fornecedores; no cadastro do colaborador cria a restrição (se ainda não houver) e o documento com o PDF. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
+      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Declarações CBSP/CPSO vencendo: procura o definitivo no OneDrive e nos fornecedores; no cadastro do colaborador cria a restrição (se ainda não houver) e o documento com o PDF. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
       detalhes: [["Rotinas", acoes.map((a) => SMS.nomeAcao({ sistema: "automacao", acao: a })).join("; ")],
         ["E-mail", pe.email || "administrativo.sms@fratellicosulich.com.br"],
         ["Modo", teste ? "teste (só confere: não grava nem envia e-mail)" : "GRAVA no VLP e envia o e-mail"]],

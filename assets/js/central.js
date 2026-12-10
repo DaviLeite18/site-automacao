@@ -122,7 +122,7 @@
 
   // ------------------------------------------------------------------ acessos (mesma regra do Painel)
   const ACESSOS = [["vlp", "VLP", "nosso sistema — onde o robô grava"], ["kemis", "Kemis", "fornecedor · cursos e certificados"],
-    ["asurre", "Asurre", "fornecedor · cursos e certificados"], ["microsoft", "SharePoint", "documentos de fornecedores (conta Microsoft)"],
+    ["asurre", "Asurre", "fornecedor · cursos e certificados"], ["drake", "Drake", "documentos dos colaboradores (certificados)"], ["microsoft", "SharePoint", "documentos de fornecedores (conta Microsoft)"],
     ["gmail", "Gmail", "envia o e-mail da REEF"], ["gestao", "Portal de Gestão", "lista das pendências (vencidos, a vencer, sem emissor)"]];
   function estadoAcesso(sec) {
     const a = (confs.acessos || {})[sec] || {};
