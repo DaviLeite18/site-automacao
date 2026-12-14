@@ -77,6 +77,7 @@
   RESULTADOS["automacao/a_vencer"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/declaracoes"] = RESULTADOS["automacao/vencidos"];
 RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
+  RESULTADOS["automacao/faltando"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/sem_emissor"] = RESULTADOS["automacao/vencidos"];
 
   function chips(t) {
@@ -107,7 +108,12 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
       ["Sem certificado válido", r.sem_certificado ?? 0, r.sem_certificado ? "atencao" : ""],
       ["Para conferir", (r.conferir ?? 0) + (r.fora_do_robo ?? 0), (r.conferir || r.fora_do_robo) ? "atencao" : ""],
       ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
-    if (k === "automacao/a_vencer") return [["CBSP/T-HUET a vencer", r.total ?? 0], ["Lançados (curso novo)", r.lancados ?? 0, r.lancados ? "ok" : ""],
+    if (k === "automacao/faltando") return [["Faltando no cadastro", r.total ?? 0], ["Lançados no cadastro", r.lancados ?? 0, r.lancados ? "ok" : ""],
+      ["Agendados no fornecedor", r.agendados ?? 0], ["Já tratados", r.ja_tratados ?? 0],
+      ["Sem certificado válido", r.sem_certificado ?? 0, r.sem_certificado ? "atencao" : ""],
+      ["Para conferir", (r.conferir ?? 0) + (r.fora_do_robo ?? 0), (r.conferir || r.fora_do_robo) ? "atencao" : ""],
+      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+    if (k === "automacao/a_vencer") return [["Treinamentos a vencer", r.total ?? 0], ["Lançados (curso novo)", r.lancados ?? 0, r.lancados ? "ok" : ""],
       ["Renovação no fornecedor", r.ja_tratados ?? 0], ["Sem renovação (no e-mail)", r.no_email ?? 0, r.no_email ? "atencao" : ""],
       ["Com solicitação no VLP (data no e-mail)", r.com_solicitacao ?? 0],
       ["Afastados (fora)", r.afastados ?? 0], ["E-mail", r.email || "—"], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);

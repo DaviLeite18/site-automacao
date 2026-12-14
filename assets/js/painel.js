@@ -269,10 +269,10 @@
         prox: proximaSemanal(at.dia || 1, at.hora || "06:00"), rodar: rodarAtivos },
       { inc: pe.ligado !== false, titulo: "Pendências do portal de Gestão", ult: ultimaPendencias(),
         texto: `Dias úteis às ${pe.hora || "07:30"}`,
-        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "CBSP/T-HUET a vencer (e-mail)",
-          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição"]
+        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer – CBSP/T-HUET e outros (e-mail)",
+          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição", pe.faltando === true && "faltando no cadastro"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
-        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. CBSP/T-HUET a vencer: fornecedores; sem nada vai no e-mail. Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir).",
+        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com planilha de 2 abas. Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
@@ -307,7 +307,9 @@
   }
 
   // ---- Pendências do portal de Gestão (robô: pendencias.py) – 1 vez por dia útil
-  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao"];
+  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao", "faltando"];
+  // "faltando" é grande: só entra se estiver marcada (as outras entram se não estiverem desmarcadas)
+  const pendLigada = (pe, a) => (a === "faltando" ? pe[a] === true : pe[a] !== false);
   function ultimaPendencias() {
     return ACOES_PENDENCIAS.map((a) => ultimas[`automacao/${a}`]).filter(Boolean)
       .sort((x, y) => (x.criado_em < y.criado_em ? 1 : -1))[0];
@@ -329,7 +331,7 @@
   async function rodarPendencias() {
     const pe = confs.pendencias_auto || {};
     const teste = sistemaLigado ? !!((await SMS.lerConfig("sistema")).valor || {}).so_conferir : $("#so-conferir").checked;
-    const acoes = ACOES_PENDENCIAS.filter((a) => pe[a] !== false);
+    const acoes = ACOES_PENDENCIAS.filter((a) => pendLigada(pe, a));
     if (!acoes.length) return avisar("Marque pelo menos uma rotina em Configurações > Pendências do portal de Gestão.", "erro");
     if (!(await SMS.confirmar({
       titulo: "Rodar agora: Pendências do portal de Gestão?",
@@ -341,7 +343,8 @@
     }))) return;
     try {
       for (const a of acoes) {
-        const extra = a === "a_vencer" && pe.email ? { email: pe.email } : a === "sem_emissor" && pe.limite_emissor ? { limite: pe.limite_emissor } : {};
+        const extra = a === "a_vencer" && pe.email ? { email: pe.email } : a === "sem_emissor" && pe.limite_emissor ? { limite: pe.limite_emissor }
+          : a === "faltando" && pe.limite_faltando ? { limite: pe.limite_faltando } : {};
         await SMS.criarTarefa("automacao", a, { conferir: teste, ...extra });
       }
       avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
@@ -410,6 +413,8 @@
     $("#c-pend-avencer").checked = pe.a_vencer !== false;
     $("#c-pend-decl").checked = pe.declaracoes !== false;
     $("#c-pend-restricao").checked = pe.sem_restricao !== false;
+    $("#c-pend-faltando").checked = pe.faltando === true;
+    $("#c-pend-limite-faltando").value = pe.limite_faltando ?? 300;
     $("#c-pend-emissor").checked = pe.sem_emissor !== false;
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
@@ -439,8 +444,9 @@
     const pend = { ...(confs.pendencias_auto || {}), ligado: $("#c-pend-inc").checked, hora: $("#c-pend-hora").value || "07:30",
       email: $("#c-pend-email").value.trim(), limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
       vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked,
-      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked, sem_restricao: $("#c-pend-restricao").checked };
-    if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos CBSP/T-HUET sem renovação.', "erro");
+      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked, sem_restricao: $("#c-pend-restricao").checked,
+      faltando: $("#c-pend-faltando").checked, limite_faltando: entre($("#c-pend-limite-faltando").value, 0, 2000, 300) };
+    if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos treinamentos sem renovação.', "erro");
     const bt = $("#bt-salvar-config");
     bt.disabled = true;
     let ok = true;
