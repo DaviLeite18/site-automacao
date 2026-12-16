@@ -259,6 +259,7 @@
     { id: "painel", href: "index.html", txt: "Painel", icone: "painel", pode: "painel.ver" },
     { id: "central", href: "central.html", txt: "Central do robô", icone: "robo", pode: "central.ver", oculto: true },   // fora do menu (a tela continua no ar)
     { id: "acompanhamento", href: "acompanhamento.html", txt: "Acompanhamento", icone: "acompanhamento", pode: "acompanhamento.ver" },
+    { id: "observacao", href: "observacao.html", txt: "Observação", icone: "robo", pode: "acompanhamento.ver" },
     { id: "faltando", href: "faltando.html", txt: "Faltando no VLP", icone: "certificados", pode: "acompanhamento.ver" },
     { id: "solicitacao", href: "solicitacao.html", txt: "Solicitação de curso", icone: "reef", pode: "acompanhamento.ver" },
     { id: "robos", href: "robos.html", txt: "Robôs do VLP", icone: "robo", pode: "acompanhamento.ver" },
@@ -1297,7 +1298,7 @@
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sessaoValida, sair, semAcesso, mostrarSemAcesso,
     iniciarPagina, carregarPerfil, aplicarPermissoes, janelaSenha, chamarAdmin, eu: () => eu, pode, podeTarefa, podeConfig, podePedir, soLeitura,
     ehAdmin, selarErros, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
-    vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto,
+    vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto, traduzirLog,
     QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };
 })();

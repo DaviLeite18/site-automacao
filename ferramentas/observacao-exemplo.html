@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Observação – sala de exemplo</title>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/portal.css">
+  <link rel="stylesheet" href="../assets/css/observacao.css">
+</head>
+<body>
+<!--
+  Ferramenta de desenvolvimento (como o icones.html): mostra a tela Observação com dados INVENTADOS,
+  sem Supabase e sem login, para conferir o desenho da sala.
+  Abra com:  python -m http.server 8080 --directory web   →   http://localhost:8080/ferramentas/observacao-exemplo.html
+  Cenas:     ?cena=trabalhando (padrão) · ?cena=parado · ?cena=desligado
+  Só funciona no computador: publicado, o CSP do site (web\vercel.json) barra o <script> aqui de dentro.
+-->
+<script>
+  // ------------------------------------------------- Supabase de mentira (só o que a tela usa)
+  const AGORA = new Date();
+  const h = (min) => new Date(AGORA.getTime() - min * 60000).toISOString();
+  const TAREFAS = [
+    { id: "t1", sistema: "reef", acao: "kemis", status: "rodando", automatica: true, criado_em: h(6), iniciado_em: h(6),
+      progresso: { atual: 14, total: 52 }, criado_por_email: "robô" },
+    { id: "t2", sistema: "automacao", acao: "executar", status: "rodando", automatica: true, criado_em: h(4), iniciado_em: h(4),
+      progresso: { atual: 7, total: 31 }, criado_por_email: "robô" },
+    { id: "t3", sistema: "automacao", acao: "a_vencer", status: "rodando", automatica: true, criado_em: h(2), iniciado_em: h(2),
+      progresso: { atual: 3, total: 44 }, criado_por_email: "robô" },
+    { id: "t4", sistema: "automacao", acao: "declaracoes", status: "pendente", automatica: true, criado_em: h(1) },
+    { id: "t5", sistema: "reef", acao: "buscar", status: "pendente", automatica: false, criado_em: h(1), criado_por_email: "ana@exemplo" },
+    { id: "t6", sistema: "automacao", acao: "vencidos", status: "concluida", automatica: true, criado_em: h(70), terminado_em: h(52),
+      resumo: { total: 31, lancados: 12, erros: 0 } },
+    { id: "t7", sistema: "reef", acao: "cobrar", status: "erro", automatica: true, criado_em: h(190), terminado_em: h(180),
+      erro: "o Kemis pediu código de verificação" },
+  ];
+  const LOGS = [
+    { id: 1, tarefa_id: "t1", em: h(6), linha: "Começando: reef / kemis (pedido por robô; fila REEF / Kemis)." },
+    { id: 2, tarefa_id: "t1", em: h(5), linha: "Entrando no Kemis..." },
+    { id: 3, tarefa_id: "t1", em: h(5), linha: "Kemis ok." },
+    { id: 4, tarefa_id: "t1", em: h(4), linha: "=== KEMIS: aprovados do período ===" },
+    { id: 5, tarefa_id: "t1", em: h(3), linha: "(14/52)" },
+    { id: 6, tarefa_id: "t2", em: h(4), linha: "===== Automático: Kemis, Asurre e SharePoint, cursos de 01/12 a 16/12 – GRAVA =====" },
+    { id: 7, tarefa_id: "t2", em: h(3), linha: "Entrando no Asurre..." },
+    { id: 8, tarefa_id: "t2", em: h(2), linha: "AVISO: unidade não encontrada para MARIA DA SILVA" },
+    { id: 9, tarefa_id: "t3", em: h(2), linha: "=== VLP: treinamentos a vencer em 30 dias ===" },
+    { id: 10, tarefa_id: "t3", em: h(1), linha: "(3/44)" },
+    { id: 11, tarefa_id: "t7", em: h(181), linha: "ERRO: o Kemis pediu código de verificação" },
+  ];
+  const DADOS = { tarefas: TAREFAS, tarefa_logs: LOGS };
+
+  function consulta(linhas) {
+    const q = {};
+    for (const m of ["select", "neq", "gt", "lt", "lte", "limit", "or", "is", "not", "filter", "range"]) q[m] = () => q;
+    q.order = (c, o) => consulta(linhas.slice().sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (o && o.ascending === false ? -1 : 1)));
+    q.eq = (c, v) => consulta(linhas.filter((l) => l[c] === v));
+    q.in = (c, v) => consulta(linhas.filter((l) => v.includes(l[c])));
+    q.gte = (c, v) => consulta(linhas.filter((l) => String(l[c] || "") >= String(v)));
+    q.single = () => Object.assign(consulta(linhas), { um: true });
+    q.maybeSingle = q.single;
+    q.then = (ok, erro) => Promise.resolve({ data: q.um ? (linhas[0] || null) : linhas, error: null }).then(ok, erro);
+    return q;
+  }
+  const canal = { on: () => canal, subscribe: () => canal };
+  window.supabase = { createClient: () => ({ from: (t) => consulta(DADOS[t] || []), channel: () => canal, removeChannel: () => {} }) };
+  window.SMS_CONFIG = { supabaseUrl: "https://exemplo.supabase.co", supabaseAnonKey: "exemplo" };
+</script>
+<script src="../assets/js/comum.js"></script>
+<script>
+  // ------------------------------------------------- sem login, sem menu
+  // ?cena=trabalhando (padrão) · ?cena=parado · ?cena=desligado
+  const CENA = new URLSearchParams(location.search).get("cena") || "trabalhando";
+  SMS.iniciarPagina = async () => true;
+  SMS.vigiarRobo = (cb) => cb(
+    CENA === "desligado"
+      ? { estado: "desligado", texto: "Robô desligado", detalhe: "Exemplo.", r: { visto_em: h(40), info: {} } }
+      : CENA === "parado"
+        ? { estado: "ligado", texto: "Robô ligado", detalhe: "Exemplo.", r: { visto_em: new Date().toISOString(), info: { filas: {} } } }
+        : { estado: "ocupado", texto: "Robô trabalhando", detalhe: "Exemplo.",
+            r: { visto_em: new Date().toISOString(), tarefa: "t1", info: { filas: { reef: "t1", automacao: "t2", pendencias: "t3" } } } });
+  SMS.vigiarSistema = (cb) => cb(CENA === "desligado"
+    ? { estado: "desligado", texto: "Automático desligado", detalhe: "Exemplo.", v: { ligado: false } }
+    : { estado: "ligado", texto: "Automático ligado", detalhe: "Exemplo.", v: { ligado: true } });
+  if (CENA !== "trabalhando") for (const t of TAREFAS) if (t.status === "rodando") t.status = "concluida", t.terminado_em = h(20);
+
+  fetch("../observacao.html").then((r) => r.text()).then((txt) => {
+    const doc = new DOMParser().parseFromString(txt, "text/html");
+    const app = document.createElement("div");
+    app.id = "app";
+    app.append(doc.querySelector("main"));
+    document.body.prepend(app);
+    const s = document.createElement("script");
+    s.src = "../assets/js/observacao.js";
+    document.body.append(s);
+  });
+</script>
+</body>
+</html>

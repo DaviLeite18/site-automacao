@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Observação · Portal do SMS</title>
+  <link rel="icon" href="assets/img/fc.ico">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/portal.css">
+  <link rel="stylesheet" href="assets/css/observacao.css">
+</head>
+<body>
+  <main class="pagina">
+    <div class="cabeca">
+      <div>
+        <h1>Observação</h1>
+        <p>A sala do robô ao vivo. Cada bancada é uma das três filas que rodam ao mesmo tempo, e o balão mostra o passo
+          que ela está fazendo agora. É só para olhar: Iniciar e Parar ficam no Painel.</p>
+      </div>
+    </div>
+
+    <section class="cartao obs-cartao">
+      <div class="cartao-cab">
+        <h2><span class="icone i-robo" aria-hidden="true"></span>Sala do robô</h2>
+        <div class="resumo solto sem-espaco" id="obs-chips" aria-live="polite"></div>
+      </div>
+
+      <div class="obs-sala" id="obs-sala">
+        <div class="obs-parede" aria-hidden="true">
+          <div class="obs-janela"><i></i><i></i><i></i><i></i></div>
+          <div class="obs-quadro" id="obs-quadro"><span class="obs-quadro-tit">AUTOMÁTICO</span><span class="obs-quadro-est" id="obs-quadro-est">—</span></div>
+          <div class="obs-relogio" id="obs-relogio"><i class="obs-pont-h"></i><i class="obs-pont-m"></i><u></u></div>
+        </div>
+        <div class="obs-bancadas" id="obs-bancadas"></div>
+      </div>
+
+      <p class="dica" id="obs-rodape">Atualiza sozinho. Clique numa bancada para ver o andamento passo a passo.
+        Com o robô desligado a sala apaga e as tarefas esperam na mesa de entrada.</p>
+    </section>
+
+    <section class="cartao" id="obs-detalhe" hidden>
+      <div class="cartao-cab">
+        <h2 id="obs-detalhe-tit">Bancada</h2>
+        <div class="botoes junto">
+          <a class="bt pequeno linha" id="obs-ir" href="acompanhamento.html">Ver no Acompanhamento<span class="icone i-seta" aria-hidden="true"></span></a>
+          <button class="bt pequeno linha" type="button" id="obs-fechar"><span class="icone i-fechar" aria-hidden="true"></span>Fechar</button>
+        </div>
+      </div>
+      <p class="dica intro" id="obs-detalhe-faz"></p>
+      <div id="obs-detalhe-quadro"></div>
+      <p class="dica" id="obs-detalhe-vazio" hidden></p>
+    </section>
+
+    <section class="cartao">
+      <div class="cartao-cab">
+        <h2><span class="icone i-acompanhamento" aria-hidden="true"></span>Atividade</h2>
+        <p class="dica">O que as bancadas fizeram nos últimos minutos, em ordem: a mais nova em cima.</p>
+      </div>
+      <div class="obs-feed" id="obs-feed" role="log" aria-live="polite" aria-label="Atividade das bancadas"></div>
+      <p class="dica" id="obs-feed-vazio">Nada ainda. Quando o robô começar uma tarefa, os passos aparecem aqui.</p>
+    </section>
+  </main>
+
+  <script src="assets/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/comum.js"></script>
+  <script src="assets/js/efeitos.js"></script>
+  <script src="assets/js/observacao.js"></script>
+</body>
+</html>
