@@ -262,7 +262,7 @@
         texto: `A cada ${a.minutos || 30} min`, detalhe: origens ? `${origens} → VLP` : "Nenhuma origem marcada",
         prox: proximaIntervalo("automacao", a.minutos) },
       { inc: pz.ligado !== false, titulo: "Mensagem no VLP", ult: ultimas["reef/cobrar"],
-        texto: `Todo dia às ${pz.hora || "09:00"}`, detalhe: "Prazo REEF", prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
+        texto: `Todo dia às ${pz.hora || "09:00"}`, detalhe: "Prazo REEF + e-mail para a coordenação", prox: proximaBusca(pz.hora || "09:00", "reef_prazo_dia") },
       { inc: at.ligado !== false, titulo: "Ativos sem CBSP/T-HUET", ult: ultimas["automacao/ativos"],
         texto: `Toda ${DIAS_SEMANA[at.dia || 1]} às ${at.hora || "06:00"}`, detalhe: "Certificado na pasta ATIVOS do SharePoint",
         dicaDetalhe: "Quem está ativo no VLP sem CBSP ou T-HUET: o robô procura o certificado na pasta ATIVOS do SharePoint.",
@@ -272,7 +272,7 @@
         detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer – CBSP/T-HUET e outros (e-mail)",
           pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição", pe.faltando === true && "faltando no cadastro"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
-        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com planilha de 2 abas. Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
+        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com a planilha de controle (uma aba por curso, com a situação de embarque do VLP). Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
@@ -400,6 +400,7 @@
     $("#c-prazo-hora").value = pz.hora || "09:00";
     $("#c-prazo-titulo").value = pz.titulo || "Treinamento NR - prazo REEF";
     $("#c-prazo-texto").value = pz.texto || "";
+    $("#c-prazo-email").value = pz.email_coordenacao ?? "coordenacao.sms@fratellicosulich.com.br";
     const at = confs.ativos_auto || {};
     $("#c-ativos-inc").checked = at.ligado !== false;
     $("#c-ativos-dia").value = String(at.dia || 1);
@@ -437,7 +438,8 @@
     if (busca.ligado && !email.para) return avisar("Preencha o destinatário do e-mail da REEF.", "erro");
     if (auto.ligado && !(auto.kemis || auto.asurre || auto.sharepoint)) return avisar("Marque pelo menos uma origem da Automação.", "erro");
     const prazo = { ...(confs.reef_auto_prazo || {}), ligado: $("#c-prazo-inc").checked, hora: $("#c-prazo-hora").value || "09:00",
-      titulo: $("#c-prazo-titulo").value.trim(), texto: $("#c-prazo-texto").value.trim() };
+      titulo: $("#c-prazo-titulo").value.trim(), texto: $("#c-prazo-texto").value.trim(),
+      email_coordenacao: $("#c-prazo-email").value.trim() };
     if (prazo.ligado && (!prazo.titulo || !prazo.texto)) return avisar("Preencha o título e o texto da mensagem de cobrança.", "erro");
     const ativos = { ...(confs.ativos_auto || {}), ligado: $("#c-ativos-inc").checked,
       dia: entre($("#c-ativos-dia").value, 1, 7, 1), hora: $("#c-ativos-hora").value || "06:00" };

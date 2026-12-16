@@ -97,7 +97,8 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
       ["Para atualizar", r.para_atualizar ?? 0, r.para_atualizar ? "atencao" : ""], ["Sem certificado ainda", r.sem_certificado ?? 0], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     if (k === "reef/cobrar") return [["Solicitações REEF", r.solicitacoes ?? 0], ["Data Final acertada", r.datas_acertadas ?? 0, r.datas_acertadas ? "ok" : ""],
       ["Prazo vencido", r.vencidas ?? 0, r.vencidas ? "atencao" : ""], [r.gravar === false ? "Seriam cobrados" : "Cobrados pelo app", r.cobrados ?? 0, r.cobrados ? "atencao" : ""],
-      ["Leram", r.lidas ?? 0, "ok"], ["Não leram", r.nao_lidas ?? 0, r.nao_lidas ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
+      ["Leram", r.lidas ?? 0, "ok"], ["Não leram", r.nao_lidas ?? 0, r.nao_lidas ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]]
+      .concat(r.email ? [["E-mail da coordenação", r.email, /^ERRO/.test(r.email) ? "erro" : ""]] : []);
     if (k === "automacao/ler_arquivos") return [["PDFs lidos", r.total ?? 0], ["Para conferir", r.conferir_leitura ?? 0, r.conferir_leitura ? "atencao" : "ok"],
       ["Próximo passo", "conferir e enviar em Certificados (OCR)"]];
     if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
