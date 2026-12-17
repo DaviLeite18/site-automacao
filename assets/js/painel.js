@@ -103,10 +103,8 @@
 
     await carregarConfig();
     await carregarTarefas();
-    carregarErros();
-    sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => { carregarTarefas(); agendarErros(); }).subscribe();
+    sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => { carregarTarefas(); }).subscribe();
     setInterval(carregarTarefas, 30000);
-    setInterval(carregarErros, 300000);
     setInterval(desenharRotina, 30000);
   }
 
@@ -590,48 +588,6 @@
   }
 
   // ------------------------------------------------------------------ últimas tarefas (para os cartões das telas manuais e o "O que roda sozinho")
-  // ------------------------------------------------------------------ Erros para corrigir (só administradores)
-  let errosTimer = 0;
-  const agendarErros = () => { clearTimeout(errosTimer); errosTimer = setTimeout(carregarErros, 3000); };
-  async function carregarErros() {
-    const caixa = $("#erros");
-    if (!caixa) return;
-    if (!SMS.ehAdmin()) { caixa.hidden = true; return; }
-    const { data, error } = await sb.rpc("erros_para_corrigir");
-    if (error) { caixa.hidden = true; return; }
-    const lista = Array.isArray(data) ? data : [];
-    SMS.selarErros(lista.length);
-    caixa.hidden = false;
-    $("#erros-qtd").hidden = !lista.length;
-    $("#erros-qtd").textContent = lista.length ? String(lista.length) : "";
-    if (!lista.length) {
-      $("#tab-erros").replaceChildren(el("div", { class: "vazio", text: "Nenhum erro para corrigir nos últimos 15 dias." }));
-      $("#erros-info").textContent = `Conferido em ${SMS.dataHora(new Date().toISOString())}.`;
-      return;
-    }
-    SMS.tabela($("#tab-erros"), [
-      { chave: "nome", titulo: "Colaborador", fmt: (l) => el("span", {}, l.nome || "—",
-        l.voltou ? el("span", { class: "chip erro voltou", text: "voltou", title: "Foi marcado como corrigido, mas o robô errou de novo depois" }) : "") },
-      { chave: "tipo", titulo: "Tipo", nw: true },
-      { chave: "onde", titulo: "Onde", nw: true },
-      { chave: "curso", titulo: "Curso", nw: true },
-      { chave: "motivo", titulo: "O que aconteceu" },
-      { chave: "unidade", titulo: "Unidade" },
-      { chave: "ultima", titulo: "Última vez", nw: true, fmt: (l) => SMS.dataHora(l.ultima) },
-      { chave: "vezes", titulo: "Vezes", num: true },
-      { chave: "x", titulo: "", nw: true, fmt: (l) => el("span", { class: "erros-acoes" },
-        el("a", { class: "link", href: "acompanhamento.html#tarefa=" + encodeURIComponent(l.tarefa_id), text: "Ver tarefa" }),
-        el("button", { class: "bt pequeno linha", type: "button", onclick: () => marcarCorrigido(l) }, SMS.icone("salvar"), "Corrigido")) },
-    ], lista, (l) => (l.tipo === "Erro" ? "erro" : "atencao"));
-    $("#erros-info").textContent = `Conferido em ${SMS.dataHora(new Date().toISOString())}. "Vezes" conta quantas rodadas deram o mesmo problema.`;
-  }
-  async function marcarCorrigido(l) {
-    const { error } = await sb.rpc("marcar_erro_corrigido", { p_chave: l.chave });
-    if (error) return SMS.avisar("Não consegui marcar: " + error.message, "erro");
-    SMS.avisar(`${l.nome || "Item"}: marcado como corrigido.`, "ok");
-    carregarErros();
-  }
-
   async function carregarTarefas() {
     // última execução automática de cada rotina
     const [{ data }, { data: at }] = await Promise.all([

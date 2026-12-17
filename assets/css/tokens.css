@@ -367,9 +367,6 @@
   --menu-item-tam: var(--tam-lg);
   --menu-sub-tam: var(--tam-md);
   --menu-externo-tam: .85em;          /* seta de "abre numa guia nova" no fim do item */
-  --menu-selo-erros-tam: 20px;        /* selo vermelho com os erros do robô para corrigir (administradores) */
-  --menu-selo-erros-fundo: var(--menu-grupo-icone);
-  --menu-selo-erros-texto: var(--menu-texto-forte);
   --menu-grupo-raio: var(--raio-lg);
   --menu-grupo-icone-tam: 30px;
   --menu-avatar-tam: 36px;

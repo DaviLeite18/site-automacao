@@ -94,10 +94,6 @@ nav.side a.item.on { background: var(--menu-ativo); color: var(--menu-texto-fort
 nav.side a.item.on .icone { color: var(--menu-texto-forte); }
 /* outro sistema da empresa: abre numa guia nova (seta pequena no fim) */
 nav.side a.item .ext { --icone-tamanho: var(--menu-externo-tam); margin-left: auto; }
-/* administradores: selo vermelho no item Painel com os erros do robô esperando correção */
-nav.side a.item .selo-erros { margin-left: auto; min-width: var(--menu-selo-erros-tam); height: var(--menu-selo-erros-tam); padding: 0 var(--esp-1-5);
-  display: inline-flex; align-items: center; justify-content: center; border-radius: var(--raio-pilula);
-  background: var(--menu-selo-erros-fundo); color: var(--menu-selo-erros-texto); font-size: var(--tam-2xs); font-weight: var(--peso-titulo); font-variant-numeric: tabular-nums; }
 nav.side a.item:focus-visible, nav.side button:focus-visible { outline: var(--traco-2) solid var(--menu-destaque); outline-offset: calc(-1 * var(--traco-2)); }
 
 /* grupo de telas (igual aos módulos do Logística): cabeçalho com o quadrado vermelho; abre e fecha */
@@ -377,7 +373,3 @@ html:not(.pode-admin-usuarios) [data-pode="admin.usuarios"] { display: none !imp
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-
-/* Painel → Erros para corrigir (só administradores) */
-#erros .chip.voltou { margin-left: var(--esp-1-5); background: var(--erro-texto); color: var(--superficie); font-weight: var(--peso-titulo); }
-#erros .erros-acoes { display: inline-flex; align-items: center; gap: var(--esp-2); }

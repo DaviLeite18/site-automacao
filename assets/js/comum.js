@@ -203,33 +203,6 @@
     return s;
   }
   /** Confere no servidor se a sessão guardada no navegador ainda vale (pode ter sido encerrada em outro lugar). */
-  // administradores: quantos erros do robô estão esperando correção (selo vermelho no item Painel do menu)
-  function selarErros(n) {
-    const a = document.querySelector('nav.side a.item[data-id="painel"]');
-    if (!a) return;
-    let selo = a.querySelector(".selo-erros");
-    if (!n) { if (selo) selo.remove(); return; }
-    if (!selo) { selo = el("span", { class: "selo-erros" }); a.append(selo); }
-    selo.textContent = n > 99 ? "99+" : String(n);
-    selo.title = n === 1 ? "1 erro do robô para corrigir" : `${n} erros do robô para corrigir`;
-    selo.setAttribute("aria-label", selo.title);
-  }
-  async function contarErros(ativo) {
-    if (!ehAdmin()) return;
-    if (ativo === "painel") {   // o Painel mostra o quadro completo e acende o selo sozinho
-      try { sessionStorage.setItem("sms_erros_avisado", "1"); } catch (e) {}
-      return;
-    }
-    const { data, error } = await sb.rpc("erros_para_corrigir");
-    if (error || !Array.isArray(data)) return;
-    selarErros(data.length);
-    // aviso uma vez por sessão (o quadro completo fica no Painel)
-    let avisado = "";
-    try { avisado = sessionStorage.getItem("sms_erros_avisado") || ""; sessionStorage.setItem("sms_erros_avisado", "1"); } catch (e) {}
-    if (data.length && !avisado)
-      avisar(data.length === 1 ? "Há 1 erro do robô para corrigir. Veja no Painel." : `Há ${data.length} erros do robô para corrigir. Veja no Painel.`, "erro");
-  }
-
   async function sessaoValida() {
     if (!(await sessao())) return false;
     const u = await sb.auth.getUser();
@@ -1237,7 +1210,6 @@
       return null;
     }
     montarMenu(ativo);
-    contarErros(ativo);
     aplicarPermissoes();
     // tela manual com acesso só para ver: avisa no alto (os botões que pedem tarefas já sumiram)
     const conteudo = document.querySelector("main");
@@ -1297,7 +1269,7 @@
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sessaoValida, sair, semAcesso, mostrarSemAcesso,
     iniciarPagina, carregarPerfil, aplicarPermissoes, janelaSenha, chamarAdmin, eu: () => eu, pode, podeTarefa, podeConfig, podePedir, soLeitura,
-    ehAdmin, selarErros, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
+    ehAdmin, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto, traduzirLog,
     QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };
