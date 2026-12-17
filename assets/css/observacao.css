@@ -85,7 +85,7 @@
 /* ---------------------------------------------------------------- o mapa: camadas */
 .obs-mapa {
   position: relative; overflow: hidden; container-type: inline-size;
-  aspect-ratio: 600 / 372;
+  aspect-ratio: var(--obs-larg, 430) / var(--obs-alt, 300);
   border: 1px solid var(--cartao-borda); border-radius: var(--raio);
   background: var(--a-grama);
 }
@@ -130,7 +130,7 @@
 /* cada pessoa tem duas âncoras no mesmo lugar: o boneco (entre o fundo e a frente) e os rótulos (por cima de tudo) */
 .obs-pessoa:not([style]) { display: none; }   /* ainda sem lugar: não aparece no canto */
 .obs-pessoa {
-  position: absolute; width: calc(100% * 14 / 600); aspect-ratio: 14 / 19;
+  position: absolute; width: calc(100% * 14 / var(--obs-larg, 430));   /* o boneco tem 14 de largura no desenho */ aspect-ratio: 14 / 19;
   transition-property: left, top; transition-timing-function: linear;
 }
 .obs-boneco { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -154,7 +154,7 @@
 }
 .obs-fala {
   display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
-  width: max-content; max-width: 17cqw;
+  width: max-content; max-width: 15cqw;
   background: var(--superficie); color: var(--texto); border: 1px solid var(--borda-forte); border-radius: var(--raio-sm);
   box-shadow: var(--sombra-media);
   font-size: clamp(9px, 1.45cqw, 12px); line-height: 1.25; text-align: center; padding: .35em .6em;
@@ -165,15 +165,6 @@
   content: ""; position: absolute; left: 50%; bottom: calc(100% + 2px); width: 7px; height: 7px; margin-left: -3.5px;
   background: var(--superficie); border: 1px solid var(--borda-forte); border-top: 0; border-left: 0; transform: rotate(45deg); z-index: 1;
 }
-.obs-pessoa-rot.alerta .obs-fala, .obs-pessoa-rot.alerta::before { background: var(--erro); border-color: var(--erro-borda); }
-.obs-pessoa-rot.alerta .obs-fala { color: var(--erro-texto); }
-.obs-alerta {
-  display: none; position: absolute; left: 88%; top: -12%; width: 1.5em; height: 1.5em; place-items: center;
-  font-size: clamp(8px, 1.3cqw, 11px); font-weight: var(--peso-forte);
-  border-radius: var(--raio-circulo); background: var(--vermelho); color: var(--sobre-marca);
-  animation: obs-pular .9s ease-in-out infinite;
-}
-.obs-pessoa-rot.alerta .obs-alerta { display: grid; }
 .obs-zz {
   display: none; position: absolute; left: 92%; bottom: 55%;
   font-family: var(--fonte-display); font-weight: var(--peso-forte); font-size: clamp(8px, 1.4cqw, 12px); color: var(--a-branco, #fff);
@@ -194,7 +185,6 @@
 @keyframes obs-digitar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
 @keyframes obs-piscar { 0%, 94%, 100% { opacity: 0; } 96% { opacity: 1; } }
 @keyframes obs-tela { 0% { opacity: 1; } 50% { opacity: .55; } }
-@keyframes obs-pular { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-25%); } }
 @keyframes obs-dormir { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(40%, -90%); } }
 
 /* ---------------------------------------------------------------- lista do lado */
@@ -259,6 +249,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .obs-pessoa { transition: none; }
-  .obs-pessoa .obs-boneco, .obs-pessoa .p-L, .obs-pessoa .p-R, .p-palpebra, .obs-zz i, .obs-alerta,
+  .obs-pessoa .obs-boneco, .obs-pessoa .p-L, .obs-pessoa .p-R, .p-palpebra, .obs-zz i,
   .obs-mesa-g .c-tela, .obs-feed .obs-linha.nova { animation: none; }
 }

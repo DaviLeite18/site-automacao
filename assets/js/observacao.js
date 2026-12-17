@@ -3,9 +3,9 @@
  * O robô trabalha em três filas ao mesmo tempo (robo_sms.py: REEF/Kemis, Automação e Pendências do portal).
  * Cada fila é uma pessoa do escritório, cada uma com a sua cara, e o lugar onde ela está diz o que a fila faz:
  *   - na MESA, digitando  -> tem tarefa rodando (o balão mostra o passo, traduzido pelo comum.js);
- *   - na MESA, com "!"    -> a última tarefa terminou com erro;
- *   - na COPA             -> livre, esperando tarefa;
+ *   - PASSEANDO           -> livre: circula entre a copa e o sofá, trocando de lugar de tempos em tempos;
  *   - no SOFÁ, dormindo   -> o robô está desligado.
+ * Erro e pendência da última tarefa não aparecem no mapa: ficam só no card da lista ao lado.
  * Quando a situação muda, a pessoa ANDA até o lugar novo pelos corredores e portas (um grafo de pontos, NOS/LIGA).
  * Na recepção, cada envelope no balcão é uma tarefa na fila de espera (tarefas.status = 'pendente').
  * Nada aqui pede nem cancela tarefa: a tela é só para olhar.
@@ -17,8 +17,8 @@
   "use strict";
   const { sb, el, $ } = SMS;
   const SVG = "http://www.w3.org/2000/svg";
-  const W = 600, H = 372;          // tamanho do desenho (unidades = pixels da arte)
-  const OX = 20, OY = 16;          // onde começa o prédio dentro do desenho (o resto é o jardim)
+  const W = 430, H = 300;          // tamanho do desenho (unidades = pixels da arte)
+  const OX = 22, OY = 14;          // onde começa o prédio dentro do desenho (o resto é o jardim)
   const VELOCIDADE = 55;           // unidades por segundo quando alguém anda
   const SEM_MOVIMENTO = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -27,11 +27,11 @@
   const filaDaTarefa = (t) => (t.sistema === "reef" ? "reef" : ACOES_PENDENCIAS.has(t.acao) ? "pendencias" : "automacao");
 
   const BANCADAS = [
-    { fila: "reef", nome: "REEF / Kemis", tag: "REEF", mesa: "mesa_reef", copa: "cafe", sofa: "sofa_0",
+    { fila: "reef", nome: "REEF / Kemis", tag: "REEF", mesa: "mesa_reef", sofa: "sofa_0",
       faz: "Busca no VLP, formulário e e-mail da REEF, normativas do Kemis e o prazo de 3 dias das solicitações." },
-    { fila: "automacao", nome: "Automação", tag: "Automação", mesa: "mesa_auto", copa: "copa_1", sofa: "sofa_1",
+    { fila: "automacao", nome: "Automação", tag: "Automação", mesa: "mesa_auto", sofa: "sofa_1",
       faz: "Kemis, Asurre e SharePoint para o VLP (CBSP, CPSO, CA-EBS, T-HUET) e os certificados lidos por OCR." },
-    { fila: "pendencias", nome: "Pendências do portal", tag: "Pendências", mesa: "mesa_pend", copa: "copa_2", sofa: "sofa_2",
+    { fila: "pendencias", nome: "Pendências do portal", tag: "Pendências", mesa: "mesa_pend", sofa: "sofa_2",
       faz: "Vencidos, a vencer 30/90 dias, declarações, documentos sem emissor e sem restrição." },
   ];
   const NOME_FILA = Object.fromEntries(BANCADAS.map((b) => [b.fila, b.nome]));
@@ -121,20 +121,20 @@
   // ---------------------------------------------------------------- por onde as pessoas andam
   // Pontos (canto de cima à esquerda do boneco, em unidades do prédio) e as ligações entre eles.
   const NOS = {
-    mesa_reef: [70, 104], lado_reef: [34, 104], baixo_reef: [34, 146],
-    mesa_auto: [166, 104], lado_auto: [130, 104], baixo_auto: [130, 146],
-    mesa_pend: [262, 104], lado_pend: [226, 104], baixo_pend: [226, 146],
-    op_centro: [161, 146], op_sudeste: [318, 146], op_leste: [318, 104], op_sul: [161, 186],
-    copa_oeste: [352, 104], cafe: [356, 38], copa_lado: [404, 82], copa_1: [425, 82], copa_2: [461, 82],
-    desc_entrada: [161, 230], sofa_0: [46, 232], sofa_1: [74, 232], sofa_2: [102, 232],
+    mesa_reef: [48, 104], c_reef: [48, 60], mesa_auto: [114, 104], c_auto: [114, 60], mesa_pend: [180, 104], c_pend: [180, 60],
+    op_leste: [206, 60], copa_oeste: [240, 60], cafe: [240, 38], copa_lado: [268, 82], copa_1: [295, 82], copa_2: [331, 82],
+    copa_sul: [358, 120], desc_entrada: [358, 162], sofa_0: [256, 176], sofa_1: [284, 176], sofa_2: [312, 176],
+  };
+  // quem está livre circula entre estes lugares (os mesmos de sempre), e a lista diz onde está
+  const LAZER = {
+    cafe: "tomando café", copa_1: "na copa", copa_2: "na copa",
+    sofa_0: "descansando no sofá", sofa_1: "descansando no sofá", sofa_2: "descansando no sofá",
   };
   const LIGA = [
-    ["mesa_reef", "lado_reef"], ["lado_reef", "baixo_reef"], ["baixo_reef", "baixo_auto"],
-    ["mesa_auto", "lado_auto"], ["lado_auto", "baixo_auto"], ["baixo_auto", "op_centro"],
-    ["mesa_pend", "lado_pend"], ["lado_pend", "baixo_pend"], ["baixo_pend", "op_centro"], ["baixo_pend", "op_sudeste"],
-    ["op_sudeste", "op_leste"], ["op_leste", "copa_oeste"], ["copa_oeste", "cafe"], ["copa_oeste", "copa_lado"],
-    ["copa_lado", "copa_1"], ["copa_1", "copa_2"],
-    ["op_centro", "op_sul"], ["op_sul", "desc_entrada"], ["desc_entrada", "sofa_2"], ["sofa_2", "sofa_1"], ["sofa_1", "sofa_0"],
+    ["mesa_reef", "c_reef"], ["mesa_auto", "c_auto"], ["mesa_pend", "c_pend"],
+    ["c_reef", "c_auto"], ["c_auto", "c_pend"], ["c_pend", "op_leste"], ["op_leste", "copa_oeste"],
+    ["copa_oeste", "cafe"], ["copa_oeste", "copa_lado"], ["copa_lado", "copa_1"], ["copa_1", "copa_2"],
+    ["copa_2", "copa_sul"], ["copa_sul", "desc_entrada"], ["desc_entrada", "sofa_2"], ["sofa_2", "sofa_1"], ["sofa_1", "sofa_0"],
   ];
   const VIZINHOS = {};
   for (const [a, b] of LIGA) { (VIZINHOS[a] = VIZINHOS[a] || []).push(b); (VIZINHOS[b] = VIZINHOS[b] || []).push(a); }
@@ -178,69 +178,64 @@
     [dx + 4, 104, 13, 14, "monitor"], [dx + 5, 105, 11, 1, "monitor-2"], [dx + 9, 118, 3, 3, "monitor"], [dx + 6, 120, 9, 2, "monitor"],
     [dx + 16, 105, 1, 11, "tela"], [dx + 12, 115, 2, 1, "led"], [dx + 19, 120, 13, 3, "teclado"],
     [dx + 36, 121, 10, 8, "papel"], [dx + 37, 123, 7, 1, "papel-sombra"], [dx + 37, 125, 6, 1, "papel-sombra"], [dx + 40, 119, 4, 4, "caneca"]];
-  const MESAS = { reef: 52, automacao: 148, pendencias: 244 };
+  const MESAS = { reef: 30, automacao: 96, pendencias: 162 };
 
-  // tudo o que fica ATRÁS das pessoas (coordenadas do prédio)
+  // Planta (coordenadas do prédio): em cima Operações (22..226) e Copa (232..380); embaixo Recepção e Descanso (y 156..250).
+  // tudo o que fica ATRÁS das pessoas
   const FUNDO = [
-    // paredes vistas de frente (o lado de dentro das paredes de cima de cada sala)
-    [22, 22, 316, 12, "face"], [22, 33, 316, 1, "face-2"], [344, 22, 194, 12, "face"], [344, 33, 194, 1, "face-2"],
-    [22, 212, 128, 12, "face"], [22, 223, 128, 1, "face-2"], [186, 212, 152, 12, "face"], [186, 223, 152, 1, "face-2"],
-    [344, 156, 126, 12, "face"], [344, 167, 126, 1, "face-2"], [500, 156, 38, 12, "face"], [500, 167, 38, 1, "face-2"],
-    [16, 316, 404, 10, "face-ext"], [16, 325, 404, 1, "face-2"], [456, 316, 88, 10, "face-ext"], [456, 325, 88, 1, "face-2"],
-    [420, 316, 36, 10, "soleira"],
+    // paredes vistas de frente (o lado de dentro da parede de cima de cada sala)
+    [22, 22, 204, 12, "face"], [22, 33, 204, 1, "face-2"], [232, 22, 148, 12, "face"], [232, 33, 148, 1, "face-2"],
+    [22, 156, 204, 12, "face"], [22, 167, 204, 1, "face-2"], [232, 156, 120, 12, "face"], [232, 167, 120, 1, "face-2"],
+    [16, 256, 84, 10, "face-ext"], [16, 265, 84, 1, "face-2"], [136, 256, 250, 10, "face-ext"], [136, 265, 250, 1, "face-2"],
+    [100, 256, 36, 10, "soleira"],
     // topo das paredes
-    [16, 16, 528, 6, "parede"], [16, 16, 6, 300, "parede"], [538, 16, 6, 300, "parede"],
-    [16, 310, 404, 6, "parede"], [456, 310, 88, 6, "parede"],
-    [338, 16, 6, 84, "parede"], [338, 128, 6, 124, "parede"], [338, 280, 6, 36, "parede"],
-    [16, 206, 134, 6, "parede"], [186, 206, 158, 6, "parede"], [338, 150, 132, 6, "parede"], [500, 150, 44, 6, "parede"],
+    [16, 16, 370, 6, "parede"], [16, 16, 6, 240, "parede"], [380, 16, 6, 240, "parede"],
+    [16, 250, 84, 6, "parede"], [136, 250, 250, 6, "parede"],
+    [226, 16, 6, 36, "parede"], [226, 80, 6, 176, "parede"], [16, 150, 210, 6, "parede"], [226, 150, 126, 6, "parede"],
     // Operações: janelas, relógio, estante e cadeiras
-    ...janela(34), ...janela(70), ...janela(196), ...janela(232),
-    [122, 23, 10, 10, "moldura-escura"], [123, 24, 8, 8, "branco"], [126, 25, 2, 4, "tinta"], [126, 28, 4, 1, "tinta"],
-    [140, 23, 36, 10, "moldura-escura"],
-    [298, 24, 34, 30, "madeira-escura"], [300, 26, 30, 6, "estante"], [300, 34, 30, 6, "estante"], [300, 42, 30, 6, "estante"],
-    [301, 27, 3, 5, "livro-1"], [304, 28, 3, 4, "livro-2"], [307, 27, 2, 5, "livro-3"], [310, 27, 3, 5, "livro-1"], [320, 28, 6, 4, "papel"],
-    [301, 35, 4, 5, "livro-3"], [306, 36, 3, 4, "livro-1"], [310, 35, 3, 5, "livro-2"], [316, 35, 3, 5, "livro-3"],
-    [302, 43, 3, 5, "livro-2"], [306, 43, 3, 5, "livro-3"], [312, 44, 4, 4, "papel"], [298, 54, 34, 2, "madeira-mesa-2"],
-    ...cadeira(52), ...cadeira(148), ...cadeira(244),
-    // Copa: janela, balcão com café, pia e micro-ondas, geladeira e as cadeiras da mesa
-    ...janela(466),
-    [348, 30, 112, 14, "balcao"], [348, 30, 112, 1, "branco"], [348, 44, 112, 6, "balcao-2"],
-    [354, 20, 14, 22, "maquina"], [356, 24, 10, 6, "maquina-2"], [364, 32, 2, 2, "luz-vermelha"], [358, 36, 6, 4, "branco"],
-    [398, 33, 18, 7, "metal"], [400, 34, 14, 5, "metal-2"], [406, 30, 2, 4, "metal"],
-    [428, 24, 22, 14, "maquina"], [430, 26, 14, 10, "vidro-escuro"], [446, 28, 2, 6, "metal"],
-    [506, 22, 28, 40, "geladeira"], [506, 40, 28, 1, "geladeira-2"], [530, 26, 2, 10, "metal"], [530, 44, 2, 12, "metal"], [506, 62, 28, 2, "sombra"],
-    [426, 84, 12, 12, "cadeira"], [427, 85, 10, 2, "cadeira-2"], [462, 84, 12, 12, "cadeira"], [463, 85, 10, 2, "cadeira-2"],
+    ...janela(30), ...janela(64), ...janela(156),
+    [100, 23, 10, 10, "moldura-escura"], [101, 24, 8, 8, "branco"], [104, 25, 2, 4, "tinta"], [104, 28, 4, 1, "tinta"],
+    [114, 23, 36, 10, "moldura-escura"],
+    [192, 24, 30, 30, "madeira-escura"], [194, 26, 26, 6, "estante"], [194, 34, 26, 6, "estante"], [194, 42, 26, 6, "estante"],
+    [195, 27, 3, 5, "livro-1"], [198, 28, 3, 4, "livro-2"], [201, 27, 2, 5, "livro-3"], [204, 27, 3, 5, "livro-1"], [212, 28, 6, 4, "papel"],
+    [195, 35, 4, 5, "livro-3"], [200, 36, 3, 4, "livro-1"], [204, 35, 3, 5, "livro-2"], [210, 35, 3, 5, "livro-3"],
+    [196, 43, 3, 5, "livro-2"], [200, 43, 3, 5, "livro-3"], [206, 44, 4, 4, "papel"], [192, 54, 30, 2, "madeira-mesa-2"],
+    ...cadeira(30), ...cadeira(96), ...cadeira(162),
+    // Copa: balcão com café, pia e micro-ondas, geladeira e as cadeiras da mesa
+    [236, 30, 100, 14, "balcao"], [236, 30, 100, 1, "branco"], [236, 44, 100, 6, "balcao-2"],
+    [240, 20, 14, 22, "maquina"], [242, 24, 10, 6, "maquina-2"], [250, 32, 2, 2, "luz-vermelha"], [244, 36, 6, 4, "branco"],
+    [276, 33, 18, 7, "metal"], [278, 34, 14, 5, "metal-2"], [284, 30, 2, 4, "metal"],
+    [306, 24, 22, 14, "maquina"], [308, 26, 14, 10, "vidro-escuro"], [324, 28, 2, 6, "metal"],
+    [348, 22, 28, 40, "geladeira"], [348, 40, 28, 1, "geladeira-2"], [372, 26, 2, 10, "metal"], [372, 44, 2, 12, "metal"], [348, 62, 28, 2, "sombra"],
+    [296, 84, 12, 12, "cadeira"], [297, 85, 10, 2, "cadeira-2"], [332, 84, 12, 12, "cadeira"], [333, 85, 10, 2, "cadeira-2"],
     // Recepção: placa do SMS, cadeira da recepção, cadeiras de espera e tapete da porta
-    [392, 158, 56, 8, "marca"], [392, 165, 56, 1, "vermelho"],
-    [414, 182, 14, 12, "cadeira"], [415, 183, 12, 2, "cadeira-2"],
-    [514, 184, 16, 14, "sofa"], [528, 184, 2, 14, "sofa-2"], [514, 206, 16, 14, "sofa"], [528, 206, 2, 14, "sofa-2"],
-    [514, 228, 16, 14, "sofa"], [528, 228, 2, 14, "sofa-2"], [420, 296, 36, 12, "tapete-porta"],
-    // Descanso: quadros, tapete, sofá, mesinha, pingue-pongue e bebedouro
-    [60, 214, 18, 8, "moldura"], [61, 215, 16, 6, "arte-1"], [230, 214, 26, 8, "moldura"], [231, 215, 24, 6, "arte-2"],
-    [32, 258, 124, 44, "tapete-borda"], [35, 261, 118, 38, "tapete"],
-    [36, 224, 96, 12, "sofa-2"], [40, 236, 88, 12, "sofa"], [69, 236, 1, 12, "sofa-2"], [98, 236, 1, 12, "sofa-2"],
-    [64, 268, 44, 12, "madeira-mesa"], [64, 280, 44, 3, "madeira-mesa-2"], [80, 271, 4, 4, "branco"], [92, 272, 8, 5, "livro-2"],
-    [218, 284, 76, 3, "sombra"], [214, 246, 84, 38, "pingue"], [214, 246, 84, 1, "branco"], [214, 283, 84, 1, "branco"],
-    [214, 246, 1, 38, "branco"], [297, 246, 1, 38, "branco"], [255, 244, 2, 42, "rede"], [240, 262, 2, 2, "laranja"],
-    [186, 228, 10, 8, "vidro"], [186, 236, 10, 12, "geladeira"], [188, 248, 6, 2, "sombra"],
+    [96, 158, 56, 8, "marca"], [96, 165, 56, 1, "vermelho"],
+    [112, 182, 14, 12, "cadeira"], [113, 183, 12, 2, "cadeira-2"],
+    [204, 184, 16, 14, "sofa"], [218, 184, 2, 14, "sofa-2"], [204, 206, 16, 14, "sofa"], [218, 206, 2, 14, "sofa-2"],
+    [100, 236, 36, 12, "tapete-porta"],
+    // Descanso: quadro, sofá, tapete, mesinha e bebedouro
+    [292, 158, 26, 8, "moldura"], [293, 159, 24, 6, "arte-2"],
+    [246, 168, 96, 12, "sofa-2"], [250, 180, 88, 12, "sofa"], [279, 180, 1, 12, "sofa-2"], [308, 180, 1, 12, "sofa-2"],
+    [244, 206, 120, 38, "tapete-borda"], [247, 209, 114, 32, "tapete"],
+    [272, 216, 44, 12, "madeira-mesa"], [272, 228, 44, 3, "madeira-mesa-2"], [288, 219, 4, 4, "branco"], [300, 220, 8, 5, "livro-2"],
+    [368, 204, 10, 8, "vidro"], [368, 212, 10, 12, "geladeira"], [370, 224, 6, 2, "sombra"],
   ];
   // tudo o que fica NA FRENTE das pessoas (fora as mesas de trabalho, que mudam de cor)
   const FRENTE = [
     // mesa da copa
-    [420, 96, 60, 16, "madeira-mesa"], [420, 96, 60, 1, "madeira-clara"], [420, 112, 60, 4, "madeira-mesa-2"],
-    [434, 100, 4, 4, "branco"], [462, 101, 4, 4, "caneca"], [446, 102, 8, 5, "papel"],
+    [290, 96, 60, 16, "madeira-mesa"], [290, 96, 60, 1, "madeira-clara"], [290, 112, 60, 4, "madeira-mesa-2"],
+    [304, 100, 4, 4, "branco"], [332, 101, 4, 4, "caneca"], [316, 102, 8, 5, "papel"],
     // braços e frente do sofá
-    [36, 230, 6, 24, "sofa-2"], [126, 230, 6, 24, "sofa-2"], [36, 248, 96, 6, "sofa-2"],
+    [246, 174, 6, 24, "sofa-2"], [336, 174, 6, 24, "sofa-2"], [246, 192, 96, 6, "sofa-2"],
     // balcão da recepção, com o computador
-    [452, 188, 12, 9, "monitor"], [456, 197, 4, 2, "monitor"],
-    [372, 196, 100, 14, "balcao-recep"], [372, 196, 100, 1, "madeira-clara"], [372, 210, 100, 6, "madeira-mesa-2"],
+    [150, 188, 12, 9, "monitor"], [154, 197, 4, 2, "monitor"],
+    [70, 196, 100, 14, "balcao-recep"], [70, 196, 100, 1, "madeira-clara"], [70, 210, 100, 6, "madeira-mesa-2"],
     // plantas
-    ...planta(24, 188), ...planta(322, 188), ...planta(518, 126), ...planta(350, 288), ...planta(520, 288), ...planta(318, 288),
+    ...planta(212, 130), ...planta(24, 232), ...planta(186, 232),
   ];
-  const ARVORES = [[64, 6], [150, 4], [250, 6], [330, 5], [420, 6], [520, 4], [10, 50], [12, 130], [8, 210], [12, 290],
-    [574, 60], [572, 140], [576, 220], [572, 300], [40, 346], [120, 348], [210, 346], [300, 349], [380, 346], [510, 348], [560, 346]];
-  const SALAS = [["Operações", 180, 19], ["Copa", 441, 19], ["Descanso", 255, 209], ["Recepção", 420, 153]];
-
+  const ARVORES = [[3, 40], [2, 110], [4, 180], [2, 246], [411, 50], [412, 120], [410, 190], [412, 252],
+    [24, 279], [64, 281], [176, 280], [230, 279], [290, 281], [350, 280], [396, 279]];
+  const SALAS = [["Operações", 124, 19], ["Copa", 306, 19], ["Recepção", 124, 153], ["Descanso", 292, 153]];
   const pct = (x, y) => [((OX + x) / W) * 100 + "%", ((OY + y) / H) * 100 + "%"];
 
   function montarMapa(caixa) {
@@ -251,15 +246,14 @@
       padrao("piso", 16, 16, [[0, 0, 16, 16, "piso"], [15, 0, 1, 16, "piso-2"], [0, 15, 16, 1, "piso-2"]]),
       padrao("carpete", 6, 6, [[0, 0, 6, 6, "carpete"], [2, 2, 1, 1, "carpete-2"]]),
       padrao("pedra", 12, 8, [[0, 0, 12, 8, "pedra"], [0, 7, 12, 1, "pedra-2"], [5, 0, 1, 7, "pedra-2"]]));
-    const tv = q(142, 24, 32, 8, "c-tv");
+    const tv = q(116, 24, 32, 8, "c-tv");
     const fundo = camada("obs-fundo", defs,
       no("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#obs-p-grama)" }),
-      chao(440, 342, 36, 30, "pedra"),
+      chao(OX + 100, OY + 266, 36, H - OY - 266, "pedra"),
       ...ARVORES.flatMap(([x, y]) => qs(arvore(x, y))),
       no("g", { transform: `translate(${OX} ${OY})` },
-        chao(22, 34, 316, 172, "madeira"), chao(344, 34, 194, 116, "azulejo"), chao(344, 168, 194, 142, "piso"), chao(22, 224, 316, 86, "carpete"),
-        chao(150, 206, 36, 18, "madeira"), chao(338, 100, 6, 28, "madeira"), chao(338, 252, 6, 28, "carpete"),
-        chao(470, 150, 30, 18, "azulejo"), chao(420, 310, 36, 6, "piso"),
+        chao(22, 34, 204, 116, "madeira"), chao(232, 34, 148, 116, "azulejo"), chao(22, 168, 204, 82, "piso"), chao(232, 168, 148, 82, "carpete"),
+        chao(226, 52, 6, 28, "madeira"), chao(352, 150, 28, 18, "azulejo"), chao(100, 250, 36, 6, "piso"),
         ...qs(FUNDO), tv));
 
     const mesas = {};
@@ -277,7 +271,9 @@
         [s.style.left, s.style.top] = pct(x, y);
         return s;
       }), conta);
-    [conta.style.left, conta.style.top] = pct(422, 221);
+    [conta.style.left, conta.style.top] = pct(120, 221);
+    caixa.style.setProperty("--obs-larg", String(W));
+    caixa.style.setProperty("--obs-alt", String(H));
     caixa.append(fundo, gente, frente, el("div", { class: "obs-escuro" }), rotulos);
     return { raiz: caixa, tv, mesas, envelopes, gente, rotulos, conta };
   }
@@ -311,8 +307,7 @@
     const tag = el("span", { class: "obs-tag", text: b.tag });
     tag.addEventListener("click", () => abrirDetalhe(b.fila));
     const rot = el("div", { class: "obs-pessoa obs-pessoa-rot obs-cor", dataset: { fila: b.fila } },
-      balao, el("span", { class: "obs-zz" }, el("i", { text: "z" }), el("i", { text: "z" }), el("i", { text: "Z" })),
-      el("span", { class: "obs-alerta", text: "!" }), tag);
+      balao, el("span", { class: "obs-zz" }, el("i", { text: "z" }), el("i", { text: "z" }), el("i", { text: "Z" })), tag);
     mapa.gente.append(corpo);
     mapa.rotulos.append(rot);
     return { corpo, rot, balao, no: null, indo: null, destino: null, rota: [], timer: null };
@@ -328,17 +323,27 @@
       a.style.zIndex = String(Math.round(y));     // quem está mais embaixo fica na frente
     }
   }
-  /** Postura de quem chegou: digitando na mesa, com "!" na mesa, dormindo no sofá ou só em pé na copa. */
+  /** Postura de quem chegou: digitando (e falando) na mesa, dormindo no sofá, ou só à vontade. */
   function pose(e) {
     const p = e.p, aqui = p.no;
-    const naMesa = aqui === e.b.mesa;
+    const trabalhando = aqui === e.b.mesa && e.sit === "rodando";
     for (const a of partesDe(p)) {
-      a.classList.toggle("digitando", naMesa && e.sit === "rodando");
-      a.classList.toggle("alerta", naMesa && e.sit === "erro");
-      a.classList.toggle("falando", naMesa && (e.sit === "rodando" || e.sit === "erro"));
+      a.classList.toggle("digitando", trabalhando);
+      a.classList.toggle("falando", trabalhando);
       a.classList.toggle("dormindo", aqui === e.b.sofa && e.sit === "desligada");
     }
   }
+  /** Quem está livre (sem tarefa, com ou sem erro na última) circula pela copa e pelo sofá, trocando de lugar de tempos em tempos. */
+  function passear(e, trocar) {
+    if (!trocar && LAZER[e.p.destino]) return;           // já está passeando: deixa como está
+    clearTimeout(e.tPasseio);
+    const ocupados = new Set(Object.values(est).filter((x) => x !== e).map((x) => x.p.destino));
+    const opcoes = Object.keys(LAZER).filter((n) => !ocupados.has(n) && n !== e.p.destino);
+    if (opcoes.length) mover(e, opcoes[Math.floor(Math.random() * opcoes.length)]);
+    falar(e);
+    if (!SEM_MOVIMENTO.matches) e.tPasseio = setTimeout(() => { if (livre(e)) passear(e, true); }, 12000 + Math.random() * 14000);
+  }
+  const livre = (e) => e.sit === "parada" || e.sit === "erro";
   /** Anda o próximo trecho da rota; no fim, toma a postura do lugar. */
   function proximo(e) {
     const p = e.p;
@@ -348,7 +353,7 @@
     const [x0, y0] = NOS[p.no], [x1, y1] = NOS[n];
     const dur = Math.max(0.12, Math.hypot(x1 - x0, y1 - y0) / VELOCIDADE);
     p.indo = n;
-    for (const a of partesDe(p)) { a.classList.remove("digitando", "alerta", "falando", "dormindo"); a.classList.add("andando"); }
+    for (const a of partesDe(p)) { a.classList.remove("digitando", "falando", "dormindo"); a.classList.add("andando"); }
     colocar(p, n, dur);
     p.timer = setTimeout(() => proximo(e), dur * 1000);
   }
@@ -421,7 +426,7 @@
       .sort((a, b) => String(b.terminado_em || b.criado_em).localeCompare(String(a.terminado_em || a.criado_em)))[0] || null;
   }
 
-  /** O que a pessoa "diz": no balão (só na mesa) e na lista do lado (sempre). */
+  /** O que a pessoa "diz": no balão (só quem trabalha) e na lista do lado (sempre; erro e pendência aparecem só aqui). */
   function falar(e) {
     const t = e.tarefa, ult = e.ult;
     let txt;
@@ -430,7 +435,10 @@
       : (e.passo || "Começando: " + curto(t) + "…") + (e.contador ? ` (${e.contador})` : "");
     else if (e.sit === "erro") txt = ult.status === "erro" ? `Parou com erro: ${ult.erro || "veja o Acompanhamento"}.`
       : `Terminou ${curto(ult)}, mas ${e.erros} ${e.erros === 1 ? "colaborador deu" : "colaboradores deram"} erro.`;
-    else txt = ult ? `Na copa. Última: ${curto(ult)}, ${SMS.hora(ult.terminado_em || ult.criado_em)}.` : "Na copa, esperando tarefa.";
+    else {
+      const onde = LAZER[e.p.destino] ? "Livre, " + LAZER[e.p.destino] : "Livre";
+      txt = ult ? `${onde}. Última: ${curto(ult)}, ${SMS.hora(ult.terminado_em || ult.criado_em)}.` : `${onde}, esperando tarefa.`;
+    }
     e.lista.passo.textContent = txt;
     e.p.balao.replaceChildren(el("b", { text: e.b.tag }), txt);
   }
@@ -458,8 +466,10 @@
       else { L.selo.className = "status concluida"; L.selo.textContent = "Livre"; }
       L.barraCaixa.hidden = e.sit !== "rodando";
 
-      mapa.mesas[b.fila].setAttribute("class", "obs-mesa-g " + e.sit);
-      mover(e, e.sit === "desligada" ? b.sofa : e.sit === "parada" ? b.copa : b.mesa);
+      // no mapa só existem três jeitos: trabalhando na mesa, livre passeando, ou dormindo no sofá
+      mapa.mesas[b.fila].setAttribute("class", "obs-mesa-g " + (e.sit === "rodando" ? "rodando" : roboLigado ? "parada" : "desligada"));
+      if (livre(e)) passear(e);
+      else { clearTimeout(e.tPasseio); mover(e, e.sit === "desligada" ? b.sofa : b.mesa); }
       if (!e.p.indo) pose(e);
       falar(e);
     }
@@ -467,7 +477,7 @@
     // recepção: um envelope por tarefa esperando
     const n = pendentes.length;
     mapa.envelopes.replaceChildren(...pendentes.slice(0, 7).flatMap((t, i) => {
-      const x = 378 + i * 9;
+      const x = 76 + i * 9;
       return qs([[x, 199, 8, 6, "papel"], [x, 199, 8, 1, "papel-sombra"], [x + 3, 201, 2, 2, "lacre"]]);
     }));
     mapa.conta.textContent = n ? `${n} esperando` : "Sem fila";
