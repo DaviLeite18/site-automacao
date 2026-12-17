@@ -14,7 +14,7 @@
   Ferramenta de desenvolvimento (como o icones.html): mostra a tela Observação com dados INVENTADOS,
   sem Supabase e sem login, para conferir o desenho da sala.
   Abra com:  python -m http.server 8080 --directory web   →   http://localhost:8080/ferramentas/observacao-exemplo.html
-  Cenas:     ?cena=trabalhando (padrão) · ?cena=parado · ?cena=desligado
+  Cenas:     ?cena=trabalhando (padrão) · misto · parado · desligado · ciclo (troca sozinha, com as pessoas andando)
   Só funciona no computador: publicado, o CSP do site (web\vercel.json) barra o <script> aqui de dentro.
 -->
 <script>
@@ -69,20 +69,38 @@
 <script src="../assets/js/comum.js"></script>
 <script>
   // ------------------------------------------------- sem login, sem menu
-  // ?cena=trabalhando (padrão) · ?cena=parado · ?cena=desligado
+  // ?cena=trabalhando (padrão) · misto · parado · desligado · ciclo (troca de cena a cada 9 s: dá para ver as pessoas andando)
   const CENA = new URLSearchParams(location.search).get("cena") || "trabalhando";
-  SMS.iniciarPagina = async () => true;
-  SMS.vigiarRobo = (cb) => cb(
-    CENA === "desligado"
+  function st(id, status, erro) {
+    const t = TAREFAS.find((x) => x.id === id);
+    t.status = status; t.erro = erro || null; t.terminado_em = status === "rodando" ? null : new Date().toISOString();
+  }
+  const CENAS = {
+    trabalhando: () => { st("t1", "rodando"); st("t2", "rodando"); st("t3", "rodando"); return { filas: { reef: "t1", automacao: "t2", pendencias: "t3" } }; },
+    misto: () => { st("t1", "rodando"); st("t2", "concluida"); st("t3", "erro", "o VLP não respondeu (tempo esgotado)"); return { filas: { reef: "t1" } }; },
+    parado: () => { st("t1", "concluida"); st("t2", "concluida"); st("t3", "concluida"); return { filas: {} }; },
+    desligado: () => { st("t1", "concluida"); st("t2", "concluida"); st("t3", "concluida"); return { desligado: true }; },
+  };
+  let cbRobo = null, cbSistema = null;
+  function aplicar(nome) {
+    const r = CENAS[nome]();
+    if (cbRobo) cbRobo(r.desligado
       ? { estado: "desligado", texto: "Robô desligado", detalhe: "Exemplo.", r: { visto_em: h(40), info: {} } }
-      : CENA === "parado"
-        ? { estado: "ligado", texto: "Robô ligado", detalhe: "Exemplo.", r: { visto_em: new Date().toISOString(), info: { filas: {} } } }
-        : { estado: "ocupado", texto: "Robô trabalhando", detalhe: "Exemplo.",
-            r: { visto_em: new Date().toISOString(), tarefa: "t1", info: { filas: { reef: "t1", automacao: "t2", pendencias: "t3" } } } });
-  SMS.vigiarSistema = (cb) => cb(CENA === "desligado"
-    ? { estado: "desligado", texto: "Automático desligado", detalhe: "Exemplo.", v: { ligado: false } }
-    : { estado: "ligado", texto: "Automático ligado", detalhe: "Exemplo.", v: { ligado: true } });
-  if (CENA !== "trabalhando") for (const t of TAREFAS) if (t.status === "rodando") t.status = "concluida", t.terminado_em = h(20);
+      : { estado: "ocupado", texto: "Robô trabalhando", detalhe: "Exemplo.", r: { visto_em: new Date().toISOString(), info: { filas: r.filas } } });
+    if (cbSistema) cbSistema(r.desligado
+      ? { estado: "desligado", texto: "Automático desligado", detalhe: "Exemplo.", v: { ligado: false } }
+      : { estado: "ligado", texto: "Automático ligado", detalhe: "Exemplo.", v: { ligado: true } });
+  }
+  const primeira = CENA === "ciclo" ? "trabalhando" : CENA;
+  CENAS[primeira]();
+  SMS.iniciarPagina = async () => true;
+  SMS.vigiarRobo = (cb) => { cbRobo = cb; aplicar(primeira); };
+  SMS.vigiarSistema = (cb) => { cbSistema = cb; aplicar(primeira); };
+  if (CENA === "ciclo") {
+    const ordem = ["misto", "parado", "desligado", "trabalhando"];
+    let i = 0;
+    setInterval(() => aplicar(ordem[i++ % ordem.length]), 9000);
+  }
 
   fetch("../observacao.html").then((r) => r.text()).then((txt) => {
     const doc = new DOMParser().parseFromString(txt, "text/html");

@@ -1,87 +1,291 @@
-/* SMS Web – Observação: a sala do robô ao vivo.
+/* SMS Web – Observação: o escritório do robô, visto de cima, ao vivo.
  *
  * O robô trabalha em três filas ao mesmo tempo (robo_sms.py: REEF/Kemis, Automação e Pendências do portal).
- * Cada fila vira uma bancada da sala. A bancada mostra, ao vivo:
- *   - a tarefa que está nela agora (tarefas.status = 'rodando'),
- *   - o passo em linguagem simples (a última linha de tarefa_logs, traduzida pelo comum.js),
- *   - quanto já andou (tarefas.progresso) e como terminou a última (concluída, com pendência ou com erro).
- * A mesa de entrada mostra a fila de espera (tarefas.status = 'pendente').
+ * Cada fila é uma pessoa do escritório, cada uma com a sua cara, e o lugar onde ela está diz o que a fila faz:
+ *   - na MESA, digitando  -> tem tarefa rodando (o balão mostra o passo, traduzido pelo comum.js);
+ *   - na MESA, com "!"    -> a última tarefa terminou com erro;
+ *   - na COPA             -> livre, esperando tarefa;
+ *   - no SOFÁ, dormindo   -> o robô está desligado.
+ * Quando a situação muda, a pessoa ANDA até o lugar novo pelos corredores e portas (um grafo de pontos, NOS/LIGA).
+ * Na recepção, cada envelope no balcão é uma tarefa na fila de espera (tarefas.status = 'pendente').
  * Nada aqui pede nem cancela tarefa: a tela é só para olhar.
+ *
+ * O desenho: duas camadas <svg> do mesmo tamanho (fundo e frente) com as pessoas entre elas, para a mesa
+ * ficar na frente das pernas de quem está sentado. Por cima, a camada dos balões e nomes, em HTML.
  */
 (function () {
   "use strict";
   const { sb, el, $ } = SMS;
   const SVG = "http://www.w3.org/2000/svg";
+  const W = 600, H = 372;          // tamanho do desenho (unidades = pixels da arte)
+  const OX = 20, OY = 16;          // onde começa o prédio dentro do desenho (o resto é o jardim)
+  const VELOCIDADE = 55;           // unidades por segundo quando alguém anda
+  const SEM_MOVIMENTO = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   // as mesmas filas do robô (robo_sms.py → Robo.FILAS e fila_da_tarefa)
   const ACOES_PENDENCIAS = new Set(["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao", "faltando"]);
   const filaDaTarefa = (t) => (t.sistema === "reef" ? "reef" : ACOES_PENDENCIAS.has(t.acao) ? "pendencias" : "automacao");
 
   const BANCADAS = [
-    { fila: "reef", nome: "REEF / Kemis", faz: "Busca no VLP, formulário e e-mail da REEF, normativas do Kemis e o prazo de 3 dias das solicitações." },
-    { fila: "automacao", nome: "Automação", faz: "Kemis, Asurre e SharePoint para o VLP (CBSP, CPSO, CA-EBS, T-HUET) e os certificados lidos por OCR." },
-    { fila: "pendencias", nome: "Pendências do portal", faz: "Vencidos, a vencer 30/90 dias, declarações, documentos sem emissor e sem restrição." },
+    { fila: "reef", nome: "REEF / Kemis", tag: "REEF", mesa: "mesa_reef", copa: "cafe", sofa: "sofa_0",
+      faz: "Busca no VLP, formulário e e-mail da REEF, normativas do Kemis e o prazo de 3 dias das solicitações." },
+    { fila: "automacao", nome: "Automação", tag: "Automação", mesa: "mesa_auto", copa: "copa_1", sofa: "sofa_1",
+      faz: "Kemis, Asurre e SharePoint para o VLP (CBSP, CPSO, CA-EBS, T-HUET) e os certificados lidos por OCR." },
+    { fila: "pendencias", nome: "Pendências do portal", tag: "Pendências", mesa: "mesa_pend", copa: "copa_2", sofa: "sofa_2",
+      faz: "Vencidos, a vencer 30/90 dias, declarações, documentos sem emissor e sem restrição." },
   ];
   const NOME_FILA = Object.fromEntries(BANCADAS.map((b) => [b.fila, b.nome]));
 
-  // nome curto da tarefa, para caber na placa da bancada (o nome inteiro fica no Acompanhamento)
+  // nome curto da tarefa, para caber no balão e na lista (o nome inteiro fica no Acompanhamento)
   const CURTO = {
-    "reef/buscar": "Busca da REEF no VLP",
-    "reef/regerar": "Ajuste do formulário",
-    "reef/enviar": "E-mail da REEF e lançamento",
-    "reef/lancar": "Lançamento no VLP",
-    "reef/kemis": "Normativas do Kemis",
-    "reef/cobrar": "Prazo e mensagem no app",
-    "automacao/ler_arquivos": "Leitura de PDFs (OCR)",
-    "automacao/anexar": "Certificados para o VLP",
-    "automacao/procurar_sp": "Busca no SharePoint",
-    "automacao/executar": "Externos para o VLP",
-    "automacao/ativos": "Ativos sem CBSP/T-HUET",
-    "automacao/vencidos": "Vencidos do portal",
-    "automacao/a_vencer": "A vencer 30/90 dias",
-    "automacao/declaracoes": "Declarações para definitivo",
-    "automacao/sem_restricao": "Documentos sem restrição",
-    "automacao/faltando": "Faltando no cadastro",
+    "reef/buscar": "Busca da REEF no VLP", "reef/regerar": "Ajuste do formulário", "reef/enviar": "E-mail da REEF e lançamento",
+    "reef/lancar": "Lançamento no VLP", "reef/kemis": "Normativas do Kemis", "reef/cobrar": "Prazo e mensagem no app",
+    "automacao/ler_arquivos": "Leitura de PDFs (OCR)", "automacao/anexar": "Certificados para o VLP",
+    "automacao/procurar_sp": "Busca no SharePoint", "automacao/executar": "Externos para o VLP",
+    "automacao/ativos": "Ativos sem CBSP/T-HUET", "automacao/vencidos": "Vencidos do portal",
+    "automacao/a_vencer": "A vencer 30/90 dias", "automacao/declaracoes": "Declarações para definitivo",
+    "automacao/sem_restricao": "Documentos sem restrição", "automacao/faltando": "Faltando no cadastro",
     "automacao/sem_emissor": "Documentos sem emissor",
   };
   const curto = (t) => CURTO[`${t.sistema}/${t.acao}`] || SMS.nomeAcao(t);
 
-  // ---------------------------------------------------------------- o boneco, em pixel
-  // Um caractere por quadradinho; "." é vazio. C cabelo, S pele, N sombra da pele, E olho, T camisa, W gola.
-  const CORPO = [
-    "....CCCCCC....",
-    "..CCCCCCCCCC..",
-    "..CCCCCCCCCC..",
-    "..CSSSSSSSSC..",
-    "..CSSSSSSSSC..",
-    "..CSSSSSSSSC..",
-    "...SSSNNSSS...",
-    "....SSSSSS....",
-    ".....NNNN.....",
-    "..TTTTTTTTTT..",
-    ".TTTTWWWWTTTT.",
-    ".TTTTTWWTTTTT.",
-    ".TTTTTTTTTTTT.",
-    ".TTTTTTTTTTTT.",
-  ];
-  const OLHOS = [[3, 4, 2, 1], [9, 4, 2, 1]];          // x, y, largura, altura
-  const MAOS = { e: [1, 14, 3, 1], d: [10, 14, 3, 1] };
+  // ---------------------------------------------------------------- as pessoas, em pixel (de frente)
+  // Um caractere por quadradinho; "." é vazio. H cabelo, S pele, s sombra da pele, E olho, T roupa, t sombra da roupa,
+  // W gola, P calça, B sapato, G óculos, A fone, L/R mãos (separadas para digitarem).
+  const PESSOAS = {
+    reef: [                       // cabelo comprido e óculos
+      "....HHHHHH....",
+      "...HHHHHHHH...",
+      "..HHHHHHHHHH..",
+      "..HHSSSSSSHH..",
+      "..HGEGSSGEGH..",
+      "..HSSSSSSSSH..",
+      "..HSSSssSSSH..",
+      "..HHSSSSSSHH..",
+      "..HHHsSSsHHH..",
+      "..HTTTWWTTTH..",
+      ".tTTTTWWTTTTt.",
+      ".tTTTTTTTTTTt.",
+      ".tTTTTTTTTTTt.",
+      ".LTTTTTTTTTTR.",
+      "...PPPPPPPP...",
+      "...PPPPPPPP...",
+      "...PPP..PPP...",
+      "...PPP..PPP...",
+      "...BBB..BBB...",
+    ],
+    automacao: [                  // ruivo, de fone e moletom
+      "...AAAAAAAA...",
+      "..AHHHHHHHHA..",
+      "..AHHHHHHHHA..",
+      ".AAHSSSSSSHAA.",
+      ".AASESSSSESAA.",
+      "..ASSSSSSSSA..",
+      "...SSSssSSS...",
+      "....SSSSSS....",
+      ".....ssss.....",
+      "..TTTTTTTTTT..",
+      ".TTTTtWWtTTTT.",
+      ".TTTTTTTTTTTT.",
+      ".TTTTttttTTTT.",
+      ".LTTTTTTTTTTR.",
+      "...PPPPPPPP...",
+      "...PPPPPPPP...",
+      "...PPP..PPP...",
+      "...PPP..PPP...",
+      "...BBB..BBB...",
+    ],
+    pendencias: [                 // cabelo black power
+      "...HHHHHHHH...",
+      "..HHHHHHHHHH..",
+      ".HHHHHHHHHHHH.",
+      ".HHHHHHHHHHHH.",
+      ".HHSSSSSSSSHH.",
+      ".HHSESSSSESHH.",
+      "..HSSSSSSSSH..",
+      "...SSSssSSS...",
+      "....SSSSSS....",
+      "..TTTTTTTTTT..",
+      ".TTTTWWWWTTTT.",
+      ".TTTTTWWTTTTT.",
+      ".TTTTTTTTTTTT.",
+      ".LTTTTTTTTTTR.",
+      "...PPPPPPPP...",
+      "...PPPPPPPP...",
+      "...PPP..PPP...",
+      "...PPP..PPP...",
+      "...BBB..BBB...",
+    ],
+  };
 
-  function quad(x, y, w, h, classe) {
-    const r = document.createElementNS(SVG, "rect");
-    r.setAttribute("x", x); r.setAttribute("y", y);
-    r.setAttribute("width", w); r.setAttribute("height", h);
-    r.setAttribute("class", classe);
+  // ---------------------------------------------------------------- por onde as pessoas andam
+  // Pontos (canto de cima à esquerda do boneco, em unidades do prédio) e as ligações entre eles.
+  const NOS = {
+    mesa_reef: [70, 104], lado_reef: [34, 104], baixo_reef: [34, 146],
+    mesa_auto: [166, 104], lado_auto: [130, 104], baixo_auto: [130, 146],
+    mesa_pend: [262, 104], lado_pend: [226, 104], baixo_pend: [226, 146],
+    op_centro: [161, 146], op_sudeste: [318, 146], op_leste: [318, 104], op_sul: [161, 186],
+    copa_oeste: [352, 104], cafe: [356, 38], copa_lado: [404, 82], copa_1: [425, 82], copa_2: [461, 82],
+    desc_entrada: [161, 230], sofa_0: [46, 232], sofa_1: [74, 232], sofa_2: [102, 232],
+  };
+  const LIGA = [
+    ["mesa_reef", "lado_reef"], ["lado_reef", "baixo_reef"], ["baixo_reef", "baixo_auto"],
+    ["mesa_auto", "lado_auto"], ["lado_auto", "baixo_auto"], ["baixo_auto", "op_centro"],
+    ["mesa_pend", "lado_pend"], ["lado_pend", "baixo_pend"], ["baixo_pend", "op_centro"], ["baixo_pend", "op_sudeste"],
+    ["op_sudeste", "op_leste"], ["op_leste", "copa_oeste"], ["copa_oeste", "cafe"], ["copa_oeste", "copa_lado"],
+    ["copa_lado", "copa_1"], ["copa_1", "copa_2"],
+    ["op_centro", "op_sul"], ["op_sul", "desc_entrada"], ["desc_entrada", "sofa_2"], ["sofa_2", "sofa_1"], ["sofa_1", "sofa_0"],
+  ];
+  const VIZINHOS = {};
+  for (const [a, b] of LIGA) { (VIZINHOS[a] = VIZINHOS[a] || []).push(b); (VIZINHOS[b] = VIZINHOS[b] || []).push(a); }
+  /** Caminho mais curto (em trechos) de um ponto a outro, os dois incluídos. */
+  function caminho(de, para) {
+    const antes = { [de]: null }, fila = [de];
+    while (fila.length) {
+      const n = fila.shift();
+      if (n === para) break;
+      for (const v of VIZINHOS[n] || []) if (!(v in antes)) { antes[v] = n; fila.push(v); }
+    }
+    if (!(para in antes)) return [de, para];
+    const r = [];
+    for (let n = para; n !== null; n = antes[n]) r.unshift(n);
     return r;
   }
-  function grupo(classe, ...filhos) {
-    const g = document.createElementNS(SVG, "g");
-    g.setAttribute("class", classe);
-    g.append(...filhos);
-    return g;
+
+  // ---------------------------------------------------------------- peças de desenho
+  function no(tag, attrs, ...filhos) {
+    const e = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    e.append(...filhos);
+    return e;
   }
-  /** Desenha o mapa de caracteres juntando os quadrados vizinhos iguais (menos elementos na tela). */
-  function desenhar(mapa) {
+  const q = (x, y, w, h, c) => no("rect", { x, y, width: w, height: h, class: c });
+  const qs = (lista) => lista.map(([x, y, w, h, c]) => q(x, y, w, h, "c-" + c));
+  const chao = (x, y, w, h, id) => no("rect", { x, y, width: w, height: h, fill: `url(#obs-p-${id})` });
+  const padrao = (id, w, h, rects) => no("pattern", { id: "obs-p-" + id, width: w, height: h, patternUnits: "userSpaceOnUse" }, ...qs(rects));
+  const camada = (classe, ...filhos) => no("svg", { class: "obs-camada " + classe, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none",
+    "shape-rendering": "crispEdges", "aria-hidden": "true", focusable: "false" }, ...filhos);
+
+  const janela = (x) => [[x, 24, 26, 8, "moldura"], [x + 1, 25, 11, 6, "vidro"], [x + 14, 25, 11, 6, "vidro"],
+    [x + 2, 26, 3, 2, "vidro-brilho"], [x + 15, 26, 3, 2, "vidro-brilho"]];
+  const planta = (x, y) => [[x + 3, y + 10, 6, 6, "vaso"], [x + 3, y + 10, 6, 1, "vaso-2"], [x, y + 1, 12, 9, "planta"],
+    [x + 4, y - 2, 4, 3, "planta"], [x + 2, y + 2, 4, 3, "planta-clara"], [x + 7, y + 5, 4, 3, "planta-2"]];
+  const arvore = (x, y) => [[x + 2, y + 19, 12, 2, "sombra"], [x + 6, y + 12, 4, 7, "tronco"], [x, y + 2, 16, 11, "arvore"],
+    [x + 2, y, 12, 2, "arvore"], [x + 9, y + 7, 5, 4, "arvore-2"], [x + 3, y + 3, 5, 3, "arvore-clara"]];
+  const cadeira = (dx) => [[dx + 17, 98, 16, 14, "cadeira"], [dx + 18, 99, 14, 2, "cadeira-2"]];
+  // mesa de trabalho: tampo, monitor (de costas, com a beirada da tela acesa), teclado, papéis e caneca
+  const mesa = (dx) => [[dx, 118, 50, 15, "madeira-mesa"], [dx, 118, 50, 1, "madeira-clara"], [dx, 133, 50, 5, "madeira-mesa-2"],
+    [dx + 4, 104, 13, 14, "monitor"], [dx + 5, 105, 11, 1, "monitor-2"], [dx + 9, 118, 3, 3, "monitor"], [dx + 6, 120, 9, 2, "monitor"],
+    [dx + 16, 105, 1, 11, "tela"], [dx + 12, 115, 2, 1, "led"], [dx + 19, 120, 13, 3, "teclado"],
+    [dx + 36, 121, 10, 8, "papel"], [dx + 37, 123, 7, 1, "papel-sombra"], [dx + 37, 125, 6, 1, "papel-sombra"], [dx + 40, 119, 4, 4, "caneca"]];
+  const MESAS = { reef: 52, automacao: 148, pendencias: 244 };
+
+  // tudo o que fica ATRÁS das pessoas (coordenadas do prédio)
+  const FUNDO = [
+    // paredes vistas de frente (o lado de dentro das paredes de cima de cada sala)
+    [22, 22, 316, 12, "face"], [22, 33, 316, 1, "face-2"], [344, 22, 194, 12, "face"], [344, 33, 194, 1, "face-2"],
+    [22, 212, 128, 12, "face"], [22, 223, 128, 1, "face-2"], [186, 212, 152, 12, "face"], [186, 223, 152, 1, "face-2"],
+    [344, 156, 126, 12, "face"], [344, 167, 126, 1, "face-2"], [500, 156, 38, 12, "face"], [500, 167, 38, 1, "face-2"],
+    [16, 316, 404, 10, "face-ext"], [16, 325, 404, 1, "face-2"], [456, 316, 88, 10, "face-ext"], [456, 325, 88, 1, "face-2"],
+    [420, 316, 36, 10, "soleira"],
+    // topo das paredes
+    [16, 16, 528, 6, "parede"], [16, 16, 6, 300, "parede"], [538, 16, 6, 300, "parede"],
+    [16, 310, 404, 6, "parede"], [456, 310, 88, 6, "parede"],
+    [338, 16, 6, 84, "parede"], [338, 128, 6, 124, "parede"], [338, 280, 6, 36, "parede"],
+    [16, 206, 134, 6, "parede"], [186, 206, 158, 6, "parede"], [338, 150, 132, 6, "parede"], [500, 150, 44, 6, "parede"],
+    // Operações: janelas, relógio, estante e cadeiras
+    ...janela(34), ...janela(70), ...janela(196), ...janela(232),
+    [122, 23, 10, 10, "moldura-escura"], [123, 24, 8, 8, "branco"], [126, 25, 2, 4, "tinta"], [126, 28, 4, 1, "tinta"],
+    [140, 23, 36, 10, "moldura-escura"],
+    [298, 24, 34, 30, "madeira-escura"], [300, 26, 30, 6, "estante"], [300, 34, 30, 6, "estante"], [300, 42, 30, 6, "estante"],
+    [301, 27, 3, 5, "livro-1"], [304, 28, 3, 4, "livro-2"], [307, 27, 2, 5, "livro-3"], [310, 27, 3, 5, "livro-1"], [320, 28, 6, 4, "papel"],
+    [301, 35, 4, 5, "livro-3"], [306, 36, 3, 4, "livro-1"], [310, 35, 3, 5, "livro-2"], [316, 35, 3, 5, "livro-3"],
+    [302, 43, 3, 5, "livro-2"], [306, 43, 3, 5, "livro-3"], [312, 44, 4, 4, "papel"], [298, 54, 34, 2, "madeira-mesa-2"],
+    ...cadeira(52), ...cadeira(148), ...cadeira(244),
+    // Copa: janela, balcão com café, pia e micro-ondas, geladeira e as cadeiras da mesa
+    ...janela(466),
+    [348, 30, 112, 14, "balcao"], [348, 30, 112, 1, "branco"], [348, 44, 112, 6, "balcao-2"],
+    [354, 20, 14, 22, "maquina"], [356, 24, 10, 6, "maquina-2"], [364, 32, 2, 2, "luz-vermelha"], [358, 36, 6, 4, "branco"],
+    [398, 33, 18, 7, "metal"], [400, 34, 14, 5, "metal-2"], [406, 30, 2, 4, "metal"],
+    [428, 24, 22, 14, "maquina"], [430, 26, 14, 10, "vidro-escuro"], [446, 28, 2, 6, "metal"],
+    [506, 22, 28, 40, "geladeira"], [506, 40, 28, 1, "geladeira-2"], [530, 26, 2, 10, "metal"], [530, 44, 2, 12, "metal"], [506, 62, 28, 2, "sombra"],
+    [426, 84, 12, 12, "cadeira"], [427, 85, 10, 2, "cadeira-2"], [462, 84, 12, 12, "cadeira"], [463, 85, 10, 2, "cadeira-2"],
+    // Recepção: placa do SMS, cadeira da recepção, cadeiras de espera e tapete da porta
+    [392, 158, 56, 8, "marca"], [392, 165, 56, 1, "vermelho"],
+    [414, 182, 14, 12, "cadeira"], [415, 183, 12, 2, "cadeira-2"],
+    [514, 184, 16, 14, "sofa"], [528, 184, 2, 14, "sofa-2"], [514, 206, 16, 14, "sofa"], [528, 206, 2, 14, "sofa-2"],
+    [514, 228, 16, 14, "sofa"], [528, 228, 2, 14, "sofa-2"], [420, 296, 36, 12, "tapete-porta"],
+    // Descanso: quadros, tapete, sofá, mesinha, pingue-pongue e bebedouro
+    [60, 214, 18, 8, "moldura"], [61, 215, 16, 6, "arte-1"], [230, 214, 26, 8, "moldura"], [231, 215, 24, 6, "arte-2"],
+    [32, 258, 124, 44, "tapete-borda"], [35, 261, 118, 38, "tapete"],
+    [36, 224, 96, 12, "sofa-2"], [40, 236, 88, 12, "sofa"], [69, 236, 1, 12, "sofa-2"], [98, 236, 1, 12, "sofa-2"],
+    [64, 268, 44, 12, "madeira-mesa"], [64, 280, 44, 3, "madeira-mesa-2"], [80, 271, 4, 4, "branco"], [92, 272, 8, 5, "livro-2"],
+    [218, 284, 76, 3, "sombra"], [214, 246, 84, 38, "pingue"], [214, 246, 84, 1, "branco"], [214, 283, 84, 1, "branco"],
+    [214, 246, 1, 38, "branco"], [297, 246, 1, 38, "branco"], [255, 244, 2, 42, "rede"], [240, 262, 2, 2, "laranja"],
+    [186, 228, 10, 8, "vidro"], [186, 236, 10, 12, "geladeira"], [188, 248, 6, 2, "sombra"],
+  ];
+  // tudo o que fica NA FRENTE das pessoas (fora as mesas de trabalho, que mudam de cor)
+  const FRENTE = [
+    // mesa da copa
+    [420, 96, 60, 16, "madeira-mesa"], [420, 96, 60, 1, "madeira-clara"], [420, 112, 60, 4, "madeira-mesa-2"],
+    [434, 100, 4, 4, "branco"], [462, 101, 4, 4, "caneca"], [446, 102, 8, 5, "papel"],
+    // braços e frente do sofá
+    [36, 230, 6, 24, "sofa-2"], [126, 230, 6, 24, "sofa-2"], [36, 248, 96, 6, "sofa-2"],
+    // balcão da recepção, com o computador
+    [452, 188, 12, 9, "monitor"], [456, 197, 4, 2, "monitor"],
+    [372, 196, 100, 14, "balcao-recep"], [372, 196, 100, 1, "madeira-clara"], [372, 210, 100, 6, "madeira-mesa-2"],
+    // plantas
+    ...planta(24, 188), ...planta(322, 188), ...planta(518, 126), ...planta(350, 288), ...planta(520, 288), ...planta(318, 288),
+  ];
+  const ARVORES = [[64, 6], [150, 4], [250, 6], [330, 5], [420, 6], [520, 4], [10, 50], [12, 130], [8, 210], [12, 290],
+    [574, 60], [572, 140], [576, 220], [572, 300], [40, 346], [120, 348], [210, 346], [300, 349], [380, 346], [510, 348], [560, 346]];
+  const SALAS = [["Operações", 180, 19], ["Copa", 441, 19], ["Descanso", 255, 209], ["Recepção", 420, 153]];
+
+  const pct = (x, y) => [((OX + x) / W) * 100 + "%", ((OY + y) / H) * 100 + "%"];
+
+  function montarMapa(caixa) {
+    const defs = no("defs", {},
+      padrao("grama", 10, 10, [[0, 0, 10, 10, "grama"], [2, 3, 1, 1, "grama-2"], [7, 7, 1, 1, "grama-2"], [6, 1, 1, 1, "grama-3"]]),
+      padrao("madeira", 24, 16, [[0, 0, 24, 16, "madeira"], [0, 7, 24, 1, "madeira-2"], [0, 15, 24, 1, "madeira-2"], [0, 0, 1, 7, "madeira-2"], [12, 8, 1, 7, "madeira-2"]]),
+      padrao("azulejo", 16, 16, [[0, 0, 16, 16, "azulejo"], [0, 0, 8, 8, "azulejo-2"], [8, 8, 8, 8, "azulejo-2"]]),
+      padrao("piso", 16, 16, [[0, 0, 16, 16, "piso"], [15, 0, 1, 16, "piso-2"], [0, 15, 16, 1, "piso-2"]]),
+      padrao("carpete", 6, 6, [[0, 0, 6, 6, "carpete"], [2, 2, 1, 1, "carpete-2"]]),
+      padrao("pedra", 12, 8, [[0, 0, 12, 8, "pedra"], [0, 7, 12, 1, "pedra-2"], [5, 0, 1, 7, "pedra-2"]]));
+    const tv = q(142, 24, 32, 8, "c-tv");
+    const fundo = camada("obs-fundo", defs,
+      no("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#obs-p-grama)" }),
+      chao(440, 342, 36, 30, "pedra"),
+      ...ARVORES.flatMap(([x, y]) => qs(arvore(x, y))),
+      no("g", { transform: `translate(${OX} ${OY})` },
+        chao(22, 34, 316, 172, "madeira"), chao(344, 34, 194, 116, "azulejo"), chao(344, 168, 194, 142, "piso"), chao(22, 224, 316, 86, "carpete"),
+        chao(150, 206, 36, 18, "madeira"), chao(338, 100, 6, 28, "madeira"), chao(338, 252, 6, 28, "carpete"),
+        chao(470, 150, 30, 18, "azulejo"), chao(420, 310, 36, 6, "piso"),
+        ...qs(FUNDO), tv));
+
+    const mesas = {};
+    const envelopes = no("g", {});
+    const frenteG = no("g", { transform: `translate(${OX} ${OY})` });
+    for (const [fila, dx] of Object.entries(MESAS)) { mesas[fila] = no("g", { class: "obs-mesa-g" }, ...qs(mesa(dx))); frenteG.append(mesas[fila]); }
+    frenteG.append(...qs(FRENTE), envelopes);
+    const frente = camada("obs-frente", frenteG);
+
+    const gente = el("div", { class: "obs-gente" });
+    const conta = el("span", { class: "obs-sala-conta" });
+    const rotulos = el("div", { class: "obs-rotulos" },
+      ...SALAS.map(([txt, x, y]) => {
+        const s = el("span", { class: "obs-sala-nome", text: txt });
+        [s.style.left, s.style.top] = pct(x, y);
+        return s;
+      }), conta);
+    [conta.style.left, conta.style.top] = pct(422, 221);
+    caixa.append(fundo, gente, frente, el("div", { class: "obs-escuro" }), rotulos);
+    return { raiz: caixa, tv, mesas, envelopes, gente, rotulos, conta };
+  }
+
+  // ---------------------------------------------------------------- uma pessoa
+  /** O boneco em <svg>. avatar = só cabeça e ombros, para a lista do lado. */
+  function boneco(fila, avatar) {
+    const mapa = PESSOAS[fila];
     const partes = [];
     mapa.forEach((linha, y) => {
       let x = 0;
@@ -89,66 +293,105 @@
         const c = linha[x];
         if (c === ".") { x++; continue; }
         let n = 1;
-        while (linha[x + n] === c) n++;
-        partes.push(quad(x, y, n, 1, "p-" + c));
+        while (linha[x + n] === c && c !== "L" && c !== "R") n++;
+        partes.push(q(x, y, n, 1, "p-" + c));
         x += n;
       }
     });
-    return partes;
-  }
-  function boneco() {
-    const svg = document.createElementNS(SVG, "svg");
-    svg.setAttribute("class", "obs-boneco");
-    svg.setAttribute("viewBox", "0 0 14 15");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("shape-rendering", "crispEdges");
-    svg.append(
-      grupo("obs-corpo", ...desenhar(CORPO), grupo("obs-olhos", ...OLHOS.map((o) => quad(o[0], o[1], o[2], o[3], "p-E")))),
-      grupo("obs-mao obs-mao-e", quad(...MAOS.e, "p-S")),
-      grupo("obs-mao obs-mao-d", quad(...MAOS.d, "p-S")),
-    );
-    return svg;
+    // pálpebras por cima dos olhos: piscam, e ficam fechadas quando a pessoa dorme
+    mapa.forEach((linha, y) => [...linha].forEach((c, x) => { if (c === "E") partes.push(q(x, y, 1, 1, "p-palpebra")); }));
+    return no("svg", { class: avatar ? "obs-avatar-svg" : "obs-boneco", viewBox: avatar ? "0 0 14 12" : "0 0 14 19",
+      "shape-rendering": "crispEdges", "aria-hidden": "true", focusable: "false" }, ...partes);
   }
 
-  // ---------------------------------------------------------------- montar a sala
-  const est = {};              // fila -> peças da bancada na tela
-  let entrada = null;          // a mesa de entrada (fila de espera)
+  function montarPessoa(b) {
+    const corpo = el("div", { class: "obs-pessoa obs-cor", dataset: { fila: b.fila } });
+    corpo.append(boneco(b.fila));
+    const balao = el("span", { class: "obs-fala" });
+    const tag = el("span", { class: "obs-tag", text: b.tag });
+    tag.addEventListener("click", () => abrirDetalhe(b.fila));
+    const rot = el("div", { class: "obs-pessoa obs-pessoa-rot obs-cor", dataset: { fila: b.fila } },
+      balao, el("span", { class: "obs-zz" }, el("i", { text: "z" }), el("i", { text: "z" }), el("i", { text: "Z" })),
+      el("span", { class: "obs-alerta", text: "!" }), tag);
+    mapa.gente.append(corpo);
+    mapa.rotulos.append(rot);
+    return { corpo, rot, balao, no: null, indo: null, destino: null, rota: [], timer: null };
+  }
+  const partesDe = (p) => [p.corpo, p.rot];
+
+  function colocar(p, n, dur) {
+    const [x, y] = NOS[n];
+    const [l, t] = pct(x, y);
+    for (const a of partesDe(p)) {
+      a.style.transitionDuration = dur + "s";
+      a.style.left = l; a.style.top = t;
+      a.style.zIndex = String(Math.round(y));     // quem está mais embaixo fica na frente
+    }
+  }
+  /** Postura de quem chegou: digitando na mesa, com "!" na mesa, dormindo no sofá ou só em pé na copa. */
+  function pose(e) {
+    const p = e.p, aqui = p.no;
+    const naMesa = aqui === e.b.mesa;
+    for (const a of partesDe(p)) {
+      a.classList.toggle("digitando", naMesa && e.sit === "rodando");
+      a.classList.toggle("alerta", naMesa && e.sit === "erro");
+      a.classList.toggle("falando", naMesa && (e.sit === "rodando" || e.sit === "erro"));
+      a.classList.toggle("dormindo", aqui === e.b.sofa && e.sit === "desligada");
+    }
+  }
+  /** Anda o próximo trecho da rota; no fim, toma a postura do lugar. */
+  function proximo(e) {
+    const p = e.p;
+    if (p.indo) { p.no = p.indo; p.indo = null; }
+    const n = p.rota.shift();
+    if (!n) { for (const a of partesDe(p)) a.classList.remove("andando"); pose(e); return; }
+    const [x0, y0] = NOS[p.no], [x1, y1] = NOS[n];
+    const dur = Math.max(0.12, Math.hypot(x1 - x0, y1 - y0) / VELOCIDADE);
+    p.indo = n;
+    for (const a of partesDe(p)) { a.classList.remove("digitando", "alerta", "falando", "dormindo"); a.classList.add("andando"); }
+    colocar(p, n, dur);
+    p.timer = setTimeout(() => proximo(e), dur * 1000);
+  }
+  function mover(e, destino) {
+    const p = e.p;
+    if (p.destino === destino) return;
+    p.destino = destino;
+    // a primeira vez (ou sem animação): aparece direto no lugar
+    if (!p.no || SEM_MOVIMENTO.matches) {
+      clearTimeout(p.timer);
+      p.indo = null; p.rota = []; p.no = destino;
+      colocar(p, destino, 0);
+      for (const a of partesDe(p)) a.classList.remove("andando");
+      return;
+    }
+    // andando: termina o trecho de agora e segue a rota nova a partir dali
+    p.rota = caminho(p.indo || p.no, destino).slice(1);
+    if (!p.indo) proximo(e);
+  }
+
+  // ---------------------------------------------------------------- lista do lado
+  const est = {};              // fila -> tudo da pessoa (lista, boneco, tarefa)
+  let mapa = null;
   let quadroDetalhe = null, abertaAgora = null, seguindo = null;
 
-  function montarBancada(b) {
-    const balaoTxt = el("span", { text: "…" });
-    const barra = el("i");
+  function montarItem(b) {
+    const av = el("span", { class: "obs-avatar obs-cor", dataset: { fila: b.fila } });
+    av.append(boneco(b.fila, true));
     const selo = el("span", { class: "status pendente", text: "…" });
-    const sub = el("span", { class: "obs-sub" });
-    const placa = el("button", { class: "obs-placa", type: "button", "aria-pressed": "false" },
-      el("span", { class: "obs-nome", text: b.nome }), selo, sub, el("span", { class: "obs-barra" }, barra));
-    placa.addEventListener("click", () => abrirDetalhe(b.fila));
-    const tela = el("div", { class: "obs-tela" }, el("i"), el("i"), el("i"));
-    const caixa = el("div", { class: "obs-estacao desligada", dataset: { fila: b.fila, cor: b.fila } },
-      el("div", { class: "obs-balao" }, balaoTxt),
-      el("div", { class: "obs-posto" },
-        el("div", { class: "obs-monitor" }, el("div", { class: "obs-caixa" }, tela), el("div", { class: "obs-pe" })),
-        boneco(),
-        el("div", { class: "obs-teclado" }),
-        el("div", { class: "obs-mesa" })),
-      placa);
-    SMS.dica(placa, b.faz);
-    return { b, caixa, balaoTxt, barra, selo, sub, placa, tarefa: null, passo: "", contador: "" };
-  }
-
-  function montarEntrada() {
-    const caixas = el("div", { class: "obs-caixas" });
-    const vazia = el("p", { class: "obs-vazia", text: "Sem fila" });
-    const sub = el("span", { class: "obs-sub", text: "Nada esperando" });
-    const caixa = el("div", { class: "obs-estacao obs-entrada parada", dataset: { cor: "entrada" } },
-      el("div", { class: "obs-balao" }, el("span", { text: "Tarefas que chegaram e esperam a vez da fila delas." })),
-      el("div", { class: "obs-posto" }, vazia, caixas, el("div", { class: "obs-mesa" })),
-      el("div", { class: "obs-placa obs-placa-fixa" }, el("span", { class: "obs-nome", text: "Mesa de entrada" }), sub));
-    return { caixa, caixas, vazia, sub };
+    const passo = el("span", { class: "obs-passo" });
+    const barra = el("i");
+    const barraCaixa = el("span", { class: "obs-barra", hidden: true }, barra);
+    const item = el("button", { class: "obs-item", type: "button", "aria-pressed": "false" },
+      av, el("span", { class: "obs-item-txt" }, el("span", { class: "obs-item-cab" }, el("b", { text: b.nome }), selo), passo, barraCaixa));
+    item.addEventListener("click", () => abrirDetalhe(b.fila));
+    SMS.dica(item, b.faz);
+    $("#obs-lista").append(el("li", {}, item));
+    return { item, selo, passo, barra, barraCaixa };
   }
 
   // ---------------------------------------------------------------- estado que vem do banco
-  let roboLigado = false, roboInfo = null;
+  let roboLigado = false, roboInfo = null, sistemaTxt = "…";
+  let carregado = false;       // até a 1ª leitura das tarefas, ninguém aparece (senão todos nasceriam na copa e andariam)
   const porId = new Map();     // id da tarefa -> tarefa
   let pendentes = [], hoje = [];
 
@@ -160,91 +403,86 @@
     ]);
     porId.clear();
     for (const t of [...(doDia.data || []), ...(fila.data || [])]) porId.set(t.id, t);
-    const todas = [...porId.values()];
-    pendentes = todas.filter((t) => t.status === "pendente").sort((a, b) => a.criado_em.localeCompare(b.criado_em));
-    hoje = todas.filter((t) => t.criado_em >= inicio.toISOString());
+    pendentes = [...porId.values()].filter((t) => t.status === "pendente").sort((a, b) => a.criado_em.localeCompare(b.criado_em));
+    hoje = [...porId.values()].filter((t) => t.criado_em >= inicio.toISOString());
+    carregado = true;
     pintar();
   }
 
   /** A tarefa que está em cada fila agora: o robô diz em robo_status.info.filas; sem isso, vale o status. */
   function tarefaDaFila(f) {
     const id = roboInfo && roboInfo.filas ? roboInfo.filas[f] : null;
-    if (id && porId.has(id)) return porId.get(id);
+    if (id && porId.has(id) && !SMS.terminou(porId.get(id))) return porId.get(id);
     return [...porId.values()].find((t) => t.status === "rodando" && filaDaTarefa(t) === f) || null;
   }
-  /** A última que já terminou naquela fila hoje (para a bancada mostrar como foi). */
+  /** A última que já terminou naquela fila hoje. */
   function ultimaDaFila(f) {
     return hoje.filter((t) => filaDaTarefa(t) === f && SMS.terminou(t))
       .sort((a, b) => String(b.terminado_em || b.criado_em).localeCompare(String(a.terminado_em || a.criado_em)))[0] || null;
   }
 
+  /** O que a pessoa "diz": no balão (só na mesa) e na lista do lado (sempre). */
+  function falar(e) {
+    const t = e.tarefa, ult = e.ult;
+    let txt;
+    if (e.sit === "desligada") txt = "No sofá: o robô está desligado" + (roboInfo ? `, visto ${SMS.haQuanto(roboInfo.visto_em)}.` : ".");
+    else if (e.sit === "rodando") txt = t.status === "pendente" ? "Pegou a tarefa, começando…"
+      : (e.passo || "Começando: " + curto(t) + "…") + (e.contador ? ` (${e.contador})` : "");
+    else if (e.sit === "erro") txt = ult.status === "erro" ? `Parou com erro: ${ult.erro || "veja o Acompanhamento"}.`
+      : `Terminou ${curto(ult)}, mas ${e.erros} ${e.erros === 1 ? "colaborador deu" : "colaboradores deram"} erro.`;
+    else txt = ult ? `Na copa. Última: ${curto(ult)}, ${SMS.hora(ult.terminado_em || ult.criado_em)}.` : "Na copa, esperando tarefa.";
+    e.lista.passo.textContent = txt;
+    e.p.balao.replaceChildren(el("b", { text: e.b.tag }), txt);
+  }
+
   function pintar() {
-    $("#obs-sala").classList.toggle("apagada", !roboLigado);
+    if (!carregado) return;
+    mapa.raiz.classList.toggle("apagada", !roboLigado);
     let trabalhando = 0;
     for (const b of BANCADAS) {
       const e = est[b.fila];
-      const t = tarefaDaFila(b.fila);
-      const ult = ultimaDaFila(b.fila);
-      e.tarefa = t;
-      if (t) trabalhando++;
-
-      let situacao = !roboLigado ? "desligada" : t ? "rodando" : "parada";
+      const t = tarefaDaFila(b.fila), ult = ultimaDaFila(b.fila);
       const erros = ult ? (ult.resumo || {}).erros || 0 : 0;
-      const comErro = !t && ult && (ult.status === "erro" || erros > 0);
-      e.caixa.className = "obs-estacao " + situacao + (comErro ? " com-erro" : "");
-
-      // selo e linha de baixo
-      if (t) {
-        e.selo.className = "status " + t.status;
-        e.selo.textContent = SMS.nomeStatus(t.status);
-        e.sub.textContent = curto(t) + (t.automatica ? " (automático)" : "");
-        const p = t.progresso;
-        e.barra.style.width = p && p.total ? Math.round((100 * p.atual) / p.total) + "%" : "6%";
-      } else if (!roboLigado) {
-        e.selo.className = "status erro";
-        e.selo.textContent = "Robô desligado";
-        e.sub.textContent = roboInfo ? "Visto " + SMS.haQuanto(roboInfo.visto_em) : "Nunca se conectou";
-        e.barra.style.width = "0";
-      } else {
-        e.selo.className = "status " + (ult ? ult.status : "pendente");
-        e.selo.textContent = ult ? "Última: " + SMS.nomeStatus(ult.status) : "Livre";
-        e.sub.textContent = ult ? curto(ult) + ", " + SMS.hora(ult.terminado_em || ult.criado_em) : "Esperando tarefa";
-        e.barra.style.width = ult ? "100%" : "0";
-      }
-
-      // balão: o passo de agora, ou como terminou a última
-      let fala;
-      if (!roboLigado) fala = "Robô desligado. As tarefas ficam na fila até ele ligar.";
-      else if (t && t.status === "pendente") fala = "Peguei uma tarefa, começando…";
-      else if (t) fala = (e.passo || "Começando: " + curto(t) + "…") + (e.contador ? " (" + e.contador + ")" : "");
-      else if (ult && ult.status === "erro") fala = "Parei com erro: " + (ult.erro || "veja o Acompanhamento") + ".";
-      else if (ult && erros) fala = "Terminei, mas " + erros + (erros === 1 ? " colaborador deu" : " colaboradores deram") + " erro.";
-      else if (ult) fala = "Terminei " + SMS.hora(ult.terminado_em || ult.criado_em) + ": " + (SMS.resumoCurto(ult) || "tudo certo") + ".";
-      else fala = "Sem tarefa agora. Fico de olho na fila.";
-      e.balaoTxt.textContent = fala;
+      e.tarefa = t; e.ult = ult; e.erros = erros;
+      if (t) trabalhando++;
+      e.sit = !roboLigado ? "desligada" : t ? "rodando" : ult && (ult.status === "erro" || erros > 0) ? "erro" : "parada";
       if (!t) { e.passo = ""; e.contador = ""; }
 
-      // o dorminhoco só com o robô desligado
-      const zzz = e.caixa.querySelector(".obs-zzz");
-      if (!roboLigado && !zzz) e.caixa.querySelector(".obs-posto").append(el("div", { class: "obs-zzz", "aria-hidden": "true" }, el("i", { text: "z" }), el("i", { text: "z" }), el("i", { text: "z" })));
-      if (roboLigado && zzz) zzz.remove();
+      const L = e.lista;
+      if (e.sit === "rodando") {
+        L.selo.className = "status rodando"; L.selo.textContent = "Trabalhando";
+        const p = t.progresso;
+        L.barra.style.width = p && p.total ? Math.round((100 * p.atual) / p.total) + "%" : "6%";
+      } else if (e.sit === "desligada") { L.selo.className = "status erro"; L.selo.textContent = "Desligado"; }
+      else if (e.sit === "erro") { L.selo.className = "status " + (ult.status === "erro" ? "erro" : "cancelada"); L.selo.textContent = ult.status === "erro" ? "Erro" : "Com pendência"; }
+      else { L.selo.className = "status concluida"; L.selo.textContent = "Livre"; }
+      L.barraCaixa.hidden = e.sit !== "rodando";
+
+      mapa.mesas[b.fila].setAttribute("class", "obs-mesa-g " + e.sit);
+      mover(e, e.sit === "desligada" ? b.sofa : e.sit === "parada" ? b.copa : b.mesa);
+      if (!e.p.indo) pose(e);
+      falar(e);
     }
 
-    // mesa de entrada
-    entrada.caixas.replaceChildren(...pendentes.slice(0, 6).map(() => el("i")));
-    entrada.vazia.hidden = pendentes.length > 0;
-    entrada.sub.textContent = pendentes.length
-      ? pendentes.length + (pendentes.length === 1 ? " tarefa esperando" : " tarefas esperando")
-      : "Nada esperando";
-    entrada.caixa.className = "obs-estacao obs-entrada " + (pendentes.length ? "parada" : "desligada");
+    // recepção: um envelope por tarefa esperando
+    const n = pendentes.length;
+    mapa.envelopes.replaceChildren(...pendentes.slice(0, 7).flatMap((t, i) => {
+      const x = 378 + i * 9;
+      return qs([[x, 199, 8, 6, "papel"], [x, 199, 8, 1, "papel-sombra"], [x + 3, 201, 2, 2, "lacre"]]);
+    }));
+    mapa.conta.textContent = n ? `${n} esperando` : "Sem fila";
+    mapa.conta.classList.toggle("tem", n > 0);
+    $("#obs-entrada").replaceChildren(
+      el("b", { text: "Mesa de entrada" }),
+      el("span", { class: "obs-passo", text: n ? `${n} ${n === 1 ? "tarefa espera" : "tarefas esperam"} a vez da fila.` : "Nenhuma tarefa esperando." }),
+      n ? el("ul", { class: "obs-espera" }, ...pendentes.slice(0, 5).map((t) => el("li", { dataset: { fila: filaDaTarefa(t) }, text: curto(t) }))) : null);
 
-    // plaquetas do alto
     const feitas = hoje.filter((t) => t.status === "concluida").length;
     const comErro = hoje.filter((t) => t.status === "erro").length;
     $("#obs-chips").replaceChildren(
-      chip("Bancadas", "3 filas ao mesmo tempo"),
+      chip("Automático", sistemaTxt),
       chip("Trabalhando", trabalhando, trabalhando ? "ok" : ""),
-      chip("Na fila", pendentes.length, pendentes.length ? "atencao" : ""),
+      chip("Na fila", n, n ? "atencao" : ""),
       chip("Concluídas hoje", feitas),
       chip("Com erro hoje", comErro, comErro ? "erro" : ""),
     );
@@ -252,16 +490,16 @@
   }
   const chip = (k, v, c) => el("span", { class: "chip " + (c || "") }, k + ": ", el("b", { text: String(v) }));
 
-  // ---------------------------------------------------------------- detalhe de uma bancada
+  // ---------------------------------------------------------------- detalhe de uma fila
   function abrirDetalhe(fila, manter) {
     const b = BANCADAS.find((x) => x.fila === fila);
     const e = est[fila];
     if (abertaAgora === fila && !manter) return fecharDetalhe();
     abertaAgora = fila;
-    for (const x of BANCADAS) est[x.fila].placa.setAttribute("aria-pressed", String(x.fila === fila));
+    for (const x of BANCADAS) est[x.fila].lista.item.setAttribute("aria-pressed", String(x.fila === fila));
     const t = e.tarefa || ultimaDaFila(fila);
     $("#obs-detalhe").hidden = false;
-    $("#obs-detalhe-tit").textContent = "Bancada " + b.nome;
+    $("#obs-detalhe-tit").textContent = "Fila " + b.nome;
     $("#obs-detalhe-faz").textContent = b.faz;
     $("#obs-ir").href = t ? "acompanhamento.html#tarefa=" + encodeURIComponent(t.id) : "acompanhamento.html";
     $("#obs-detalhe-vazio").hidden = !!t;
@@ -275,24 +513,23 @@
     seguindo = null;
     quadroDetalhe.esconder();
     $("#obs-detalhe").hidden = true;
-    for (const x of BANCADAS) est[x.fila].placa.setAttribute("aria-pressed", "false");
+    for (const x of BANCADAS) est[x.fila].lista.item.setAttribute("aria-pressed", "false");
   }
 
   // ---------------------------------------------------------------- atividade (o registro ao vivo)
   const MAX_FEED = 80;
   const vistos = new Set();
+  const buscando = new Set();
   function anotar(fila, texto, tipo, em, nova) {
     const caixa = $("#obs-feed");
     $("#obs-feed-vazio").hidden = true;
-    const linha = el("div", { class: "obs-linha " + (tipo || "") + (nova ? " nova" : ""), dataset: { fila } },
+    caixa.prepend(el("div", { class: "obs-linha " + (tipo || "") + (nova ? " nova" : ""), dataset: { fila } },
       el("span", { class: "obs-h", text: SMS.hora(em) }),
       el("span", { class: "obs-quem", text: NOME_FILA[fila] || fila }),
-      el("span", { class: "obs-txt", text: texto }));
-    caixa.prepend(linha);
+      el("span", { class: "obs-txt", text: texto })));
     while (caixa.children.length > MAX_FEED) caixa.lastElementChild.remove();
   }
-  const buscando = new Set();
-  /** Uma linha do registro do robô: vira o balão da bancada e entra na Atividade. */
+  /** Uma linha do registro do robô: vira o balão da pessoa e entra na Atividade. */
   function logDoRobo(l, nova) {
     if (vistos.has(l.id)) return;
     const t = porId.get(l.tarefa_id);
@@ -315,42 +552,31 @@
     const e = est[fila];
     const p = SMS.traduzirLog(l.linha);
     if (!p || !p.texto) return;
-    if (p.tipo === "contador") { if (e) e.contador = p.texto; }
-    else if (e) { e.passo = p.texto; e.contador = ""; }
     if (e && e.tarefa && e.tarefa.id === l.tarefa_id) {
-      e.balaoTxt.textContent = e.passo + (e.contador ? " (" + e.contador + ")" : "");
+      if (p.tipo === "contador") e.contador = p.texto;
+      else { e.passo = p.texto; e.contador = ""; }
+      falar(e);
     }
     const tipo = p.tipo === "erro" || p.tipo === "fim-erro" ? "erro" : p.tipo === "ok" || p.tipo === "fim" ? "ok" : "";
     if (p.tipo !== "contador") anotar(fila, p.texto, tipo, l.em, nova);
   }
   /** Ao abrir a tela, pega as últimas linhas das tarefas de hoje para a Atividade já nascer com conteúdo. */
   async function logsRecentes() {
-    const ids = [...porId.values()].filter((t) => t.status === "rodando" || SMS.terminou(t)).slice(0, 12).map((t) => t.id);
-    if (!ids.length) return;
-    const { data } = await sb.from("tarefa_logs").select("id,tarefa_id,em,linha").in("tarefa_id", ids).order("id", { ascending: false }).limit(120);
+    const tarefas = [...porId.values()].filter((t) => t.status === "rodando" || SMS.terminou(t))
+      .sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em))).slice(0, 12);
+    if (!tarefas.length) return;
+    const { data } = await sb.from("tarefa_logs").select("id,tarefa_id,em,linha").in("tarefa_id", tarefas.map((t) => t.id))
+      .order("id", { ascending: false }).limit(120);
     for (const l of (data || []).slice().reverse()) logDoRobo(l, false);
-  }
-
-  // ---------------------------------------------------------------- relógio da parede
-  function relogio() {
-    const r = $("#obs-relogio");
-    const d = new Date();
-    r.style.setProperty("--m", d.getMinutes() * 6 + "deg");
-    r.style.setProperty("--h", ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) + "deg");
   }
 
   // ---------------------------------------------------------------- início
   async function iniciar() {
     if (!(await SMS.iniciarPagina("observacao"))) return;
-    const bancadas = $("#obs-bancadas");
-    for (const b of BANCADAS) { est[b.fila] = montarBancada(b); bancadas.append(est[b.fila].caixa); }
-    entrada = montarEntrada();
-    bancadas.append(entrada.caixa);
+    mapa = montarMapa($("#obs-mapa"));
+    for (const b of BANCADAS) est[b.fila] = { b, p: montarPessoa(b), lista: montarItem(b), tarefa: null, passo: "", contador: "" };
     quadroDetalhe = SMS.QuadroTarefa($("#obs-detalhe-quadro"));
     $("#obs-fechar").addEventListener("click", fecharDetalhe);
-
-    relogio();
-    setInterval(relogio, 20000);
 
     SMS.vigiarRobo((info) => {
       roboLigado = info.estado !== "desligado";
@@ -358,11 +584,10 @@
       pintar();
     });
     SMS.vigiarSistema((s) => {
-      const q = $("#obs-quadro");
-      q.className = "obs-quadro " + (s.estado === "ligado" ? "ligado" : s.estado === "erro" ? "erro" : "");
-      $("#obs-quadro-est").textContent = s.estado === "ligado" ? (s.v && s.v.so_conferir ? "SÓ CONFERIR" : "LIGADO")
-        : s.estado === "erro" ? "PAROU" : "DESLIGADO";
-      SMS.dica(q, s.detalhe);
+      const estado = s.estado === "ligado" ? "ligado" : s.estado === "erro" ? "erro" : "desligado";
+      mapa.tv.setAttribute("class", "c-tv " + estado);
+      sistemaTxt = s.estado === "ligado" ? (s.v && s.v.so_conferir ? "só conferindo" : "ligado") : s.estado === "erro" ? "parou por erro" : "desligado";
+      pintar();
     });
 
     await carregar();
