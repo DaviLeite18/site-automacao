@@ -123,6 +123,10 @@
   --pele: #7b4a2d; --pele-2: #5c341e; --cabelo: #17110e; --roupa: #0f8a5f; --roupa-2: #0b6a49;
   --gola: #ffffff; --calca: #2f3542; --sapato: #15181c; --oculos: #151515; --acessorio: #151515;
 }
+.obs-cor[data-fila="portal"] {
+  --pele: #e0ac85; --pele-2: #c18a63; --cabelo: #4a3426; --roupa: #8a4fbf; --roupa-2: #6c3a99;
+  --gola: #f3eafb; --calca: #3a3f4a; --sapato: #1f2329; --oculos: #151515; --acessorio: #c0392b;
+}
 .p-H { fill: var(--cabelo); } .p-S, .p-L, .p-R, .p-palpebra { fill: var(--pele); } .p-s { fill: var(--pele-2); }
 .p-E { fill: #1b1b1b; } .p-T { fill: var(--roupa); } .p-t { fill: var(--roupa-2); } .p-W { fill: var(--gola); }
 .p-P { fill: var(--calca); } .p-B { fill: var(--sapato); } .p-G { fill: var(--oculos); } .p-A { fill: var(--acessorio); }
@@ -140,6 +144,7 @@
 .p-palpebra { opacity: 0; animation: obs-piscar 5.5s steps(1, end) infinite; }
 .obs-cor[data-fila="automacao"] .p-palpebra { animation-delay: 1.8s; }
 .obs-cor[data-fila="pendencias"] .p-palpebra { animation-delay: 3.4s; }
+.obs-cor[data-fila="portal"] .p-palpebra { animation-delay: 4.6s; }
 .obs-pessoa.dormindo .p-palpebra { opacity: 1; animation: none; }
 
 /* o nome fica em cima da cabeça; quando a pessoa fala, ele entra no balão */
@@ -237,6 +242,7 @@
 [data-fila="reef"] { --obs-pino: #1f4a85; }
 [data-fila="automacao"] { --obs-pino: #3b6fe0; }
 [data-fila="pendencias"] { --obs-pino: #0f8a5f; }
+[data-fila="portal"] { --obs-pino: #8a4fbf; }
 .obs-feed .obs-txt { min-width: 0; overflow-wrap: anywhere; }
 .obs-feed .obs-linha.erro .obs-txt { color: var(--erro-texto); }
 .obs-feed .obs-linha.ok .obs-txt { color: var(--ok-texto); }

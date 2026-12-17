@@ -29,6 +29,8 @@
     { id: "t3", sistema: "automacao", acao: "a_vencer", status: "rodando", automatica: true, criado_em: h(2), iniciado_em: h(2),
       progresso: { atual: 3, total: 44 }, criado_por_email: "robô" },
     { id: "t4", sistema: "automacao", acao: "declaracoes", status: "pendente", automatica: true, criado_em: h(1) },
+    { id: "t8", sistema: "automacao", acao: "faltando", status: "rodando", automatica: true, criado_em: h(3), iniciado_em: h(3),
+      progresso: { atual: 120, total: 1024 }, criado_por_email: "robô" },
     { id: "t5", sistema: "reef", acao: "buscar", status: "pendente", automatica: false, criado_em: h(1), criado_por_email: "ana@exemplo" },
     { id: "t6", sistema: "automacao", acao: "vencidos", status: "concluida", automatica: true, criado_em: h(70), terminado_em: h(52),
       resumo: { total: 31, lancados: 12, erros: 0 } },
@@ -76,10 +78,10 @@
     t.status = status; t.erro = erro || null; t.terminado_em = status === "rodando" ? null : new Date().toISOString();
   }
   const CENAS = {
-    trabalhando: () => { st("t1", "rodando"); st("t2", "rodando"); st("t3", "rodando"); return { filas: { reef: "t1", automacao: "t2", pendencias: "t3" } }; },
-    misto: () => { st("t1", "rodando"); st("t2", "concluida"); st("t3", "erro", "o VLP não respondeu (tempo esgotado)"); return { filas: { reef: "t1" } }; },
-    parado: () => { st("t1", "concluida"); st("t2", "concluida"); st("t3", "concluida"); return { filas: {} }; },
-    desligado: () => { st("t1", "concluida"); st("t2", "concluida"); st("t3", "concluida"); return { desligado: true }; },
+    trabalhando: () => { st("t1", "rodando"); st("t2", "rodando"); st("t3", "rodando"); st("t8", "rodando"); return { filas: { reef: "t1", automacao: "t2", portal: "t3", pendencias: "t8" } }; },
+    misto: () => { st("t1", "rodando"); st("t2", "concluida"); st("t3", "erro", "o VLP não respondeu (tempo esgotado)"); st("t8", "rodando"); return { filas: { reef: "t1", pendencias: "t8" } }; },
+    parado: () => { st("t1", "concluida"); st("t2", "concluida"); st("t3", "concluida"); st("t8", "concluida"); return { filas: {} }; },
+    desligado: () => { st("t1", "concluida"); st("t2", "concluida"); st("t3", "concluida"); st("t8", "concluida"); return { desligado: true }; },
   };
   let cbRobo = null, cbSistema = null;
   function aplicar(nome) {

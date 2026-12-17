@@ -562,10 +562,10 @@
     const idade = (Date.now() - new Date(r.visto_em).getTime()) / 1000;
     if (idade > 45) return { estado: "desligado", texto: "Robô desligado", detalhe: `Visto pela última vez ${haQuanto(r.visto_em)}. As tarefas ficam na fila até ele ligar.`, r };
     if (r.tarefa) {
-      // robô com 3 filas (REEF/Kemis, Automação, Pendências): até 3 tarefas ao mesmo tempo
+      // robô com 4 filas (REEF/Kemis, Automação, Portal: Vencidos e Faltando, Portal: rotinas rápidas)
       const n = r.info && Array.isArray(r.info.tarefas) ? r.info.tarefas.length : 1;
       const detalhe = n > 1 ? `Executando ${n} tarefas ao mesmo tempo (uma por fila). As novas esperam a vez da fila delas.`
-        : "Executando uma tarefa. As das outras filas (REEF/Kemis, Automação, Pendências) podem começar junto.";
+        : "Executando uma tarefa. As das outras filas (REEF/Kemis, Automação e as duas do portal) podem começar junto.";
       return { estado: "ocupado", texto: "Robô trabalhando", detalhe, r };
     }
     return { estado: "ligado", texto: "Robô ligado", detalhe: "Pronto para executar.", r };
