@@ -29,6 +29,7 @@
     "automacao/sem_restricao": "Documentos sem restrição → ligar à restrição",
     "automacao/faltando": "Faltando no cadastro → certificado válido",
     "automacao/sem_emissor": "Documentos sem emissor (OCR)",
+    "automacao/peat_validade": "PEAT CONTINUADO vencido → validade 30/05/2027",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
 
@@ -254,6 +255,7 @@
     "automacao/ler_arquivos": ["certificados.enviar"], "automacao/anexar": ["certificados.enviar"],
     "automacao/procurar_sp": ["certificados.enviar"],
     "automacao/vencidos": ["painel.controlar"], "automacao/a_vencer": ["painel.controlar"], "automacao/declaracoes": ["painel.controlar"], "automacao/sem_emissor": ["painel.controlar"], "automacao/sem_restricao": ["painel.controlar"], "automacao/faltando": ["painel.controlar"],
+    "automacao/peat_validade": ["painel.controlar"],
   };
   const CONFIG_PODE = {
     sistema: ["painel.controlar"], kemis_codigo: ["painel.controlar"], acessos: ["painel.acessos"],
@@ -614,6 +616,7 @@
     if (k === "automacao/faltando") return `${r.lancados ?? 0} lançado(s), ${r.sem_certificado ?? 0} sem certificado válido, ${(r.conferir ?? 0) + (r.fora_do_robo ?? 0)} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_restricao") return `${r.vinculados ?? 0} ligado(s), ${r.criadas ?? 0} com restrição criada, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/declaracoes") return `${r.substituidas ?? 0} substituída(s), ${r.sem_documento ?? 0} sem documento novo, ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/peat_validade") return `${r.alterados ?? 0} validade(s) ${r.conferir_modo ? "a mudar" : "mudada(s)"}, ${r.ja_tratados ?? 0} já tratado(s), ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_emissor") return `${r.gravados ?? 0} emissor(es), ${(r.divergencias ?? 0) + (r.sem_pdf ?? 0)} divergência(s), ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/procurar_sp") return r.erro_geral || `${r.achados ?? 0} achado(s) de ${r.total ?? 0}; ${r.sem_pasta ?? 0} sem pasta, ${r.sem_arquivo ?? 0} sem arquivo – confira em Faltando no VLP`;
     if (k === "automacao/ler_arquivos") return `${r.total ?? 0} PDF(s) lido(s)` + (r.conferir_leitura ? `, ${r.conferir_leitura} para conferir` : "") + " – confira em Certificados (OCR)";

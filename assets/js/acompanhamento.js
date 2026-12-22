@@ -69,8 +69,8 @@
     classe: (l) => {
       const a = l.acao || "";
       if (a === "ERRO") return "erro";
-      if (GRAVOU.test(a) || /^(Emissor gravado|Certificado vinculado)/.test(a)) return "ok";
-      if (/^(Pendente|Conferir|Para conferir|Não encontrado|Sem certificado|Sem renovação|Conferir –|Sem documento|Divergência|Criaria|Passaria|Atualizaria|Gravaria|Vincularia)/.test(a)) return "atencao";
+      if (GRAVOU.test(a) || /^(Emissor gravado|Certificado vinculado|Criada restrição|Ligado|Atualizada|Duplicado apagado)/.test(a)) return "ok";
+      if (/^(Pendente|Conferir|Para conferir|Não encontrado|Sem certificado|Sem renovação|Conferir –|Sem documento|Divergência|Criaria|Passaria|Atualizaria|Gravaria|Vincularia|Ligaria|Duplicado)/.test(a)) return "atencao";
       return "neutra";
     },
   };
@@ -79,6 +79,11 @@
 RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/faltando"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/sem_emissor"] = RESULTADOS["automacao/vencidos"];
+  RESULTADOS["automacao/peat_validade"] = {
+    ...RESULTADOS["automacao/vencidos"],
+    classe: (l) => (l.acao === "ERRO" ? "erro" : l.acao === "Validade mudada" ? "ok"
+      : /^(Mudaria|Conferir)/.test(l.acao || "") ? "atencao" : "neutra"),
+  };
 
   function chips(t) {
     const r = t.resumo || {};
@@ -104,25 +109,33 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
     if (k === "automacao/executar" || k === "automacao/anexar" || k === "automacao/ativos") return [["Período", r.periodo || "—"], ["Origens", r.origens || "—"], ["Gravados no VLP", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Pendentes", r.pendentes ?? 0, r.pendentes ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]];
     const modo = r.conferir_modo ? [["Modo", "só conferir (nada gravado)", "atencao"]] : [];
+    // cópias do mesmo certificado apagadas do cadastro (só aparece quando houve alguma)
+    const copias = r.apagados ? [["Cópias apagadas do cadastro", r.apagados, "ok"]] : [];
     if (k === "automacao/vencidos") return [["Vencidos no portal", r.total ?? 0], ["Lançados no VLP", r.lancados ?? 0, r.lancados ? "ok" : ""],
       ["Agendados no fornecedor", r.agendados ?? 0], ["Já tratados", r.ja_tratados ?? 0],
       ["Sem certificado válido", r.sem_certificado ?? 0, r.sem_certificado ? "atencao" : ""],
       ["Para conferir", (r.conferir ?? 0) + (r.fora_do_robo ?? 0), (r.conferir || r.fora_do_robo) ? "atencao" : ""],
-      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(copias).concat(modo);
     if (k === "automacao/faltando") return [["Faltando no cadastro", r.total ?? 0], ["Lançados no cadastro", r.lancados ?? 0, r.lancados ? "ok" : ""],
       ["Agendados no fornecedor", r.agendados ?? 0], ["Já tratados", r.ja_tratados ?? 0],
       ["Sem certificado válido", r.sem_certificado ?? 0, r.sem_certificado ? "atencao" : ""],
       ["Para conferir", (r.conferir ?? 0) + (r.fora_do_robo ?? 0), (r.conferir || r.fora_do_robo) ? "atencao" : ""],
-      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(copias).concat(modo);
     if (k === "automacao/a_vencer") return [["Treinamentos a vencer", r.total ?? 0], ["Lançados (curso novo)", r.lancados ?? 0, r.lancados ? "ok" : ""],
       ["Renovação no fornecedor", r.ja_tratados ?? 0], ["Sem renovação (no e-mail)", r.no_email ?? 0, r.no_email ? "atencao" : ""],
       ["Com solicitação no VLP (data no e-mail)", r.com_solicitacao ?? 0],
       ["Afastados (fora)", r.afastados ?? 0], ["E-mail", r.email || "—"], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/sem_restricao") return [["Documentos sem restrição", r.total ?? 0], ["Ligados a restrição que já existia", r.vinculados ?? 0, r.vinculados ? "ok" : ""],
-      ["Restrição criada e ligada", r.criadas ?? 0, r.criadas ? "ok" : ""], ["Já tratados", r.ja_tratados ?? 0],
+      ["Restrição criada e ligada", r.criadas ?? 0, r.criadas ? "ok" : ""],
+      ["Duplicados (mesmo certificado)", r.duplicados ?? 0, r.duplicados ? "atencao" : ""],
+      ["Duplicados apagados", r.apagados ?? 0, r.apagados ? "ok" : ""], ["Já tratados", r.ja_tratados ?? 0],
       ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/declaracoes") return [["Declarações CBSP/CPSO", r.total ?? 0], ["Substituídas no VLP", r.substituidas ?? 0, r.substituidas ? "ok" : ""],
       ["Já tratadas", r.ja_tratados ?? 0], ["Sem documento novo", r.sem_documento ?? 0, r.sem_documento ? "atencao" : ""],
+      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+    if (k === "automacao/peat_validade") return [["PEAT CONTINUADO vencidos", r.total ?? 0],
+      [r.conferir_modo ? "Validade a mudar" : "Validade mudada", r.alterados ?? 0, r.alterados ? (r.conferir_modo ? "atencao" : "ok") : ""],
+      ["Já tratados", r.ja_tratados ?? 0], ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""],
       ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/sem_emissor") return [["Sem emissor", r.total ?? 0], ["Emissor gravado", r.gravados ?? 0, r.gravados ? "ok" : ""],
       ["Divergências (revisar)", (r.divergencias ?? 0) + (r.sem_pdf ?? 0), (r.divergencias || r.sem_pdf) ? "atencao" : ""],

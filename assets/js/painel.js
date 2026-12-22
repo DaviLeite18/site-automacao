@@ -272,6 +272,10 @@
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
         dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com a planilha de controle (uma aba por curso, com a situação de embarque do VLP). Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
+      { inc: false, titulo: "PEAT CONTINUADO vencido → 30/05/2027", ult: ultimas["automacao/peat_validade"],
+        texto: "Só quando pedir", detalhe: "Validade do documento no cadastro do VLP",
+        dicaDetalhe: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos: o robô muda a validade do documento no cadastro do VLP para 30/05/2027. Não mexe em PEAT BÁSICO, MODEC nem em quem já está válido.",
+        prox: "—", rodar: rodarPeatValidade },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
     const proxima = (i) => !i.inc ? el("b", { class: "parado", text: "fora do automático" })
@@ -299,6 +303,24 @@
     }))) return;
     try {
       await SMS.criarTarefa("automacao", "ativos", { conferir: teste });
+      avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
+      carregarTarefas();
+    } catch (e) { /* criarTarefa já avisou */ }
+  }
+
+  // PEAT CONTINUADO vencido no portal -> validade 30/05/2027 no VLP (só sob pedido). O modo segue o "só conferir".
+  async function rodarPeatValidade() {
+    const teste = sistemaLigado ? !!((await SMS.lerConfig("sistema")).valor || {}).so_conferir : $("#so-conferir").checked;
+    if (!(await SMS.confirmar({
+      titulo: "Mudar a validade dos PEAT CONTINUADO vencidos?",
+      texto: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos. O robô muda a validade do documento no cadastro do VLP para 30/05/2027. PEAT BÁSICO, MODEC e quem já está válido no VLP ficam como estão.",
+      detalhes: [["Nova validade", "30/05/2027"],
+        ["Modo", teste ? "teste (só confere: mostra a lista, não grava)" : "GRAVA no VLP"]],
+      nota: "O resultado, com cada colaborador e documento, sai no Acompanhamento (planilha e CSV).",
+      confirmar: teste ? "Conferir agora" : "Gravar no VLP", perigo: !teste,
+    }))) return;
+    try {
+      await SMS.criarTarefa("automacao", "peat_validade", { conferir: teste, validade: "2027-05-30" });
       avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
       carregarTarefas();
     } catch (e) { /* criarTarefa já avisou */ }
