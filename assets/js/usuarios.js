@@ -58,6 +58,36 @@
     });
   }
 
+  // editar nome e e-mail (o e-mail é o login da pessoa) – 21/12/2026
+  function editar(u) {
+    const iNome = el("input", { type: "text", value: u.nome || "", autocomplete: "off", "aria-label": "Nome completo" });
+    const iEmail = el("input", { type: "email", value: u.email || "", autocomplete: "off", spellcheck: "false", "aria-label": "E-mail" });
+    const msg = el("p", { class: "dica ued-msg", "aria-live": "polite", text: "O e-mail é o login: a pessoa passa a entrar com o e-mail novo e a mesma senha." });
+    const fechar = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
+    const tecla = (e) => { if (e.key === "Escape") fechar(); };
+    const salvar = el("button", { type: "button", class: "bt primario", text: "Salvar", onclick: async () => {
+      const nome = iNome.value.trim(), email = iEmail.value.trim().toLowerCase();
+      if (!nome) { msg.textContent = "Informe o nome completo."; iNome.focus(); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Informe um e-mail válido."; iEmail.focus(); return; }
+      const corpo = { acao: "atualizar", id: u.id };
+      if (nome !== (u.nome || "")) corpo.nome = nome;
+      if (email !== String(u.email || "").toLowerCase()) corpo.email = email;
+      if (!corpo.nome && !corpo.email) { fechar(); return; }
+      salvar.disabled = true;
+      try {
+        await SMS.chamarAdmin(corpo);
+        fechar(); avisar(`${nome}: cadastro atualizado.`, "ok"); carregar();
+      } catch (e) { msg.textContent = e.message; salvar.disabled = false; }
+    } });
+    const fundo = el("div", { class: "ued-fundo", onclick: (e) => { if (e.target === fundo) fechar(); } },
+      el("div", { class: "ued-caixa", role: "dialog", "aria-modal": "true", "aria-label": "Editar usuário" },
+        el("h2", { text: "Editar usuário" }),
+        el("label", { class: "ued-campo" }, el("span", { text: "Nome completo" }), iNome),
+        el("label", { class: "ued-campo" }, el("span", { text: "E-mail (login)" }), iEmail),
+        msg,
+        el("div", { class: "botoes ued-botoes" }, el("button", { type: "button", class: "bt linha", text: "Cancelar", onclick: fechar }), salvar)));
+    document.body.appendChild(fundo); document.addEventListener("keydown", tecla); iNome.focus();
+  }
   function cartao(u) {
     const eu = SMS.eu();
     const souEu = u.id === eu.id;
@@ -69,6 +99,7 @@
       souEu ? "Você" : null,
     ].filter(Boolean).join(" · ");
     const acoes = [];
+    if (podeMexer(u)) acoes.push(bt("Editar", () => editar(u)));
     if (podeMexer(u) && !souEu) {
       acoes.push(bt("Resetar senha", () => resetar(u)), bt(u.ativo ? "Desativar" : "Reativar", () => ativar(u)), bt("Excluir", () => excluir(u), true));
     }

@@ -29,7 +29,8 @@
     "automacao/sem_restricao": "Documentos sem restrição → ligar à restrição",
     "automacao/faltando": "Faltando no cadastro → certificado válido",
     "automacao/sem_emissor": "Documentos sem emissor (OCR)",
-    "automacao/peat_validade": "PEAT CONTINUADO vencido → validade 30/05/2027",
+    "automacao/peat_validade": "PEAT CONTINUADO vencido/vencendo → validade 30/05/2027",
+    "automacao/aviso_peat": "Aviso do PEAT CONTINUADO (e-mail)",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
 
@@ -204,6 +205,33 @@
     return s;
   }
   /** Confere no servidor se a sessão guardada no navegador ainda vale (pode ter sido encerrada em outro lugar). */
+  // administradores: quantos erros do robô estão esperando correção (selo vermelho no item Painel do menu)
+  function selarErros(n) {
+    const a = document.querySelector('nav.side a.item[data-id="painel"]');
+    if (!a) return;
+    let selo = a.querySelector(".selo-erros");
+    if (!n) { if (selo) selo.remove(); return; }
+    if (!selo) { selo = el("span", { class: "selo-erros" }); a.append(selo); }
+    selo.textContent = n > 99 ? "99+" : String(n);
+    selo.title = n === 1 ? "1 erro do robô para corrigir" : `${n} erros do robô para corrigir`;
+    selo.setAttribute("aria-label", selo.title);
+  }
+  async function contarErros(ativo) {
+    if (!ehAdmin()) return;
+    if (ativo === "painel") {   // o Painel mostra o quadro completo e acende o selo sozinho
+      try { sessionStorage.setItem("sms_erros_avisado", "1"); } catch (e) {}
+      return;
+    }
+    const { data, error } = await sb.rpc("erros_para_corrigir");
+    if (error || !Array.isArray(data)) return;
+    selarErros(data.length);
+    // aviso uma vez por sessão (o quadro completo fica no Painel)
+    let avisado = "";
+    try { avisado = sessionStorage.getItem("sms_erros_avisado") || ""; sessionStorage.setItem("sms_erros_avisado", "1"); } catch (e) {}
+    if (data.length && !avisado)
+      avisar(data.length === 1 ? "Há 1 erro do robô para corrigir. Veja no Painel." : `Há ${data.length} erros do robô para corrigir. Veja no Painel.`, "erro");
+  }
+
   async function sessaoValida() {
     if (!(await sessao())) return false;
     const u = await sb.auth.getUser();
@@ -220,13 +248,14 @@
   // ------------------------------------------------------------------ permissões por tela (igual ao Logística)
   // O banco (01_estrutura.sql) é quem garante: aqui só escondemos o que a pessoa não pode usar.
   const PERMISSOES = ["painel.ver", "painel.controlar", "painel.configurar", "painel.acessos", "central.ver",
-    "acompanhamento.ver", "acompanhamento.tratar", "reef.ver", "reef.pedir", "automacao.ver", "automacao.pedir",
+    "acompanhamento.ver", "acompanhamento.tratar", "faltando.ver", "solicitacao.ver", "robos_vlp.ver", "atendimento.ver", "atendimento.aso", "gestao.ver", "enfermaria.ver", "reef.ver", "reef.pedir", "automacao.ver", "automacao.pedir",
     "certificados.ver", "certificados.enviar", "admin.usuarios"];
   // atalhos na tela Usuários e acessos (os perfis de antes); ADM = Administrador (tudo)
   const PERFIS = {
-    tst: { nome: "TST", perms: ["acompanhamento.ver", "acompanhamento.tratar", "reef.ver", "reef.pedir", "automacao.ver", "automacao.pedir",
+    tst: { nome: "TST", perms: ["acompanhamento.ver", "acompanhamento.tratar", "faltando.ver", "solicitacao.ver", "robos_vlp.ver", "atendimento.ver", "gestao.ver", "reef.ver", "reef.pedir", "automacao.ver", "automacao.pedir",
       "certificados.ver", "certificados.enviar"] },
-    treinamentos: { nome: "Treinamentos", perms: ["acompanhamento.ver", "acompanhamento.tratar"] },
+    treinamentos: { nome: "Treinamentos", perms: ["acompanhamento.ver", "acompanhamento.tratar", "faltando.ver", "solicitacao.ver", "robos_vlp.ver", "atendimento.ver", "gestao.ver"] },
+    enfermaria: { nome: "Enfermaria", perms: ["atendimento.aso", "enfermaria.ver"] },
   };
   // telas, na ordem do menu (a primeira que a pessoa pode ver é onde ela cai depois do login)
   const PAGINAS = [
@@ -234,9 +263,10 @@
     { id: "central", href: "central.html", txt: "Central do robô", icone: "robo", pode: "central.ver", oculto: true },   // fora do menu (a tela continua no ar)
     { id: "acompanhamento", href: "acompanhamento.html", txt: "Acompanhamento", icone: "acompanhamento", pode: "acompanhamento.ver" },
     { id: "observacao", href: "observacao.html", txt: "Observação", icone: "robo", pode: "acompanhamento.ver" },
-    { id: "faltando", href: "faltando.html", txt: "Faltando no VLP", icone: "certificados", pode: "acompanhamento.ver" },
-    { id: "solicitacao", href: "solicitacao.html", txt: "Solicitação de curso", icone: "reef", pode: "acompanhamento.ver" },
-    { id: "robos", href: "robos.html", txt: "Robôs do VLP", icone: "robo", pode: "acompanhamento.ver" },
+    { id: "faltando", href: "faltando.html", txt: "Faltando no VLP", icone: "certificados", pode: "faltando.ver" },
+    { id: "solicitacao", href: "solicitacao.html", txt: "Solicitação de curso", icone: "reef", pode: "solicitacao.ver" },
+    { id: "atendimento", href: "atendimento.html", txt: "Atendimento do chat", icone: "acompanhamento", pode: ["atendimento.ver", "atendimento.aso"], oculto: true }, // abre numa guia nova (OUTROS_SISTEMAS)
+    { id: "robos", href: "robos.html", txt: "Robôs do VLP", icone: "robo", pode: "robos_vlp.ver" },
     { id: "reef", href: "reef.html", txt: "REEF (manual)", icone: "reef", pode: "reef.ver", grupo: "manuais" },
     { id: "automacao", href: "automacao.html", txt: "Automação (manual)", icone: "automacao", pode: "automacao.ver", grupo: "manuais" },
     { id: "certificados", href: "certificados.html", txt: "Certificados (OCR)", icone: "certificados", pode: "certificados.ver", grupo: "manuais" },
@@ -245,7 +275,9 @@
   // outros sistemas da empresa: aparecem para todos os usuários e abrem numa guia nova.
   // "?de=portal" faz o outro sistema mostrar o botão "Voltar ao portal".
   const OUTROS_SISTEMAS = [
-    { id: "gestao", href: "https://sms.fratellicosulich.tech/?de=portal", txt: "Gestão de Cursos e Treinamentos", icone: "gestao" },
+    { id: "atendimento", href: "atendimento.html?de=portal", txt: "Atendimento do chat", icone: "acompanhamento", pode: ["atendimento.ver", "atendimento.aso"] },
+    { id: "gestao", href: "https://sms.fratellicosulich.tech/?de=portal", txt: "Gestão de Cursos e Treinamentos", icone: "gestao", pode: "gestao.ver" },
+    { id: "enfermaria", href: "https://sms.fratellicosulich.tech/?de=portal&visao=enfermaria", txt: "Painel da Enfermaria", icone: "gestao", pode: "enfermaria.ver" },
   ];
   // tarefas e configurações: a mesma regra do banco ("tarefas: pedir" e "config: mudar")
   const TAREFA_PODE = {
@@ -255,7 +287,7 @@
     "automacao/ler_arquivos": ["certificados.enviar"], "automacao/anexar": ["certificados.enviar"],
     "automacao/procurar_sp": ["certificados.enviar"],
     "automacao/vencidos": ["painel.controlar"], "automacao/a_vencer": ["painel.controlar"], "automacao/declaracoes": ["painel.controlar"], "automacao/sem_emissor": ["painel.controlar"], "automacao/sem_restricao": ["painel.controlar"], "automacao/faltando": ["painel.controlar"],
-    "automacao/peat_validade": ["painel.controlar"],
+    "automacao/peat_validade": ["painel.controlar"], "automacao/aviso_peat": ["painel.controlar"],
   };
   const CONFIG_PODE = {
     sistema: ["painel.controlar"], kemis_codigo: ["painel.controlar"], acessos: ["painel.acessos"],
@@ -265,7 +297,7 @@
   };
 
   let eu = null;   // { id, email, nome, admin, ativo, troca_senha, permissoes: [...] }
-  const pode = (chave) => !!eu && (eu.admin || (eu.permissoes || []).includes(chave));
+  const pode = (chave) => Array.isArray(chave) ? chave.some((k) => pode(k)) : !!eu && (eu.admin || (eu.permissoes || []).includes(chave)); // aceita lista (22/12)
   const ehAdmin = () => !!eu && !!eu.admin;
   const podeAbrir = (pagina) => { const p = PAGINAS.find((x) => x.id === pagina); return !!p && pode(p.pode); };
   const primeiraPagina = () => (PAGINAS.find((p) => !p.oculto && pode(p.pode)) || {}).href || null;
@@ -417,8 +449,9 @@
       menu.append(el("div", { class: "sec", text: "MÓDULOS" }), el("div", { class: "mod" }, bt, itens));
       manuais.forEach((p, i) => dica(itens.children[i], "Tela manual (avançado). No dia a dia, o automático do Painel faz tudo sozinho."));
     }
-    if (OUTROS_SISTEMAS.length) {
-      menu.append(el("div", { class: "sec", text: "SISTEMAS" }), ...OUTROS_SISTEMAS.map((p) =>
+    const sistemas = OUTROS_SISTEMAS.filter((p) => !p.pode || pode(p.pode)); // só o que a pessoa pode abrir (21/12/2026)
+    if (sistemas.length) {
+      menu.append(el("div", { class: "sec", text: "SISTEMAS" }), ...sistemas.map((p) =>
         el("a", { class: "item", href: p.href, target: "_blank", rel: "noopener" },
           icone(p.icone), el("span", { text: p.txt }), el("span", { class: "so-leitor", text: " (abre numa guia nova)" }),
           el("span", { class: "ext" }, icone("externo")))));
@@ -616,6 +649,7 @@
     if (k === "automacao/faltando") return `${r.lancados ?? 0} lançado(s), ${r.sem_certificado ?? 0} sem certificado válido, ${(r.conferir ?? 0) + (r.fora_do_robo ?? 0)} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_restricao") return `${r.vinculados ?? 0} ligado(s), ${r.criadas ?? 0} com restrição criada, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/declaracoes") return `${r.substituidas ?? 0} substituída(s), ${r.sem_documento ?? 0} sem documento novo, ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/aviso_peat") return `${r.total ?? 0} PEAT CONTINUADO (${r.vencidos ?? 0} vencido(s), ${r.vencendo ?? 0} vencendo, ${r.avencer ?? 0} a vencer)` + (r.email ? ` – ${r.email}` : "");
     if (k === "automacao/peat_validade") return `${r.alterados ?? 0} validade(s) ${r.conferir_modo ? "a mudar" : "mudada(s)"}, ${r.ja_tratados ?? 0} já tratado(s), ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_emissor") return `${r.gravados ?? 0} emissor(es), ${(r.divergencias ?? 0) + (r.sem_pdf ?? 0)} divergência(s), ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/procurar_sp") return r.erro_geral || `${r.achados ?? 0} achado(s) de ${r.total ?? 0}; ${r.sem_pasta ?? 0} sem pasta, ${r.sem_arquivo ?? 0} sem arquivo – confira em Faltando no VLP`;
@@ -1213,6 +1247,7 @@
       return null;
     }
     montarMenu(ativo);
+    contarErros(ativo);
     aplicarPermissoes();
     // tela manual com acesso só para ver: avisa no alto (os botões que pedem tarefas já sumiram)
     const conteudo = document.querySelector("main");
@@ -1272,7 +1307,7 @@
   window.SMS = {
     sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sessaoValida, sair, semAcesso, mostrarSemAcesso,
     iniciarPagina, carregarPerfil, aplicarPermissoes, janelaSenha, chamarAdmin, eu: () => eu, pode, podeTarefa, podeConfig, podePedir, soLeitura,
-    ehAdmin, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
+    ehAdmin, selarErros, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto, traduzirLog,
     QuadroTarefa, linhaDoDia, tabela, linhasDe, baixar, botoesArquivos, lerConfig, salvarConfig, abas, icone, comBotaoOcupado, confirmar, dica, carrossel,
   };

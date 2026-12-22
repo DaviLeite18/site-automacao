@@ -79,6 +79,7 @@
 RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/faltando"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/sem_emissor"] = RESULTADOS["automacao/vencidos"];
+  RESULTADOS["automacao/aviso_peat"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/peat_validade"] = {
     ...RESULTADOS["automacao/vencidos"],
     classe: (l) => (l.acao === "ERRO" ? "erro" : l.acao === "Validade mudada" ? "ok"
@@ -133,7 +134,10 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
     if (k === "automacao/declaracoes") return [["Declarações CBSP/CPSO", r.total ?? 0], ["Substituídas no VLP", r.substituidas ?? 0, r.substituidas ? "ok" : ""],
       ["Já tratadas", r.ja_tratados ?? 0], ["Sem documento novo", r.sem_documento ?? 0, r.sem_documento ? "atencao" : ""],
       ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
-    if (k === "automacao/peat_validade") return [["PEAT CONTINUADO vencidos", r.total ?? 0],
+    if (k === "automacao/aviso_peat") return [["PEAT CONTINUADO na lista", r.total ?? 0], ["Vencidos", r.vencidos ?? 0, r.vencidos ? "erro" : ""],
+      ["Vencendo (30 dias)", r.vencendo ?? 0, r.vencendo ? "atencao" : ""], ["A vencer (90 dias)", r.avencer ?? 0],
+      ["E-mail", r.email || "—", /^ERRO/.test(r.email || "") ? "erro" : ""]].concat(modo);
+    if (k === "automacao/peat_validade") return [["PEAT CONTINUADO vencidos/vencendo", r.total ?? 0],
       [r.conferir_modo ? "Validade a mudar" : "Validade mudada", r.alterados ?? 0, r.alterados ? (r.conferir_modo ? "atencao" : "ok") : ""],
       ["Já tratados", r.ja_tratados ?? 0], ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""],
       ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);

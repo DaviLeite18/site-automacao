@@ -103,8 +103,10 @@
 
     await carregarConfig();
     await carregarTarefas();
-    sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => { carregarTarefas(); }).subscribe();
+    carregarErros();
+    sb.channel("painel-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => { carregarTarefas(); agendarErros(); }).subscribe();
     setInterval(carregarTarefas, 30000);
+    setInterval(carregarErros, 300000);
     setInterval(desenharRotina, 30000);
   }
 
@@ -272,9 +274,9 @@
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
         dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com a planilha de controle (uma aba por curso, com a situação de embarque do VLP). Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
-      { inc: false, titulo: "PEAT CONTINUADO vencido → 30/05/2027", ult: ultimas["automacao/peat_validade"],
+      { inc: false, titulo: "PEAT CONTINUADO vencido/vencendo → 30/05/2027", ult: ultimas["automacao/peat_validade"],
         texto: "Só quando pedir", detalhe: "Validade do documento no cadastro do VLP",
-        dicaDetalhe: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos: o robô muda a validade do documento no cadastro do VLP para 30/05/2027. Não mexe em PEAT BÁSICO, MODEC nem em quem já está válido.",
+        dicaDetalhe: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos ou vencendo: o robô muda a validade do documento no cadastro do VLP para 30/05/2027. Não mexe em PEAT BÁSICO, MODEC, nos que estão em dia nem em quem já foi renovado no VLP.",
         prox: "—", rodar: rodarPeatValidade },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
@@ -312,8 +314,8 @@
   async function rodarPeatValidade() {
     const teste = sistemaLigado ? !!((await SMS.lerConfig("sistema")).valor || {}).so_conferir : $("#so-conferir").checked;
     if (!(await SMS.confirmar({
-      titulo: "Mudar a validade dos PEAT CONTINUADO vencidos?",
-      texto: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos. O robô muda a validade do documento no cadastro do VLP para 30/05/2027. PEAT BÁSICO, MODEC e quem já está válido no VLP ficam como estão.",
+      titulo: "Mudar a validade dos PEAT CONTINUADO vencidos e vencendo?",
+      texto: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos ou vencendo. O robô muda a validade do documento no cadastro do VLP para 30/05/2027. PEAT BÁSICO, MODEC, os que estão em dia e quem já foi renovado no VLP ficam como estão.",
       detalhes: [["Nova validade", "30/05/2027"],
         ["Modo", teste ? "teste (só confere: mostra a lista, não grava)" : "GRAVA no VLP"]],
       nota: "O resultado, com cada colaborador e documento, sai no Acompanhamento (planilha e CSV).",
@@ -607,6 +609,48 @@
       else if (v.ok) avisar("Código aceito: o robô entrou no Kemis. Agora clique em Iniciar.", "ok");
       else avisar(v.resultado || "O Kemis recusou o código.", "erro");
     }, 3000);
+  }
+
+  // ------------------------------------------------------------------ Erros para corrigir (só administradores)
+  let errosTimer = 0;
+  const agendarErros = () => { clearTimeout(errosTimer); errosTimer = setTimeout(carregarErros, 3000); };
+  async function carregarErros() {
+    const caixa = $("#erros");
+    if (!caixa) return;
+    if (!SMS.ehAdmin()) { caixa.hidden = true; return; }
+    const { data, error } = await sb.rpc("erros_para_corrigir");
+    if (error) { caixa.hidden = true; return; }
+    const lista = Array.isArray(data) ? data : [];
+    SMS.selarErros(lista.length);
+    caixa.hidden = false;
+    $("#erros-qtd").hidden = !lista.length;
+    $("#erros-qtd").textContent = lista.length ? String(lista.length) : "";
+    if (!lista.length) {
+      $("#tab-erros").replaceChildren(el("div", { class: "vazio", text: "Nenhum erro para corrigir nos últimos 15 dias." }));
+      $("#erros-info").textContent = `Conferido em ${SMS.dataHora(new Date().toISOString())}.`;
+      return;
+    }
+    SMS.tabela($("#tab-erros"), [
+      { chave: "nome", titulo: "Colaborador", fmt: (l) => el("span", {}, l.nome || "—",
+        l.voltou ? el("span", { class: "chip erro voltou", text: "voltou", title: "Foi marcado como corrigido, mas o robô errou de novo depois" }) : "") },
+      { chave: "tipo", titulo: "Tipo", nw: true },
+      { chave: "onde", titulo: "Onde", nw: true },
+      { chave: "curso", titulo: "Curso", nw: true },
+      { chave: "motivo", titulo: "O que aconteceu" },
+      { chave: "unidade", titulo: "Unidade" },
+      { chave: "ultima", titulo: "Última vez", nw: true, fmt: (l) => SMS.dataHora(l.ultima) },
+      { chave: "vezes", titulo: "Vezes", num: true },
+      { chave: "x", titulo: "", nw: true, fmt: (l) => el("span", { class: "erros-acoes" },
+        el("a", { class: "link", href: "acompanhamento.html#tarefa=" + encodeURIComponent(l.tarefa_id), text: "Ver tarefa" }),
+        el("button", { class: "bt pequeno linha", type: "button", onclick: () => marcarCorrigido(l) }, SMS.icone("salvar"), "Corrigido")) },
+    ], lista, (l) => (l.tipo === "Erro" ? "erro" : "atencao"));
+    $("#erros-info").textContent = `Conferido em ${SMS.dataHora(new Date().toISOString())}. "Vezes" conta quantas rodadas deram o mesmo problema.`;
+  }
+  async function marcarCorrigido(l) {
+    const { error } = await sb.rpc("marcar_erro_corrigido", { p_chave: l.chave });
+    if (error) return SMS.avisar("Não consegui marcar: " + error.message, "erro");
+    SMS.avisar(`${l.nome || "Item"}: marcado como corrigido.`, "ok");
+    carregarErros();
   }
 
   // ------------------------------------------------------------------ últimas tarefas (para os cartões das telas manuais e o "O que roda sozinho")
