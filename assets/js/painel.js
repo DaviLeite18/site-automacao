@@ -270,7 +270,7 @@
       { inc: pe.ligado !== false, titulo: "Pendências do portal de Gestão", ult: ultimaPendencias(),
         texto: `Dias úteis às ${pe.hora || "07:30"}`,
         detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer – CBSP/T-HUET e outros (e-mail)",
-          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição", pe.faltando === true && "faltando no cadastro"]
+          pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição", pe.pasta_certificados !== false && "pasta 50. CERTIFICADOS", pe.faltando === true && "faltando no cadastro"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
         dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com a planilha de controle (uma aba por curso, com a situação de embarque do VLP). Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
@@ -329,7 +329,7 @@
   }
 
   // ---- Pendências do portal de Gestão (robô: pendencias.py) – 1 vez por dia útil
-  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao", "faltando"];
+  const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao", "pasta_certificados", "faltando"];
   // "faltando" é grande: só entra se estiver marcada (as outras entram se não estiverem desmarcadas)
   const pendLigada = (pe, a) => (a === "faltando" ? pe[a] === true : pe[a] !== false);
   function ultimaPendencias() {
@@ -436,6 +436,7 @@
     $("#c-pend-avencer").checked = pe.a_vencer !== false;
     $("#c-pend-decl").checked = pe.declaracoes !== false;
     $("#c-pend-restricao").checked = pe.sem_restricao !== false;
+    $("#c-pend-pasta").checked = pe.pasta_certificados !== false;
     $("#c-pend-faltando").checked = pe.faltando === true;
     $("#c-pend-limite-faltando").value = pe.limite_faltando ?? 300;
     $("#c-pend-emissor").checked = pe.sem_emissor !== false;
@@ -468,7 +469,7 @@
     const pend = { ...(confs.pendencias_auto || {}), ligado: $("#c-pend-inc").checked, hora: $("#c-pend-hora").value || "07:30",
       email: $("#c-pend-email").value.trim(), limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
       vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked,
-      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked, sem_restricao: $("#c-pend-restricao").checked,
+      declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked, sem_restricao: $("#c-pend-restricao").checked, pasta_certificados: $("#c-pend-pasta").checked,
       faltando: $("#c-pend-faltando").checked, limite_faltando: entre($("#c-pend-limite-faltando").value, 0, 2000, 300) };
     if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos treinamentos sem renovação.', "erro");
     const bt = $("#bt-salvar-config");

@@ -31,6 +31,7 @@
     "automacao/sem_emissor": "Documentos sem emissor (OCR)",
     "automacao/peat_validade": "PEAT CONTINUADO vencido/vencendo → validade 30/05/2027",
     "automacao/aviso_peat": "Aviso do PEAT CONTINUADO (e-mail)",
+    "automacao/pasta_certificados": "Pasta 50. CERTIFICADOS (OneDrive) → VLP",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
 
@@ -287,7 +288,7 @@
     "automacao/ler_arquivos": ["certificados.enviar"], "automacao/anexar": ["certificados.enviar"],
     "automacao/procurar_sp": ["certificados.enviar"],
     "automacao/vencidos": ["painel.controlar"], "automacao/a_vencer": ["painel.controlar"], "automacao/declaracoes": ["painel.controlar"], "automacao/sem_emissor": ["painel.controlar"], "automacao/sem_restricao": ["painel.controlar"], "automacao/faltando": ["painel.controlar"],
-    "automacao/peat_validade": ["painel.controlar"], "automacao/aviso_peat": ["painel.controlar"],
+    "automacao/peat_validade": ["painel.controlar"], "automacao/aviso_peat": ["painel.controlar"], "automacao/pasta_certificados": ["painel.controlar"],
   };
   const CONFIG_PODE = {
     sistema: ["painel.controlar"], kemis_codigo: ["painel.controlar"], acessos: ["painel.acessos"],
@@ -649,6 +650,7 @@
     if (k === "automacao/faltando") return `${r.lancados ?? 0} lançado(s), ${r.sem_certificado ?? 0} sem certificado válido, ${(r.conferir ?? 0) + (r.fora_do_robo ?? 0)} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_restricao") return `${r.vinculados ?? 0} ligado(s), ${r.criadas ?? 0} com restrição criada, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/declaracoes") return `${r.substituidas ?? 0} substituída(s), ${r.sem_documento ?? 0} sem documento novo, ${r.erros ?? 0} erro(s)`;
+    if (k === "automacao/pasta_certificados") return `${r.lancados ?? 0} ${r.conferir_modo ? "a lançar" : "lançado(s)"}, ${r.ja_tratados ?? 0} já atualizado(s), ${r.vencidos ?? 0} vencido(s) na pasta, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/aviso_peat") return `${r.total ?? 0} PEAT CONTINUADO (${r.vencidos ?? 0} vencido(s), ${r.vencendo ?? 0} vencendo, ${r.avencer ?? 0} a vencer)` + (r.email ? ` – ${r.email}` : "");
     if (k === "automacao/peat_validade") return `${r.alterados ?? 0} validade(s) ${r.conferir_modo ? "a mudar" : "mudada(s)"}, ${r.ja_tratados ?? 0} já tratado(s), ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_emissor") return `${r.gravados ?? 0} emissor(es), ${(r.divergencias ?? 0) + (r.sem_pdf ?? 0)} divergência(s), ${r.erros ?? 0} erro(s)`;

@@ -80,6 +80,7 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/faltando"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/sem_emissor"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/aviso_peat"] = RESULTADOS["automacao/vencidos"];
+  RESULTADOS["automacao/pasta_certificados"] = RESULTADOS["automacao/vencidos"];
   RESULTADOS["automacao/peat_validade"] = {
     ...RESULTADOS["automacao/vencidos"],
     classe: (l) => (l.acao === "ERRO" ? "erro" : l.acao === "Validade mudada" ? "ok"
@@ -134,6 +135,9 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
     if (k === "automacao/declaracoes") return [["Declarações CBSP/CPSO", r.total ?? 0], ["Substituídas no VLP", r.substituidas ?? 0, r.substituidas ? "ok" : ""],
       ["Já tratadas", r.ja_tratados ?? 0], ["Sem documento novo", r.sem_documento ?? 0, r.sem_documento ? "atencao" : ""],
       ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+    if (k === "automacao/pasta_certificados") return [["PDFs na pasta", r.pdfs ?? 0], ["Certificados (mais novo por pessoa e curso)", r.total ?? 0],
+      ["Lançados no VLP", r.lancados ?? 0, r.lancados ? (r.conferir_modo ? "atencao" : "ok") : ""], ["Já atualizados", r.ja_tratados ?? 0],
+      ["Vencidos na pasta", r.vencidos ?? 0], ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/aviso_peat") return [["PEAT CONTINUADO na lista", r.total ?? 0], ["Vencidos", r.vencidos ?? 0, r.vencidos ? "erro" : ""],
       ["Vencendo (30 dias)", r.vencendo ?? 0, r.vencendo ? "atencao" : ""], ["A vencer (90 dias)", r.avencer ?? 0],
       ["E-mail", r.email || "—", /^ERRO/.test(r.email || "") ? "erro" : ""]].concat(modo);
@@ -303,6 +307,7 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
     $("#detalhe-arquivos").replaceChildren(...SMS.botoesArquivos((t.resumo || {}).arquivos));
     if (!defAtual) { linhas = []; return desenharDetalhe(); }
     linhas = await SMS.linhasDe(defAtual.tabela, defAtual.id(t));
+    if (linhas.some((l) => RX_UNIDADE.test(l.observacao || ""))) await carregarUnidades().catch(() => {});
     versaoLinhas++;
     desenharDetalhe();
   }
@@ -402,10 +407,80 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
       const tr = el("tr", { class: defAtual.classe(l) || "" });
       for (const c of colsDet) {
         const v = c.fmt ? c.fmt(l, tr) : l[c.chave];
-        tr.append(el("td", { class: [c.num ? "num" : (c.nw ? "nw" : ""), c.classe || ""].join(" ").trim() }, v instanceof Node ? v : (v === null || v === undefined ? "" : String(v))));
+        let cont = v instanceof Node ? v : (v === null || v === undefined ? "" : String(v));
+        if (c.chave === "observacao" && RX_UNIDADE.test(l.observacao || "")) cont = el("div", { class: "obs-unidade" }, cont, botaoUnidade(l));
+        tr.append(el("td", { class: [c.num ? "num" : (c.nw ? "nw" : ""), c.classe || ""].join(" ").trim() }, cont));
       }
       return tr;
     }));
+  }
+
+  // ------------------------------------------------------------------ unidade escolhida (erro "unidade ... não serve")
+  // O SMS escolhe a unidade do VLP para o colaborador; na próxima rodada o robô usa essa unidade quando a do
+  // cadastro não serve (configuração "unidade_escolhida"; a lista vem do robô em "unidades_vlp").
+  const RX_UNIDADE = /unidade '.*' não serve/i;
+  const chaveNome = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  let unidadesVlp = [], escolhidas = {}, unidadesEm = "";
+  async function carregarUnidades() {
+    const { data } = await sb.from("configuracoes").select("chave,valor").in("chave", ["unidade_escolhida", "unidades_vlp"]);
+    const v = Object.fromEntries((data || []).map((c) => [c.chave, c.valor || {}]));
+    escolhidas = v.unidade_escolhida || {};
+    unidadesVlp = (v.unidades_vlp && v.unidades_vlp.lista) || [];
+    unidadesEm = (v.unidades_vlp && v.unidades_vlp.em) || "";
+    return v;
+  }
+  function botaoUnidade(l) {
+    const esc = escolhidas[chaveNome(l.nome)];
+    return el("button", { class: "bt pequeno linha", type: "button", "data-pode": "acompanhamento.tratar",
+      onclick: () => escolherUnidade(l) }, SMS.icone("editar"), esc ? `Unidade escolhida: ${esc.nome} (trocar)` : "Escolher unidade");
+  }
+  async function escolherUnidade(l) {
+    const cfg = await carregarUnidades();
+    if (!("unidade_escolhida" in cfg)) return SMS.avisar("Reinicie o robô uma vez para liberar a escolha de unidade.", "erro");
+    if (!unidadesVlp.length) return SMS.avisar("A lista de unidades do VLP ainda não chegou: o robô envia na próxima vez que entrar no VLP.", "erro");
+    const chave = chaveNome(l.nome), atual = escolhidas[chave];
+    const id = "dlg-un-" + Date.now();
+    const lista = el("datalist", { id: id + "-l" }, ...unidadesVlp.map((u) => el("option", { value: u.nome })));
+    const campo = el("input", { type: "text", list: id + "-l", id: id + "-c", autocomplete: "off", placeholder: "Digite parte do nome da unidade…", value: atual ? atual.nome : "" });
+    const erro = el("p", { class: "dica erro", hidden: true });
+    const btVoltar = el("button", { class: "bt linha", type: "button", text: "Voltar" });
+    const btTirar = atual ? el("button", { class: "bt linha perigo", type: "button", text: "Tirar a escolha" }) : null;
+    const btOk = el("button", { class: "bt primario", type: "button" }, SMS.icone("salvar"), "Salvar");
+    const dlg = el("dialog", { class: "dialogo", "aria-modal": "true", "aria-labelledby": id + "-t" },
+      el("h2", { id: id + "-t", text: "Unidade para " + l.nome }),
+      el("div", { class: "dialogo-corpo" },
+        el("p", { text: l.observacao || "" }),
+        el("label", { for: id + "-c", text: "Unidade do VLP" }), campo, lista, erro,
+        el("p", { class: "dica", text: "Na próxima rodada, se a unidade do cadastro não servir, o robô usa esta para "
+          + "criar a solicitação deste colaborador." + (unidadesEm ? ` Lista do VLP de ${SMS.dataHora(unidadesEm)}.` : "") })),
+      el("div", { class: "dialogo-botoes" }, btVoltar, btTirar, btOk));
+    document.body.append(dlg);
+    const fechar = () => { if (dlg.open) dlg.close(); dlg.remove(); };
+    btVoltar.addEventListener("click", fechar);
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); fechar(); });
+    const gravar = async (nova) => {
+      const { data } = await sb.from("configuracoes").select("valor").eq("chave", "unidade_escolhida").maybeSingle();
+      const valor = { ...((data && data.valor) || {}) };
+      if (nova) {
+        const s = await SMS.sessao();
+        valor[chave] = { cod: nova.cod, nome: nova.nome, por: s && s.user ? s.user.email : "", em: new Date().toISOString() };
+      } else delete valor[chave];
+      const { data: gravou, error } = await sb.from("configuracoes").update({ valor }).eq("chave", "unidade_escolhida").select("chave");
+      if (error || !(gravou && gravou.length)) return SMS.avisar("Não consegui gravar" + (error ? ": " + error.message : " (sem permissão)."), "erro");
+      escolhidas = valor;
+      fechar();
+      SMS.avisar(nova ? `${l.nome}: o robô vai usar a unidade ${nova.nome} na próxima rodada.` : `${l.nome}: escolha de unidade retirada.`, "ok");
+      chaveTabDet = "";
+      desenharDetalhe();
+    };
+    btOk.addEventListener("click", () => {
+      const u = unidadesVlp.find((x) => chaveNome(x.nome) === chaveNome(campo.value));
+      if (!u) { erro.textContent = "Escolha uma unidade da lista do VLP."; erro.hidden = false; campo.focus(); return; }
+      gravar(u);
+    });
+    if (btTirar) btTirar.addEventListener("click", () => gravar(null));
+    dlg.showModal();
+    campo.focus();
   }
   function limparFiltrosDet() {
     for (const k of Object.keys(filtrosDet)) delete filtrosDet[k];
