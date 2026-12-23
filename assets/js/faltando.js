@@ -4,7 +4,7 @@
    a lista vem pronta do servidor (função sms-faltando, o mesmo cálculo da tela do SMS). */
 (function () {
   "use strict";
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = SMS.esc;   // única cópia em comum.js (não duplicar aqui)
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const fmt = d => d ? d.split('-').reverse().join('/') : '';
   // ================================================================== lista pronta (calculada no servidor)

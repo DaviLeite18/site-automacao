@@ -3,7 +3,8 @@
   "use strict";
   const { sb, el, $ } = SMS;
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada|Criada Em andamento)/;
+  // mesma lista do robô (automacao.ACOES_GRAVOU): ações que significam "gravou no VLP"
+  const GRAVOU = /^(Atualizada para Apto|Criada como Apto|Apto Parcial \(declaração anexada|Criada Em andamento|Certificado no cadastro do colaborador)/;
 
   // ------------------------------------------------------------------ resultado de cada tipo de tarefa
   const RESULTADOS = {

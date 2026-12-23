@@ -101,7 +101,9 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
   padding: var(--campo-padding); min-height: var(--campo-altura); min-width: 0; max-width: 100%; box-shadow: var(--sombra);
   transition: border-color var(--dur-rapida), box-shadow var(--dur-rapida);
 }
-input::placeholder, textarea::placeholder { color: var(--campo-placeholder); opacity: .8; }
+/* opacity:1 também zera a opacidade que o Firefox aplica sozinho no placeholder.
+   Com .8 o tom caía para ~#6e7891 = 4,42:1 sobre o campo branco, abaixo dos 4,5:1 da WCAG 1.4.3; agora são 7,29:1. */
+input::placeholder, textarea::placeholder { color: var(--campo-placeholder); opacity: 1; }
 input[type=number] { width: var(--campo-numero-largura); font-variant-numeric: tabular-nums; }
 input[type=date], input[type=time] { font-variant-numeric: tabular-nums; }
 input[type=time] { min-width: var(--campo-hora-largura); }

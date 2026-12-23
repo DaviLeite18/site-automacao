@@ -36,6 +36,18 @@
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
 
   // ------------------------------------------------------------------ elementos
+  /**
+   * Escapa texto para poder entrar em HTML (innerHTML, template string).
+   * Esta é a ÚNICA cópia: as telas usam SMS.esc. Não duplique esta função em outro
+   * arquivo — uma correção feita em uma cópia e esquecida nas outras vira falha de
+   * segurança. Preferir sempre textContent quando não for preciso montar HTML.
+   *
+   * Cuidado: isto escapa & < > " ' — NÃO valida endereço. Um valor que vá para
+   * href/src ainda pode ser "javascript:..." depois de escapado (hoje barrado pelo
+   * CSP do site, mas não confie só nisso: confira o esquema antes de usar).
+   */
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
   function el(tag, props, ...filhos) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -1306,8 +1318,81 @@
   }
   document.querySelectorAll(".carrossel-trilho").forEach(carrossel);
 
+  // ------------------------------------------------------------------ erros que ninguém tratou
+  /*
+   * Sem isto, uma falha de JS some sem deixar rastro: a tela fica parada, o usuário não
+   * abre o DevTools e o chamado chega sem informação nenhuma. Aqui o erro vira um aviso
+   * na tela e fica guardado em SMS.ultimoErro (peça ao usuário para abrir o console e
+   * digitar SMS.ultimoErro quando for investigar).
+   */
+  let ultimoErro = null;
+  let ultimoAviso = 0;
+  function registrarErro(origem, detalhe, silencioso) {
+    ultimoErro = { origem, detalhe: String(detalhe == null ? "" : detalhe).slice(0, 2000), em: new Date().toISOString() };
+    if (window.SMS) window.SMS.ultimoErro = ultimoErro;
+    if (silencioso) return;
+    const agora = Date.now();
+    if (agora - ultimoAviso < 10000) return;   // erro em laço não vira chuva de avisos
+    ultimoAviso = agora;
+    try {
+      avisar("Algo falhou nesta tela e a informação pode estar incompleta. Recarregue a página; se continuar, avise o SMS.", "erro");
+    } catch (e) { /* se nem o aviso funciona, não há o que fazer daqui */ }
+  }
+  window.addEventListener("error", (ev) => {
+    // erro de recurso (img/script/css que não carregou) não estoura em window: só registra
+    if (ev.target && ev.target !== window) {
+      return registrarErro("recurso", ev.target.src || ev.target.href || ev.target.tagName, true);
+    }
+    registrarErro("erro", (ev.error && ev.error.stack) || ev.message);
+  }, true);
+  window.addEventListener("unhandledrejection", (ev) => {
+    registrarErro("promessa", (ev.reason && ev.reason.stack) || (ev.reason && ev.reason.message) || ev.reason);
+  });
+
+  // ------------------------------------------------------------------ Trusted Types (fase de observação)
+  /*
+   * O cabeçalho Content-Security-Policy-Report-Only em web/vercel.json liga
+   * require-trusted-types-for 'script' SEM bloquear nada. A cada vez que um innerHTML
+   * (ou outro ponto por onde entra HTML) recebe texto puro, o navegador avisa aqui.
+   *
+   * Para que serve: hoje a proteção contra XSS depende de alguém lembrar de chamar
+   * SMS.esc() em cada interpolação. Esquecer uma é silencioso. Com Trusted Types ligado
+   * para valer, esquecer vira erro na hora. Esta fase só levanta a lista, sem risco.
+   *
+   * COMO USAR: navegue pelas telas como sempre e depois, no console do navegador, digite
+   *     SMS.violacoes()
+   * Sai a lista dos pontos que precisariam ser ajustados, com arquivo e linha, sem repetir.
+   *
+   * QUANDO LIGAR PARA VALER: só depois que SMS.violacoes() vier vazio nas telas em uso.
+   * Aí "require-trusted-types-for 'script'" sai do cabeçalho Report-Only e entra no
+   * Content-Security-Policy de verdade (a linha de cima, no mesmo arquivo).
+   */
+  const violacoes = new Map();
+  window.addEventListener("securitypolicyviolation", (ev) => {
+    if (!/trusted-types/.test(ev.violatedDirective || "")) return;
+    const onde = String(ev.sourceFile || "?").split("/").pop() + ":" + (ev.lineNumber || 0);
+    const r = violacoes.get(onde) || {
+      onde,
+      // ex.: "Element innerHTML|<b>teste</b>" — vem o sink e um trecho do valor.
+      // Pode conter dado do banco (nome, matrícula): fica só na memória do navegador
+      // de quem está usando a tela, que já está vendo esse dado. Cortado por garantia.
+      ponto: String(ev.sample || "").slice(0, 80),
+      diretiva: ev.violatedDirective,
+      vezes: 0,
+    };
+    r.vezes++;
+    violacoes.set(onde, r);
+  });
+  function listarViolacoes() {
+    const l = [...violacoes.values()].sort((a, b) => b.vezes - a.vezes);
+    if (!l.length) return "Nenhuma violação de Trusted Types registrada. Navegue pelas telas antes de conferir.";
+    if (console.table) console.table(l);
+    return l;
+  }
+
   window.SMS = {
-    sb, configurado, el, $, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sessaoValida, sair, semAcesso, mostrarSemAcesso,
+    ultimoErro, violacoes: listarViolacoes,
+    sb, configurado, el, $, esc, avisar, dataHora, hora, isoLocal, haQuanto, sessao, exigirLogin, sessaoValida, sair, semAcesso, mostrarSemAcesso,
     iniciarPagina, carregarPerfil, aplicarPermissoes, janelaSenha, chamarAdmin, eu: () => eu, pode, podeTarefa, podeConfig, podePedir, soLeitura,
     ehAdmin, selarErros, nomePerfil, podeAbrir, primeiraPagina, PERMISSOES, PERFIS, PAGINAS, ehDesligado, semDesligados,
     vigiarRobo, vigiarSistema, ligarSistema, estadoSistema, criarTarefa, cancelarTarefa, ultimaTarefa, listarTarefas, nomeAcao, nomeStatus, seloStatus, terminou, resumoCurto, traduzirLog,

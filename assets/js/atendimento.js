@@ -5,7 +5,7 @@
   "use strict";
   const SB = SSO_GESTAO.cliente(); // sessão só na memória
   const $id = (i) => document.getElementById(i);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = SMS.esc;   // única cópia em comum.js (não duplicar aqui)
   const ST = {
     novo: "Nova", em_atendimento: "Em atendimento", aguardando_funcionario: "Aguardando funcionário",
     aguardando_lideranca: "Aguardando liderança", agendado: "Agendado", resolvido: "Resolvida", cancelado: "Cancelada",
@@ -55,7 +55,11 @@
     let l = FILA.filter((a) => VER === "resolvidos" ? FECHADO(a.status) : !FECHADO(a.status));
     if (VER === "minha") l = l.filter(ehMinha);
     if (q) l = l.filter((a) => [a.nome, a.unidade, a.assunto, a.operador].join(" ").toLowerCase().includes(q));
-    document.querySelectorAll("#f-ver .at-chip").forEach((b) => b.classList.toggle("ativo", b.dataset.ver === VER));
+    document.querySelectorAll("#f-ver .at-chip").forEach((b) => {
+      const sel = b.dataset.ver === VER;
+      b.classList.toggle("ativo", sel);
+      b.setAttribute("aria-pressed", String(sel));   // o leitor de tela precisa do estado, não só da cor
+    });
     const abertos = FILA.filter((a) => !FECHADO(a.status));
     $id("n-abertos").textContent = abertos.length ? String(abertos.length) : "";
     if (!l.length) {
@@ -218,7 +222,12 @@
     if (a === "carteiras" && !souAdmin()) a = "fila";
     if (soEnfermaria() && a !== "fila") a = "fila";
     ABA = a;
-    document.querySelectorAll(".at-aba").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === a));
+    document.querySelectorAll(".at-aba").forEach((b) => {
+      const sel = b.dataset.aba === a;
+      b.classList.toggle("ativa", sel);
+      b.setAttribute("aria-selected", String(sel));
+      b.tabIndex = sel ? 0 : -1;   // só a aba atual fica no Tab; entre elas se anda com as setas
+    });
     $id("aba-fila").hidden = a !== "fila"; $id("aba-carteiras").hidden = a !== "carteiras"; $id("aba-indicadores").hidden = a !== "indicadores"; $id("aba-avisos").hidden = a !== "avisos"; $id("aba-leitura").hidden = a !== "leitura";
     if (a === "avisos") carregarAvisos();
     if (a === "leitura") carregarLeitura();
@@ -235,15 +244,26 @@
     ["resolvido", "Resolvida", "Fecha a conversa. O funcionário recebe: o SMS concluiu este atendimento."],
     ["cancelado", "Cancelada", "Fecha a conversa. O funcionário recebe: atendimento encerrado."],
   ];
-  let SIT_ESC = null;
+  let SIT_ESC = null, FOCO_ANTES = null;
   function abrirModal() {
     if (!CONV) return;
     const a = CONV.atendimento; SIT_ESC = null; $id("ms-ok").disabled = true; $id("ms-nota").textContent = "";
     $id("ms-quem").textContent = (a.nome || "Funcionário") + " · agora: " + (ST[a.status] || a.status);
-    $id("ms-opcoes").innerHTML = SIT.map(([k, t]) => `<button type="button" class="at-sit st-${k}${k === a.status ? " atual" : ""}" data-k="${k}"${k === a.status ? " disabled" : ""}>${esc(t)}</button>`).join("");
+    $id("ms-opcoes").innerHTML = SIT.map(([k, t]) => `<button type="button" class="at-sit st-${k}${k === a.status ? " atual" : ""}" data-k="${k}" aria-pressed="false"${k === a.status ? " disabled" : ""}>${esc(t)}</button>`).join("");
+    FOCO_ANTES = document.activeElement;   // para devolver o foco a quem abriu a janela
     $id("modal-sit").hidden = false; setTimeout(() => { const b = $id("ms-opcoes").querySelector("button:not([disabled])"); if (b) b.focus(); }, 30);
   }
-  const fecharModal = () => { $id("modal-sit").hidden = true; };
+  // o que dá para focar dentro da janela, na ordem da tela
+  function focaveisModal() {
+    return [...$id("modal-sit").querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((x) => x.getClientRects().length);   // getClientRects funciona com position:fixed, offsetParent não
+  }
+  const fecharModal = () => {
+    $id("modal-sit").hidden = true;
+    // sem isto o foco cai no <body> e quem usa teclado perde o lugar (WCAG 2.4.3)
+    if (FOCO_ANTES && document.contains(FOCO_ANTES)) FOCO_ANTES.focus();
+    FOCO_ANTES = null;
+  };
   async function confirmarModal() {
     if (!SIT_ESC) return; const bt = $id("ms-ok"); bt.disabled = true;
     try {
@@ -385,6 +405,18 @@
   async function iniciar() {
     if (!(await SMS.iniciarPagina("atendimento"))) return;
     $id("abas").addEventListener("click", (e) => { const b = e.target.closest("[data-aba]"); if (b) trocarAba(b.dataset.aba); });
+    // setas andam entre as abas, como manda o padrão ARIA de tablist
+    $id("abas").addEventListener("keydown", (e) => {
+      if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+      const abas = [...document.querySelectorAll(".at-aba")].filter((b) => !b.hidden);
+      const i = abas.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      const alvo = e.key === "Home" ? abas[0]
+        : e.key === "End" ? abas[abas.length - 1]
+        : abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length];
+      trocarAba(alvo.dataset.aba); alvo.focus();
+    });
     $id("f-ver").addEventListener("click", (e) => { const b = e.target.closest("[data-ver]"); if (!b) return; VER = b.dataset.ver; try { sessionStorage.setItem("at:ver", VER); } catch (x) { /* ok */ } desenharLista(); });
     $id("f-q").addEventListener("input", desenharLista);
     $id("lista").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) abrirConversa(+b.dataset.id); });
@@ -430,11 +462,24 @@
     $id("av-q").addEventListener("input", desenharAvisos);
     $id("av-corpo").addEventListener("click", (e) => { const tr = e.target.closest("[data-cod]"); if (tr) mostrarTexto(tr.dataset.cod); });
     $id("ms-opcoes").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return;
-      SIT_ESC = b.dataset.k; $id("ms-opcoes").querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x === b));
+      SIT_ESC = b.dataset.k;
+      $id("ms-opcoes").querySelectorAll("button").forEach((x) => {
+        x.classList.toggle("sel", x === b);
+        x.setAttribute("aria-pressed", String(x === b));   // a escolha não pode existir só na cor da borda
+      });
       $id("ms-nota").textContent = (SIT.find((x) => x[0] === SIT_ESC) || [])[2] || ""; $id("ms-ok").disabled = false; });
     $id("ms-ok").addEventListener("click", confirmarModal);
     $id("ms-cancelar").addEventListener("click", fecharModal);
     $id("modal-sit").addEventListener("click", (e) => { if (e.target.id === "modal-sit") fecharModal(); });
+    // prende o Tab dentro da janela: sem isto ele passeia pela página de trás, que continua ativa
+    $id("modal-sit").addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const f = focaveisModal();
+      if (!f.length) return;
+      const pri = f[0], ult = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === pri) { e.preventDefault(); ult.focus(); }
+      else if (!e.shiftKey && document.activeElement === ult) { e.preventDefault(); pri.focus(); }
+    });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$id("modal-sit").hidden) fecharModal(); });
     // notificação do navegador: pede permissão no primeiro clique na página
     document.addEventListener("click", () => { try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) { /* ok */ } }, { once: true });

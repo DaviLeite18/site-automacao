@@ -8,7 +8,7 @@
   // as regras. Para ligar: aplicar a migração dos e-mails no banco, o robô (aplica_email.py) e trocar para true.
   const COMUNICACAO = false;
   const $id = (i) => document.getElementById(i);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = SMS.esc;   // única cópia em comum.js (não duplicar aqui)
   const NU = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
   const chave = (s) => NU(s).replace(/[^A-Z0-9]+/g, " ").trim();
   const fmtD = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "";

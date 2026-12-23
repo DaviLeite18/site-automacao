@@ -4,7 +4,7 @@
   // Portal do SMS – Robôs do VLP: rodar cada robô (ou todos) e acompanhar o percentual. Os robôs só LEEM o VLP.
   const SB = SSO_GESTAO.cliente();   // sessão só na memória, aberta com o login do Portal do SMS
   const $id = (i) => document.getElementById(i);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = SMS.esc;   // única cópia em comum.js (não duplicar aqui)
   const fmtDH = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
   const fmtD = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
   const ROBOS = [

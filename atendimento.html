@@ -6,15 +6,15 @@
   <meta name="color-scheme" content="light">
   <title>Atendimento do chat · Portal do SMS</title>
   <link rel="icon" href="assets/img/fc.ico">
-  <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/app.css">
-  <link rel="stylesheet" href="assets/css/portal.css">
-  <link rel="stylesheet" href="assets/css/atendimento.css?v=11">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261223c">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261223c">
+  <link rel="stylesheet" href="assets/css/portal.css?v=20261223c">
+  <link rel="stylesheet" href="assets/css/atendimento.css?v=20261223c">
 </head>
 <body>
   <main class="pagina">
     <header class="at-topo">
-      <img class="at-logo" src="assets/img/fratelli-vertical.png" alt="Fratelli Cosulich">
+      <img class="at-logo" src="assets/img/fratelli-vertical.png" alt="Fratelli Cosulich" width="600" height="198">
       <div class="at-topo-txt"><h1>Atendimento do chat</h1><span>Conversas dos funcionários pelo Chat do SMS</span></div>
       <a class="at-voltar" href="index.html">&larr; Voltar ao Portal do SMS</a>
     </header>
@@ -26,21 +26,21 @@
       <div class="botoes"><button class="bt primario" type="button" id="ls-tentar">Tentar de novo</button></div>
     </section>
 
-    <nav class="at-abas" id="abas" role="tablist">
-      <button class="at-aba ativa" type="button" data-aba="fila" role="tab">Conversas <span class="at-num" id="n-abertos"></span></button>
-      <button class="at-aba" type="button" data-aba="leitura" role="tab">Leitura e registros</button>
-      <button class="at-aba" type="button" data-aba="carteiras" role="tab" id="aba-bt-carteiras" hidden>Carteiras</button>
-      <button class="at-aba" type="button" data-aba="indicadores" role="tab">Indicadores</button>
-      <button class="at-aba" type="button" data-aba="avisos" role="tab">Avisos (prévia)</button>
+    <nav class="at-abas" id="abas" role="tablist" aria-label="Seções do atendimento">
+      <button class="at-aba ativa" type="button" data-aba="fila" role="tab" id="aba-bt-fila" aria-controls="aba-fila" aria-selected="true">Conversas <span class="at-num" id="n-abertos"></span></button>
+      <button class="at-aba" type="button" data-aba="leitura" role="tab" id="aba-bt-leitura" aria-controls="aba-leitura" aria-selected="false" tabindex="-1">Leitura e registros</button>
+      <button class="at-aba" type="button" data-aba="carteiras" role="tab" id="aba-bt-carteiras" aria-controls="aba-carteiras" aria-selected="false" tabindex="-1" hidden>Carteiras</button>
+      <button class="at-aba" type="button" data-aba="indicadores" role="tab" id="aba-bt-indicadores" aria-controls="aba-indicadores" aria-selected="false" tabindex="-1">Indicadores</button>
+      <button class="at-aba" type="button" data-aba="avisos" role="tab" id="aba-bt-avisos" aria-controls="aba-avisos" aria-selected="false" tabindex="-1">Avisos (prévia)</button>
     </nav>
 
     <!-- ===== conversas -->
-    <section id="aba-fila" class="at-grade">
+    <section id="aba-fila" class="at-grade" role="tabpanel" aria-labelledby="aba-bt-fila">
       <div class="cartao at-lista">
-        <div class="at-filtros" id="f-ver">
-          <button type="button" class="at-chip ativo" data-ver="minha">Minha carteira</button>
-          <button type="button" class="at-chip" data-ver="abertos">Todas abertas</button>
-          <button type="button" class="at-chip" data-ver="resolvidos">Resolvidas</button>
+        <div class="at-filtros" id="f-ver" role="group" aria-label="Quais conversas mostrar">
+          <button type="button" class="at-chip ativo" data-ver="minha" aria-pressed="true">Minha carteira</button>
+          <button type="button" class="at-chip" data-ver="abertos" aria-pressed="false">Todas abertas</button>
+          <button type="button" class="at-chip" data-ver="resolvidos" aria-pressed="false">Resolvidas</button>
         </div>
         <input type="text" id="f-q" class="at-busca" placeholder="Buscar nome, navio ou assunto" autocomplete="off" aria-label="Buscar conversa">
         <div id="lista" class="at-itens"><div class="vazio">Carregando…</div></div>
@@ -73,7 +73,7 @@
     </section>
 
     <!-- ===== carteiras -->
-    <section id="aba-carteiras" hidden>
+    <section id="aba-carteiras" hidden role="tabpanel" aria-labelledby="aba-bt-carteiras">
       <div class="cartao">
         <div class="cartao-cab"><h2>Responsáveis por treinamento</h2></div>
         <p class="dica intro">Quando o funcionário pede para agendar um treinamento, a conversa cai para o <b>responsável pelo treinamento</b>, em qualquer navio ou cliente. O que a Matriz marca como <b>Enfermaria</b> (ASO) vai para quem tem a permissão "Enfermaria (só ASO)". Sem responsável, vale o responsável do navio (abaixo).</p>
@@ -98,7 +98,7 @@
     </section>
 
     <!-- ===== indicadores -->
-    <section id="aba-indicadores" hidden>
+    <section id="aba-indicadores" hidden role="tabpanel" aria-labelledby="aba-bt-indicadores">
       <div class="cartao at-ic">
         <div class="cartao-cab"><h2>Cursos cobrados pelos avisos x atendidos</h2>
           <select id="ic-dias" aria-label="Período"><option value="30">Últimos 30 dias</option><option value="90" selected>Últimos 90 dias</option><option value="365">Último ano</option></select></div>
@@ -124,7 +124,7 @@
       <div class="at-modal-caixa">
         <h2 id="ms-titulo">Mudar a situação</h2>
         <p class="dica" id="ms-quem"></p>
-        <div class="at-sit-opcoes" id="ms-opcoes"></div>
+        <div class="at-sit-opcoes" id="ms-opcoes" role="group" aria-label="Nova situação"></div>
         <p class="dica at-ms-nota" id="ms-nota"></p>
         <div class="botoes at-ms-botoes">
           <button class="bt linha" type="button" id="ms-cancelar">Cancelar</button>
@@ -133,7 +133,7 @@
       </div>
     </div>
     <!-- ===== leitura e registros: tudo o que cada funcionário recebeu, leu e respondeu -->
-    <section id="aba-leitura" hidden>
+    <section id="aba-leitura" hidden role="tabpanel" aria-labelledby="aba-bt-leitura">
       <div class="cartao at-le-lista">
         <div class="cartao-cab"><h2>Leitura e registros</h2></div>
         <p class="dica intro" id="le-resumo">Carregando…</p>
@@ -154,7 +154,7 @@
       </div>
       <article class="cartao at-ficha" id="ficha" hidden>
         <div class="at-ficha-cab">
-          <img src="assets/img/fratelli-vertical.png" alt="" class="at-ficha-logo">
+          <img src="assets/img/fratelli-vertical.png" alt="" class="at-ficha-logo" width="600" height="198">
           <div class="at-ficha-tit"><h2 id="fi-nome"></h2><p class="dica" id="fi-dados"></p></div>
           <div class="botoes at-ficha-bts"><button class="bt linha" type="button" id="fi-imprimir">Imprimir / salvar PDF</button><button class="bt linha" type="button" id="fi-fechar">Fechar</button></div>
         </div>
@@ -168,7 +168,7 @@
       </article>
     </section>
     <!-- ===== avisos: prévia (nada é enviado daqui) -->
-    <section id="aba-avisos" hidden>
+    <section id="aba-avisos" hidden role="tabpanel" aria-labelledby="aba-bt-avisos">
       <div class="cartao">
         <div class="cartao-cab"><h2>Quem receberia o aviso de cursos</h2></div>
         <p class="dica intro" id="av-resumo">Carregando…</p>
@@ -189,11 +189,11 @@
       </div>
     </section>
   </main>
-  <script src="assets/vendor/supabase.js"></script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/comum.js?v=20261223a"></script>
-  <script src="assets/js/sso-gestao.js"></script>
-  <script src="assets/js/efeitos.js"></script>
-  <script src="assets/js/atendimento.js?v=11"></script>
+  <script src="assets/vendor/supabase.js?v=20261223c"></script>
+  <script src="assets/js/config.js?v=20261223c"></script>
+  <script src="assets/js/comum.js?v=20261223c"></script>
+  <script src="assets/js/sso-gestao.js?v=20261223c"></script>
+  <script src="assets/js/efeitos.js?v=20261223c"></script>
+  <script src="assets/js/atendimento.js?v=20261223c"></script>
 </body>
 </html>
