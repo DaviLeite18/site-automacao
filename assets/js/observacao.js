@@ -10,7 +10,8 @@
  * Erro e pendência da última tarefa não aparecem no mapa: ficam só no card da lista ao lado.
  * Quando a situação muda, a pessoa ANDA até o lugar novo pelos corredores e portas (um grafo de pontos, NOS/LIGA).
  * Na recepção, cada envelope no balcão é uma tarefa na fila de espera (tarefas.status = 'pendente'). O robozinho leva um
- * por vez ao escaninho da cor da fila; o que está na mão dele também conta. Sem espera, ele fica parado.
+ * por vez ao escaninho da cor da fila; o que está na mão dele também conta. Entre um envelope e outro leva folhas da
+ * bandeja para as outras cores: as folhas são só enfeite, não são tarefas. Sem espera, ele fica parado.
  * Clicar numa pessoa abre o andamento da fila dela; sem escolha, o andamento segue sozinho a tarefa que estiver rodando.
  *
  * O desenho: duas camadas <svg> do mesmo tamanho (fundo e frente) com as pessoas entre elas, para a mesa
@@ -387,6 +388,9 @@
   const ROBO_X = 103, ROBO_Y = 180, ESCANINHO_X = 131;
   const envelope = (x, y) => qs([[x + 1, y + 6, 8, 1, "sombra"], [x, y, 8, 6, "papel"], [x, y, 8, 1, "papel-sombra"], [x, y, 1, 6, "metal"], [x + 7, y, 1, 6, "metal"],
     [x + 3, y + 2, 2, 2, "lacre"]]);
+  // folha avulsa (enfeite): sem lacre, com a tarja na cor de para onde vai; e a bandeja de onde ela sai
+  const folha = (x, y) => qs([[x, y, 7, 8, "metal"], [x + 1, y, 5, 7, "papel"], [x, y, 7, 2, "fila"], [x + 2, y + 3, 3, 1, "papel-sombra"], [x + 2, y + 5, 3, 1, "papel-sombra"]]);
+  const BANDEJA = [[105, 207, 12, 1, "sombra"], [105, 199, 10, 6, "papel"], [105, 201, 10, 1, "metal"], [105, 203, 10, 1, "metal"], [104, 204, 12, 3, "madeira-escura"]];
   const ARVORES = [[2, 20], [1, 90], [2, 160], [1, 226], [393, 30], [394, 100], [392, 170], [394, 232],
     [6, 259], [46, 261], [158, 260], [212, 259], [272, 261], [332, 260], [378, 259]];
   const FLORES = [[12, 58, "livro-3"], [4, 134, "branco"], [13, 200, "livro-1"], [396, 74, "branco"], [404, 146, "livro-3"], [396, 210, "livro-1"],
@@ -438,7 +442,7 @@
     const envelopes = no("g", {});
     // o robô da recepção: o corpo atrás do balcão; os braços e o envelope na frente dele, e na frente de tudo os escaninhos
     const lugar = { transform: `translate(${ROBO_X} ${ROBO_Y})` };
-    const naMao = no("g", { class: "robo-env" }, ...envelope(3, 19));
+    const naMao = no("g", { class: "robo-env" }, no("g", { class: "leva-envelope" }, ...envelope(3, 19)), no("g", { class: "leva-folha" }, ...folha(4, 17)));
     const roboCorpo = no("g", { class: "robo-anda" }, no("g", { class: "robo-corpo" }, ...pixels(ROBO),
       no("g", { class: "robo-olhos" }, q(4, 5, 2, 2, "c-robo-olho"), q(8, 5, 2, 2, "c-robo-olho")), q(6, 0, 2, 1, "c-robo-luz")));
     const roboMaos = no("g", { class: "robo-anda" }, no("g", { class: "robo-maos" }, naMao,
@@ -455,7 +459,7 @@
       frenteG.append(mesas[fila]);
     }
     frenteG.append(no("g", lugar, roboCorpo), ...qs(FRENTE), ...qs([[ESCANINHO_X, 197, 24, 4, "madeira-escura"], [ESCANINHO_X + 1, 208, 24, 1, "sombra"]]),
-      envelopes, no("g", lugar, roboMaos), ...vaos);
+      ...qs(BANDEJA), envelopes, no("g", lugar, roboMaos), ...vaos);
     const frente = camada("obs-frente", frenteG);
 
     // a hora do dia: o relógio da parede marca a hora certa, e depois das 18h escurece lá fora
@@ -744,31 +748,42 @@
   }
 
   // ---------------------------------------------------------------- recepção: o robô separa os envelopes
-  let levando = null;          // id da tarefa que está na mão do robô
+  let levando = null;          // id da tarefa cujo envelope está na mão do robô (nulo: folha avulsa ou nada)
+  let ultimo = null;           // id do último envelope que ele levou
+  let viagem = 0;
+  const cores = BANCADAS.map((b) => b.fila);   // da cor usada há mais tempo para a mais recente
   let pilhaAgora = null, jaNoBalcao = null;
-  /** Escolhe o envelope da vez. No meio de uma viagem não troca nada na mão (daria um pulo): espera ele voltar à pilha. */
+  /** A próxima viagem: um envelope (tarefa de verdade), depois duas folhas para as cores que estão há mais tempo sem receber. */
+  function novaViagem() {
+    const t = pendentes[(pendentes.findIndex((x) => x.id === ultimo) + 1) % pendentes.length];
+    let fila = filaDaTarefa(t);
+    if (viagem++ % 3 === 0) levando = ultimo = t.id;
+    else { levando = null; fila = cores.find((f) => f !== fila); }   // a cor do próximo envelope fica para ele
+    cores.push(...cores.splice(cores.indexOf(fila), 1));
+    mapa.naMao.setAttribute("data-fila", fila);
+    mapa.naMao.classList.toggle("folha", !levando);
+    const alvo = ESCANINHO_X + 3 + BANCADAS.findIndex((b) => b.fila === fila) * 6 - (ROBO_X + 7);
+    for (const r of mapa.robo) r.style.setProperty("--alvo", alvo + "px");
+  }
+  /** Decide o que o robô faz. No meio de uma viagem não troca nada na mão (daria um pulo): espera ele voltar à pilha. */
   function pegar(voltou) {
-    const separando = roboLigado && pendentes.length > 0;
-    const noMeio = mapa.raiz.classList.contains("separando") && !SEM_MOVIMENTO.matches && !voltou;
-    if (!roboLigado || !noMeio) {
-      const i = pendentes.findIndex((t) => t.id === levando);
-      const t = !separando ? null : i < 0 ? pendentes[0] : pendentes[voltou ? (i + 1) % pendentes.length : i];
-      levando = t ? t.id : null;
-      mapa.raiz.classList.toggle("separando", !!t);
-      if (t) {
-        const fila = filaDaTarefa(t), vao = BANCADAS.findIndex((b) => b.fila === fila);
-        mapa.naMao.setAttribute("data-fila", fila);
-        for (const r of mapa.robo) r.style.setProperty("--alvo", ESCANINHO_X + 3 + vao * 6 - (ROBO_X + 7) + "px");
-      }
+    const andando = mapa.raiz.classList.contains("separando"), semAnimar = SEM_MOVIMENTO.matches;
+    if (!roboLigado || (!pendentes.length && (voltou || semAnimar || !andando))) {
+      levando = null; viagem = 0;
+      mapa.raiz.classList.remove("separando");
+    } else if (pendentes.length && (voltou || !andando || (semAnimar && !pendentes.some((t) => t.id === levando)))) {
+      if (semAnimar) viagem = 0;            // sem animação, fica só com o envelope da vez na mão
+      novaViagem();
+      mapa.raiz.classList.add("separando");
     }
     // a pilha: quem é o próximo fica encostado no robô, e o que ele acabou de levar volta para o fim
-    const i = pendentes.findIndex((t) => t.id === levando);
-    const pilha = [...pendentes.slice(i + 1), ...pendentes.slice(0, Math.max(i, 0))].slice(0, 6);
+    const i = pendentes.findIndex((t) => t.id === ultimo) + 1;
+    const pilha = [...pendentes.slice(i), ...pendentes.slice(0, i)].filter((t) => t.id !== levando).slice(0, 6);
     const chave = pilha.map((t) => t.id).join("|");
     if (chave === pilhaAgora) return;
     pilhaAgora = chave;
     mapa.envelopes.replaceChildren(...pilha.map((t, k) => no("g", { "data-fila": filaDaTarefa(t),
-      class: jaNoBalcao && !jaNoBalcao.has(t.id) ? "obs-chega" : "" }, ...envelope(97 - k * 5, 199))).reverse());
+      class: jaNoBalcao && !jaNoBalcao.has(t.id) ? "obs-chega" : "" }, ...envelope(95 - k * 5, 199))).reverse());
     jaNoBalcao = new Set(pendentes.map((t) => t.id));
   }
 

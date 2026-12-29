@@ -277,6 +277,7 @@
 /* o robô da recepção separando: pega na pilha, leva ao escaninho da fila (--alvo, posto pelo JS), solta e volta.
    Corpo, braços, envelope e olhos usam a mesma duração, para andarem juntos */
 .robo-env { opacity: 0; }
+.robo-env.folha .leva-envelope, .robo-env:not(.folha) .leva-folha { display: none; }
 .separando .robo-env { opacity: 1; animation: robo-solta 3.8s linear infinite; }
 .separando .robo-anda { animation: robo-leva 3.8s linear infinite; }
 .separando .robo-maos { animation: robo-ergue 3.8s steps(2, end) infinite; }
