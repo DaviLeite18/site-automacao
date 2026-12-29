@@ -269,15 +269,20 @@
         prox: proximaSemanal(at.dia || 1, at.hora || "06:00"), rodar: rodarAtivos },
       { inc: pe.ligado !== false, titulo: "Pendências do portal de Gestão", ult: ultimaPendencias(),
         texto: `Dias úteis às ${pe.hora || "07:30"}`,
-        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer – CBSP/T-HUET e outros (e-mail)",
+        detalhe: [pe.vencidos !== false && "vencidos", pe.a_vencer !== false && "a vencer – CBSP/T-HUET e outros",
           pe.declaracoes !== false && "declarações", pe.sem_emissor !== false && "sem emissor", pe.sem_restricao !== false && "sem restrição", pe.pasta_certificados !== false && "pasta 50. CERTIFICADOS", pe.faltando === true && "faltando no cadastro"]
           .filter(Boolean).join(", ") || "nenhuma rotina marcada",
-        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai no e-mail, com a planilha de controle (uma aba por curso, com a situação de embarque do VLP). Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
+        dicaDetalhe: "Listas do portal de Gestão, gravação no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. A vencer (CBSP/T-HUET e os outros treinamentos do portal, como PEAT): fornecedores; sem nada vai na planilha de controle, no Acompanhamento (uma aba por curso, com a situação de embarque do VLP). Declarações CBSP/CPSO vencendo: definitivo no OneDrive ou fornecedores → restrição + documento (PDF) no cadastro. Sem emissor: OCR + lista de emissores do VLP. Sem restrição: liga o documento à restrição do curso (cria se não existir). Faltando no cadastro: curso da matriz sem documento no VLP (PEAT, Fatores Humanos...) → certificado no OneDrive, Drake ou fornecedores → restrição + documento (PDF) no cadastro.",
         prox: proximaDiaUtil(pe.hora || "07:30"), rodar: rodarPendencias },
       { inc: false, titulo: "PEAT CONTINUADO vencido/vencendo → 30/05/2027", ult: ultimas["automacao/peat_validade"],
         texto: "Só quando pedir", detalhe: "Validade do documento no cadastro do VLP",
         dicaDetalhe: "Só os PEAT CONTINUADO que o portal de Gestão mostra como vencidos ou vencendo: o robô muda a validade do documento no cadastro do VLP para 30/05/2027. Não mexe em PEAT BÁSICO, MODEC, nos que estão em dia nem em quem já foi renovado no VLP.",
         prox: "—", rodar: rodarPeatValidade },
+      { inc: true, titulo: "Aviso do PEAT CONTINUADO pelo app do VLP", ult: ultimas["automacao/aviso_peat"],
+        texto: `Dias úteis às ${pe.hora || "07:30"}, a partir de 01/03/2027`, detalhe: "Vencidos e quem vence em até 30 dias; repete a cada 3 dias",
+        dicaDetalhe: "Lista do portal de Gestão. Só PEAT CONTINUADO. O colaborador recebe a mensagem no app do VLP pedindo para fazer o curso e enviar o certificado ao SMS. Afastado por INSS/atestado e desligado não recebem. Não manda e-mail.",
+        prox: SMS.isoLocal(new Date()) < "2027-03-01" ? `01/03/2027 às ${pe.hora || "07:30"}` : `próximo dia útil às ${pe.hora || "07:30"}`,
+        rodar: rodarAvisoPeat },
     ];
     // "Próxima": diz o motivo quando não há horário (em vez de só um traço)
     const proxima = (i) => !i.inc ? el("b", { class: "parado", text: "fora do automático" })
@@ -328,6 +333,23 @@
     } catch (e) { /* criarTarefa já avisou */ }
   }
 
+  // Aviso do PEAT CONTINUADO pelo app do VLP (robô: pendencias.aviso_peat)
+  async function rodarAvisoPeat() {
+    const teste = sistemaLigado ? !!((await SMS.lerConfig("sistema")).valor || {}).so_conferir : $("#so-conferir").checked;
+    if (!(await SMS.confirmar({
+      titulo: "Avisar agora quem está com o PEAT CONTINUADO vencido?",
+      texto: "Quem está com o PEAT CONTINUADO vencido ou vencendo em até 30 dias no portal de Gestão recebe uma mensagem no app do VLP, pedindo para fazer o curso e enviar o certificado ao SMS. Quem já foi avisado há menos de 3 dias não recebe de novo.",
+      detalhes: [["Modo", teste ? "teste (só confere: mostra a lista, não manda)" : "MANDA a mensagem aos colaboradores"]],
+      nota: "A lista de quem recebeu sai no Acompanhamento.",
+      confirmar: teste ? "Conferir agora" : "Mandar mensagem", perigo: !teste,
+    }))) return;
+    try {
+      await SMS.criarTarefa("automacao", "aviso_peat", { conferir: teste });
+      avisar("Pedido enviado. Acompanhe no Acompanhamento.", "ok");
+      carregarTarefas();
+    } catch (e) { /* criarTarefa já avisou */ }
+  }
+
   // ---- Pendências do portal de Gestão (robô: pendencias.py) – 1 vez por dia útil
   const ACOES_PENDENCIAS = ["vencidos", "a_vencer", "declaracoes", "sem_emissor", "sem_restricao", "pasta_certificados", "faltando"];
   // "faltando" é grande: só entra se estiver marcada (as outras entram se não estiverem desmarcadas)
@@ -357,15 +379,14 @@
     if (!acoes.length) return avisar("Marque pelo menos uma rotina em Configurações > Pendências do portal de Gestão.", "erro");
     if (!(await SMS.confirmar({
       titulo: "Rodar agora: Pendências do portal de Gestão?",
-      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e manda o e-mail com quem não tem nada. Declarações CBSP/CPSO vencendo: procura o definitivo no OneDrive e nos fornecedores; no cadastro do colaborador cria a restrição (se ainda não houver) e o documento com o PDF. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
+      texto: "As listas vêm do portal de Gestão e o robô grava no VLP. Vencidos (a lista do cartão do portal): certificado válido no OneDrive (ATIVOS), Drake, Asurre ou Kemis. CBSP/T-HUET a vencer em 30/90 dias: confere os fornecedores e põe na planilha quem não tem nada. Declarações CBSP/CPSO vencendo: procura o definitivo no OneDrive e nos fornecedores; no cadastro do colaborador cria a restrição (se ainda não houver) e o documento com o PDF. Sem emissor: lê o certificado (OCR) e compara com a lista do VLP.",
       detalhes: [["Rotinas", acoes.map((a) => SMS.nomeAcao({ sistema: "automacao", acao: a })).join("; ")],
-        ["E-mail", pe.email || "administrativo.sms@fratellicosulich.com.br"],
-        ["Modo", teste ? "teste (só confere: não grava nem envia e-mail)" : "GRAVA no VLP e envia o e-mail"]],
+        ["Modo", teste ? "teste (só confere: não grava)" : "GRAVA no VLP"]],
       confirmar: "Rodar agora",
     }))) return;
     try {
       for (const a of acoes) {
-        const extra = a === "a_vencer" && pe.email ? { email: pe.email } : a === "sem_emissor" && pe.limite_emissor ? { limite: pe.limite_emissor }
+        const extra = a === "sem_emissor" && pe.limite_emissor ? { limite: pe.limite_emissor }
           : a === "faltando" && pe.limite_faltando ? { limite: pe.limite_faltando } : {};
         await SMS.criarTarefa("automacao", a, { conferir: teste, ...extra });
       }
@@ -430,7 +451,6 @@
     const pe = confs.pendencias_auto || {};
     $("#c-pend-inc").checked = pe.ligado !== false;
     $("#c-pend-hora").value = pe.hora || "07:30";
-    $("#c-pend-email").value = pe.email || "administrativo.sms@fratellicosulich.com.br";
     $("#c-pend-limite").value = pe.limite_emissor || 150;
     $("#c-pend-vencidos").checked = pe.vencidos !== false;
     $("#c-pend-avencer").checked = pe.a_vencer !== false;
@@ -439,6 +459,8 @@
     $("#c-pend-pasta").checked = pe.pasta_certificados !== false;
     $("#c-pend-faltando").checked = pe.faltando === true;
     $("#c-pend-limite-faltando").value = pe.limite_faltando ?? 300;
+    $("#c-pend-limite-circ").value = pe.limite_circulares || 100;
+    $("#c-pend-validades").value = pe.validades_cursos || "";
     $("#c-pend-emissor").checked = pe.sem_emissor !== false;
     $("#c-info").textContent = ult ? `Última alteração: ${ult.atualizado_por} em ${SMS.dataHora(ult.atualizado_em)}.` : "";
     if (problemasConfig().length) $("#config").open = true;
@@ -467,11 +489,12 @@
     const ativos = { ...(confs.ativos_auto || {}), ligado: $("#c-ativos-inc").checked,
       dia: entre($("#c-ativos-dia").value, 1, 7, 1), hora: $("#c-ativos-hora").value || "06:00" };
     const pend = { ...(confs.pendencias_auto || {}), ligado: $("#c-pend-inc").checked, hora: $("#c-pend-hora").value || "07:30",
-      email: $("#c-pend-email").value.trim(), limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
+      limite_emissor: entre($("#c-pend-limite").value, 10, 1000, 150),
       vencidos: $("#c-pend-vencidos").checked, a_vencer: $("#c-pend-avencer").checked,
       declaracoes: $("#c-pend-decl").checked, sem_emissor: $("#c-pend-emissor").checked, sem_restricao: $("#c-pend-restricao").checked, pasta_certificados: $("#c-pend-pasta").checked,
-      faltando: $("#c-pend-faltando").checked, limite_faltando: entre($("#c-pend-limite-faltando").value, 0, 2000, 300) };
-    if (pend.ligado && pend.a_vencer && !pend.email) return avisar('Preencha o e-mail dos treinamentos sem renovação.', "erro");
+      faltando: $("#c-pend-faltando").checked, limite_faltando: entre($("#c-pend-limite-faltando").value, 0, 2000, 300),
+      limite_circulares: entre($("#c-pend-limite-circ").value, 10, 1000, 100), validades_cursos: $("#c-pend-validades").value.trim() };
+    delete pend.email; delete pend.cc;      // o e-mail do A vencer acabou (SMS, 29/12/2026)
     const bt = $("#bt-salvar-config");
     bt.disabled = true;
     let ok = true;

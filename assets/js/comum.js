@@ -24,13 +24,13 @@
     "automacao/executar": "Externos",
     "automacao/ativos": "Ativos sem CBSP/T-HUET",
     "automacao/vencidos": "Vencidos do portal → certificado válido",
-    "automacao/a_vencer": "Treinamentos a vencer 30/90 dias – CBSP/T-HUET e outros (e-mail)",
+    "automacao/a_vencer": "Treinamentos a vencer 30/90 dias – CBSP/T-HUET e outros",
     "automacao/declaracoes": "Declarações CBSP/CPSO → definitivo",
     "automacao/sem_restricao": "Documentos sem restrição → ligar à restrição",
     "automacao/faltando": "Faltando no cadastro → certificado válido",
     "automacao/sem_emissor": "Documentos sem emissor (OCR)",
     "automacao/peat_validade": "PEAT CONTINUADO vencido/vencendo → validade 30/05/2027",
-    "automacao/aviso_peat": "Aviso do PEAT CONTINUADO (e-mail)",
+    "automacao/aviso_peat": "Aviso do PEAT CONTINUADO (app do VLP)",
     "automacao/pasta_certificados": "Pasta 50. CERTIFICADOS (OneDrive) → VLP",
   };
   const NOMES_STATUS = { pendente: "Na fila", rodando: "Rodando", concluida: "Concluída", erro: "Erro", cancelada: "Cancelada" };
@@ -275,7 +275,6 @@
     { id: "painel", href: "index.html", txt: "Painel", icone: "painel", pode: "painel.ver" },
     { id: "central", href: "central.html", txt: "Central do robô", icone: "robo", pode: "central.ver", oculto: true },   // fora do menu (a tela continua no ar)
     { id: "acompanhamento", href: "acompanhamento.html", txt: "Acompanhamento", icone: "acompanhamento", pode: "acompanhamento.ver" },
-    { id: "observacao", href: "observacao.html", txt: "Observação", icone: "robo", pode: "acompanhamento.ver" },
     { id: "faltando", href: "faltando.html", txt: "Faltando no VLP", icone: "certificados", pode: "faltando.ver" },
     { id: "solicitacao", href: "solicitacao.html", txt: "Solicitação de curso", icone: "reef", pode: "solicitacao.ver" },
     { id: "atendimento", href: "atendimento.html", txt: "Atendimento do chat", icone: "acompanhamento", pode: ["atendimento.ver", "atendimento.aso"], oculto: true }, // abre numa guia nova (OUTROS_SISTEMAS)
@@ -663,7 +662,7 @@
     if (k === "automacao/sem_restricao") return `${r.vinculados ?? 0} ligado(s), ${r.criadas ?? 0} com restrição criada, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/declaracoes") return `${r.substituidas ?? 0} substituída(s), ${r.sem_documento ?? 0} sem documento novo, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/pasta_certificados") return `${r.lancados ?? 0} ${r.conferir_modo ? "a lançar" : "lançado(s)"}, ${r.ja_tratados ?? 0} já atualizado(s), ${r.vencidos ?? 0} vencido(s) na pasta, ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
-    if (k === "automacao/aviso_peat") return `${r.total ?? 0} PEAT CONTINUADO (${r.vencidos ?? 0} vencido(s), ${r.vencendo ?? 0} vencendo, ${r.avencer ?? 0} a vencer)` + (r.email ? ` – ${r.email}` : "");
+    if (k === "automacao/aviso_peat") return `${r.total ?? 0} PEAT CONTINUADO (${r.vencidos ?? 0} vencido(s), ${r.vencendo ?? 0} vencendo)` + (r.enviados === undefined ? "" : ` – ${r.enviados} ${r.conferir_modo ? "a avisar" : "avisado(s)"} pelo app`) + (r.email ? ` – ${r.email}` : "");
     if (k === "automacao/peat_validade") return `${r.alterados ?? 0} validade(s) ${r.conferir_modo ? "a mudar" : "mudada(s)"}, ${r.ja_tratados ?? 0} já tratado(s), ${r.conferir ?? 0} para conferir, ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/sem_emissor") return `${r.gravados ?? 0} emissor(es), ${(r.divergencias ?? 0) + (r.sem_pdf ?? 0)} divergência(s), ${r.erros ?? 0} erro(s)`;
     if (k === "automacao/procurar_sp") return r.erro_geral || `${r.achados ?? 0} achado(s) de ${r.total ?? 0}; ${r.sem_pasta ?? 0} sem pasta, ${r.sem_arquivo ?? 0} sem arquivo – confira em Faltando no VLP`;
@@ -778,6 +777,7 @@
    * opcoes.aoTerminar(tarefa) é chamado quando ela termina.
    * opcoes.semLog: não mostra o andamento do robô linha a linha (só situação, barra e resumo).
    */
+  let numCanal = 0;
   function QuadroTarefa(container, opcoes) {
     opcoes = opcoes || {};
     const semLog = !!opcoes.semLog;
@@ -931,7 +931,8 @@
         desenhar(t);
         await buscarLogs();
         if (terminou(t)) return;
-        canal = sb.channel("tarefa-" + t.id);
+        // nome único: dois quadros podem seguir a mesma tarefa na mesma página, e canal repetido dá erro no Supabase
+        canal = sb.channel("tarefa-" + t.id + "-" + (++numCanal));
         if (!semLog) canal = canal.on("postgres_changes", { event: "INSERT", schema: "public", table: "tarefa_logs", filter: "tarefa_id=eq." + t.id }, (p) => {
           if (p.new.id > ultimoLog) { ultimoLog = p.new.id; linha(p.new.linha, p.new.em, /ERRO/.test(p.new.linha) ? "e" : ""); }
         });
