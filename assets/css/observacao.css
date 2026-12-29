@@ -47,6 +47,7 @@
   --a-bandeira: #d6241a; --a-mar: #1f5f8f; --a-mar-claro: #6fa9cf; --a-casco: #22304a; --a-laranja: #e2702a; --a-por-do-sol: #f0b565;
   --a-vaso: #c0673d; --a-vaso-2: #e08a5a; --a-planta: #3f9a45; --a-planta-2: #2f7a35; --a-planta-clara: #63b95f;
   --a-desligado: #4b5563;
+  --a-robo: #eef2f6; --a-robo-2: #9fadbd; --a-robo-visor: #17304d; --a-robo-olho: #74e4ff;
 }
 .c-grama { fill: var(--a-grama); } .c-grama-2 { fill: var(--a-grama-2); } .c-grama-3 { fill: var(--a-grama-3); }
 .c-arvore { fill: var(--a-arvore); } .c-arvore-2 { fill: var(--a-arvore-2); } .c-arvore-clara { fill: var(--a-arvore-clara); }
@@ -94,6 +95,10 @@
 .obs-mesa-g.rodando .c-led { fill: var(--sinal-ligado); }
 .obs-mesa-g.sentada .c-brilho { opacity: .1; animation: obs-clarao 1.6s steps(3, end) infinite; }
 .obs-mesa-g.parada .c-led { fill: var(--sinal-ocupado); }
+/* o robô da recepção */
+.p-M { fill: var(--a-robo); } .p-m { fill: var(--a-robo-2); } .p-V { fill: var(--a-robo-visor); } .p-F { fill: var(--a-bandeira); }
+.c-robo-olho { fill: var(--a-robo-olho); } .c-robo-luz { fill: var(--sinal-ligado); }
+.apagada .c-robo-olho, .apagada .c-robo-luz { fill: var(--a-desligado); }
 /* dia e noite (a hora do computador de quem olha) */
 .c-sol, .c-noite, .c-clarao, .c-vidro { transition: opacity var(--dur-lenta) linear, fill var(--dur-lenta) linear; }
 .c-sol { fill: var(--a-sol); }
@@ -269,6 +274,24 @@
 .c-bolha { animation: obs-bolha 4s linear infinite; }
 .c-bolha + .c-bolha { animation-delay: -1.7s; }
 .obs-chega { animation: obs-cair .5s var(--curva-saida); }
+/* o robô da recepção separando: pega na pilha, leva ao escaninho da fila (--alvo, posto pelo JS), solta e volta.
+   Corpo, braços, envelope e olhos usam a mesma duração, para andarem juntos */
+.robo-env { opacity: 0; }
+.separando .robo-env { opacity: 1; animation: robo-solta 3.8s linear infinite; }
+.separando .robo-anda { animation: robo-leva 3.8s linear infinite; }
+.separando .robo-maos { animation: robo-ergue 3.8s steps(2, end) infinite; }
+.separando .robo-corpo { animation: obs-balanco .38s steps(1, end) infinite; }
+.robo-olhos { animation: robo-espia 7s steps(1, end) infinite; }
+.separando .robo-olhos { animation: robo-mira 3.8s steps(1, end) infinite; }
+.c-robo-luz { animation: robo-pisca 2.4s steps(1, end) infinite; }
+.separando .c-robo-luz { animation-duration: .76s; }
+.apagada .robo-olhos, .apagada .c-robo-luz { animation: none; }
+@keyframes robo-leva { 0%, 12% { transform: none; } 44%, 58% { transform: translateX(var(--alvo, 24px)); } 90%, 100% { transform: none; } }
+@keyframes robo-ergue { 0%, 5% { transform: none; } 11%, 45% { transform: translateY(-4px); } 50%, 55% { transform: none; } 60%, 90% { transform: translateY(-4px); } 97%, 100% { transform: none; } }
+@keyframes robo-solta { 0%, 48% { opacity: 1; transform: none; } 56% { opacity: 1; transform: translateY(3px); } 57%, 100% { opacity: 0; transform: translateY(3px); } }
+@keyframes robo-mira { 0% { transform: translate(-1px, 1px); } 12% { transform: translateX(2px); } 44% { transform: translateY(1px); } 58%, 100% { transform: translateX(-2px); } }
+@keyframes robo-espia { 0%, 100% { transform: none; } 30% { transform: translateX(-2px); } 48% { transform: none; } 66% { transform: translateX(2px); } 84% { transform: none; } }
+@keyframes robo-pisca { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes obs-respirar { 0%, 100% { transform: none; } 50% { transform: translateY(1px); } }
 @keyframes obs-balanco { 0%, 100% { transform: none; } 50% { transform: translateY(-1px); } }
 @keyframes obs-pisar { 0%, 100% { transform: translateY(-2px); } 50% { transform: none; } }
