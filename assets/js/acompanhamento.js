@@ -1,5 +1,5 @@
 /* SMS Web – Acompanhamento: linha do dia, histórico e detalhe com resultado.
- * O quadro "Agora" (o escritório, o andamento de cada fila e a Atividade) fica no observacao.js. */
+ * O quadro "Agora" (o escritório e o andamento de cada fila) fica no observacao.js. */
 (function () {
   "use strict";
   const { sb, el, $ } = SMS;
