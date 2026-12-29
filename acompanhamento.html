@@ -6,27 +6,52 @@
   <meta name="color-scheme" content="light">
   <title>Acompanhamento · Portal do SMS</title>
   <link rel="icon" href="assets/img/fc.ico">
-  <link rel="stylesheet" href="assets/css/tokens.css?v=20261223c">
-  <link rel="stylesheet" href="assets/css/app.css?v=20261223c">
-  <link rel="stylesheet" href="assets/css/portal.css?v=20261223c">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261229f">
+  <link rel="stylesheet" href="assets/css/app.css?v=20261229f">
+  <link rel="stylesheet" href="assets/css/portal.css?v=20261229f">
+  <link rel="stylesheet" href="assets/css/observacao.css?v=20261229f">
 </head>
 <body>
   <main class="pagina">
     <div class="cabeca">
       <div>
         <h1>Acompanhamento</h1>
-        <p>Atualiza sozinho.</p>
+        <p>O escritório do robô ao vivo, a linha do dia e o resultado de cada tarefa. Atualiza sozinho.</p>
       </div>
     </div>
 
-    <!-- agora -->
-    <section class="cartao">
+    <!-- agora: o escritório do robô, uma pessoa por fila -->
+    <section class="cartao obs-cartao" aria-labelledby="agora-titulo">
       <div class="cartao-cab">
-        <h2><span class="icone i-robo" aria-hidden="true"></span>Agora</h2>
-        <div class="resumo solto sem-espaco" id="fila"></div>
+        <h2 id="agora-titulo"><span class="icone i-robo" aria-hidden="true"></span>Agora</h2>
+        <div class="resumo solto sem-espaco" id="obs-chips" aria-live="polite"></div>
       </div>
-      <p class="vazio-agora" id="agora-vazio">Nada rodando agora.</p>
-      <div id="agora"></div>
+      <p class="aviso erro" id="obs-falha" role="status" hidden></p>
+      <div class="obs-escritorio">
+        <div class="obs-grade">
+          <div class="obs-mapa" id="obs-mapa" aria-hidden="true"></div>
+          <aside class="obs-lado" aria-label="Quem está no escritório">
+            <ul class="obs-lista" id="obs-lista"></ul>
+            <div class="obs-entrada" id="obs-entrada"></div>
+          </aside>
+        </div>
+      </div>
+      <p class="dica">Na mesa: trabalhando. Na copa ou no sofá: livre. Dormindo: robô desligado.
+        Clique numa pessoa, no mapa ou na lista, para ver o andamento dela.</p>
+    </section>
+
+    <!-- andamento da fila escolhida (sem escolha, a que estiver trabalhando) -->
+    <section class="cartao" id="obs-detalhe" aria-labelledby="obs-detalhe-tit" hidden>
+      <div class="cartao-cab">
+        <h2 id="obs-detalhe-tit">Fila</h2>
+        <div class="botoes junto">
+          <a class="bt pequeno linha" id="obs-ir" href="#detalhe">Ver o resultado<span class="icone i-seta" aria-hidden="true"></span></a>
+          <button class="bt pequeno linha" type="button" id="obs-fechar"><span class="icone i-fechar" aria-hidden="true"></span>Fechar</button>
+        </div>
+      </div>
+      <p class="dica intro" id="obs-detalhe-faz"></p>
+      <div id="obs-detalhe-quadro"></div>
+      <p class="dica" id="obs-detalhe-vazio" hidden></p>
     </section>
 
     <!-- linha do dia -->
@@ -72,12 +97,24 @@
       </div>
       <div class="tabela-caixa resultado" id="tab-detalhe"></div>
     </section>
+
+    <!-- atividade: os passos de todas as filas -->
+    <section class="cartao" aria-labelledby="atividade-titulo">
+      <div class="cartao-cab">
+        <h2 id="atividade-titulo"><span class="icone i-acompanhamento" aria-hidden="true"></span>Atividade</h2>
+        <p class="dica">Os últimos passos de todas as filas, com o mais novo em cima.</p>
+      </div>
+      <div class="obs-filtros" id="obs-filtros" role="group" aria-label="Mostrar na Atividade"></div>
+      <div class="obs-feed" id="obs-feed" role="log" aria-live="off" aria-label="Atividade das filas" tabindex="0" hidden></div>
+      <p class="dica" id="obs-feed-vazio">Nada ainda. Quando o robô começar uma tarefa, os passos aparecem aqui.</p>
+    </section>
   </main>
 
-  <script src="assets/vendor/supabase.js?v=20261223c"></script>
-  <script src="assets/js/config.js?v=20261223c"></script>
-  <script src="assets/js/comum.js?v=20261223c"></script>
-  <script src="assets/js/efeitos.js?v=20261223c"></script>
-  <script src="assets/js/acompanhamento.js?v=20261223c"></script>
+  <script src="assets/vendor/supabase.js?v=20261229f"></script>
+  <script src="assets/js/config.js?v=20261229f"></script>
+  <script src="assets/js/comum.js?v=20261229f"></script>
+  <script src="assets/js/efeitos.js?v=20261229f"></script>
+  <script src="assets/js/observacao.js?v=20261229f"></script>
+  <script src="assets/js/acompanhamento.js?v=20261229f"></script>
 </body>
 </html>
