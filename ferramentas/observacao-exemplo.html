@@ -14,7 +14,7 @@
   Ferramenta de desenvolvimento (como o icones.html): mostra o Acompanhamento com dados INVENTADOS,
   sem Supabase e sem login, para conferir o desenho da sala.
   Abra com:  python -m http.server 8080 --directory web   →   http://localhost:8080/ferramentas/observacao-exemplo.html
-  Cenas:     ?cena=trabalhando (padrão) · misto · parado · desligado · falha (banco sem resposta) · ciclo (troca sozinha, com as pessoas andando); &hora=21 para ver à noite
+  Cenas:     ?cena=trabalhando (padrão) · misto · parado · desligado · falha (banco sem resposta) · ciclo (troca sozinha, com as pessoas andando); &hora=21 para ver à noite; &espera=5 para pôr 5 tarefas na recepção
   Só funciona no computador: publicado, o CSP do site (web\vercel.json) barra o <script> aqui de dentro.
 -->
 <script>
@@ -40,6 +40,13 @@
     { id: "t7", sistema: "reef", acao: "cobrar", status: "erro", automatica: true, criado_em: h(190), terminado_em: h(180),
       erro: "o Kemis pediu código de verificação" },
   ];
+  // ?espera=N: quantas tarefas esperam na recepção (sem isso, as 2 do exemplo)
+  const ESPERA = new URLSearchParams(location.search).get("espera");
+  if (ESPERA !== null) {
+    for (let i = TAREFAS.length - 1; i >= 0; i--) if (TAREFAS[i].status === "pendente") TAREFAS.splice(i, 1);
+    const TIPOS = [["reef", "buscar"], ["automacao", "executar"], ["automacao", "vencidos"], ["automacao", "a_vencer"]];
+    for (let i = 0; i < +ESPERA; i++) TAREFAS.push({ id: "e" + i, sistema: TIPOS[i % 4][0], acao: TIPOS[i % 4][1], status: "pendente", automatica: true, criado_em: h(30 - i) });
+  }
   const LOGS = [
     { id: 1, tarefa_id: "t1", em: h(6), linha: "Começando: reef / kemis (pedido por robô; fila REEF / Kemis)." },
     { id: 2, tarefa_id: "t1", em: h(5), linha: "Entrando no Kemis..." },
