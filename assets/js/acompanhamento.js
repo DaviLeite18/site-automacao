@@ -1,4 +1,5 @@
-/* SMS Web – Acompanhamento: tarefa de agora, linha do dia, histórico e detalhe com resultado */
+/* SMS Web – Acompanhamento: linha do dia, histórico e detalhe com resultado.
+ * O quadro "Agora" (o escritório, o andamento de cada fila e a Atividade) fica no observacao.js. */
 (function () {
   "use strict";
   const { sb, el, $ } = SMS;
@@ -70,8 +71,8 @@
     classe: (l) => {
       const a = l.acao || "";
       if (a === "ERRO") return "erro";
-      if (GRAVOU.test(a) || /^(Emissor gravado|Certificado vinculado|Criada restrição|Ligado|Atualizada|Duplicado apagado)/.test(a)) return "ok";
-      if (/^(Pendente|Conferir|Para conferir|Não encontrado|Sem certificado|Sem renovação|Conferir –|Sem documento|Divergência|Criaria|Passaria|Atualizaria|Gravaria|Vincularia|Ligaria|Duplicado)/.test(a)) return "atencao";
+      if (GRAVOU.test(a) || /^(Emissor gravado|Certificado vinculado|Criada restrição|Ligado|Atualizada|Duplicado apagado|Avisado pelo app)/.test(a)) return "ok";
+      if (/^(Pendente|Conferir|Para conferir|Não encontrado|Sem certificado|Sem renovação|Conferir –|Sem documento|Divergência|Criaria|Passaria|Atualizaria|Gravaria|Vincularia|Ligaria|Duplicado|Avisaria|Com solicitação)/.test(a)) return "atencao";
       return "neutra";
     },
   };
@@ -125,9 +126,9 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
       ["Para conferir", (r.conferir ?? 0) + (r.fora_do_robo ?? 0), (r.conferir || r.fora_do_robo) ? "atencao" : ""],
       ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(copias).concat(modo);
     if (k === "automacao/a_vencer") return [["Treinamentos a vencer", r.total ?? 0], ["Lançados (curso novo)", r.lancados ?? 0, r.lancados ? "ok" : ""],
-      ["Renovação no fornecedor", r.ja_tratados ?? 0], ["Sem renovação (no e-mail)", r.no_email ?? 0, r.no_email ? "atencao" : ""],
-      ["Com solicitação no VLP (data no e-mail)", r.com_solicitacao ?? 0],
-      ["Afastados (fora)", r.afastados ?? 0], ["E-mail", r.email || "—"], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
+      ["Renovação no fornecedor", r.ja_tratados ?? 0], ["Sem renovação (na planilha)", r.no_email ?? 0, r.no_email ? "atencao" : ""],
+      ["Com solicitação no VLP", r.com_solicitacao ?? 0],
+      ["Afastados (fora)", r.afastados ?? 0], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/sem_restricao") return [["Documentos sem restrição", r.total ?? 0], ["Ligados a restrição que já existia", r.vinculados ?? 0, r.vinculados ? "ok" : ""],
       ["Restrição criada e ligada", r.criadas ?? 0, r.criadas ? "ok" : ""],
       ["Duplicados (mesmo certificado)", r.duplicados ?? 0, r.duplicados ? "atencao" : ""],
@@ -140,8 +141,10 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
       ["Lançados no VLP", r.lancados ?? 0, r.lancados ? (r.conferir_modo ? "atencao" : "ok") : ""], ["Já atualizados", r.ja_tratados ?? 0],
       ["Vencidos na pasta", r.vencidos ?? 0], ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""], ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/aviso_peat") return [["PEAT CONTINUADO na lista", r.total ?? 0], ["Vencidos", r.vencidos ?? 0, r.vencidos ? "erro" : ""],
-      ["Vencendo (30 dias)", r.vencendo ?? 0, r.vencendo ? "atencao" : ""], ["A vencer (90 dias)", r.avencer ?? 0],
-      ["E-mail", r.email || "—", /^ERRO/.test(r.email || "") ? "erro" : ""]].concat(modo);
+      ["Vencendo (30 dias)", r.vencendo ?? 0, r.vencendo ? "atencao" : ""],
+      [r.conferir_modo ? "A avisar pelo app" : "Avisados pelo app", r.enviados ?? 0, r.enviados ? (r.conferir_modo ? "atencao" : "ok") : ""],
+      ["Já avisados ou desligados", r.ja_tratados ?? 0], ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""],
+      ["Com erro", r.erros ?? 0, r.erros ? "erro" : ""]].concat(modo);
     if (k === "automacao/peat_validade") return [["PEAT CONTINUADO vencidos/vencendo", r.total ?? 0],
       [r.conferir_modo ? "Validade a mudar" : "Validade mudada", r.alterados ?? 0, r.alterados ? (r.conferir_modo ? "atencao" : "ok") : ""],
       ["Já tratados", r.ja_tratados ?? 0], ["Para conferir", r.conferir ?? 0, r.conferir ? "atencao" : ""],
@@ -153,26 +156,6 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
     return [];
   }
   const errosItens = (t) => ((t.resumo || {}).erros || 0);
-
-  // ------------------------------------------------------------------ agora
-  let quadroAgora, tarefaAgora = null;
-  // mostra a tarefa que está rodando; quando ela termina, continua na tela até começar a próxima
-  async function seguirAgora(id) {
-    const vazio = $("#agora-vazio");
-    vazio.hidden = !!id;
-    vazio.textContent = tarefaAgora ? "Nada rodando agora. Abaixo, a última tarefa." : "Nada rodando agora.";
-    if (!id || id === tarefaAgora) return;
-    tarefaAgora = id;
-    const { data } = await sb.from("tarefas").select("*").eq("id", id).maybeSingle();
-    if (data) quadroAgora.seguir(data);
-  }
-  async function contarFila() {
-    const { data } = await sb.from("tarefas").select("id,status").in("status", ["pendente", "rodando"]).limit(50);
-    const fila = (data || []).filter((t) => t.status === "pendente").length;
-    const rodando = (data || []).find((t) => t.status === "rodando");
-    $("#fila").replaceChildren(el("span", { class: "chip " + (fila ? "atencao" : "") }, "Na fila: ", el("b", { text: String(fila) })));
-    seguirAgora(rodando ? rodando.id : null);
-  }
 
   // ------------------------------------------------------------------ histórico
   // A tabela é montada uma vez (cabeçalho com um filtro em cada coluna); depois só o corpo é trocado,
@@ -546,10 +529,10 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
   // ------------------------------------------------------------------ início
   async function iniciar() {
     if (!(await SMS.iniciarPagina("acompanhamento"))) return;
-    quadroAgora = SMS.QuadroTarefa($("#agora"), { resumo: chips, aoTerminar: () => setTimeout(contarFila, 1000) });
+    // se o escritório falhar, o resto da página continua
+    const escritorio = SMS.escritorio.iniciar({ resumo: chips }).catch((e) => console.error("escritório:", e));
     quadroDetalhe = SMS.QuadroTarefa($("#detalhe-quadro"), { resumo: chips, aoTerminar: carregarLinhas, semLog: true });
     const dia = SMS.linhaDoDia($("#linha-dia"));
-    SMS.vigiarRobo((info) => { if (info.r && info.r.tarefa) seguirAgora(info.r.tarefa); });
     contaHist = $("#hist-conta");
     limparHist = $("#hist-limpar");
     limparHist.addEventListener("click", limparFiltrosHist);
@@ -557,17 +540,22 @@ RESULTADOS["automacao/sem_restricao"] = RESULTADOS["automacao/vencidos"];
     $("#d-filtro").addEventListener("input", desenharDetalhe);
     $("#d-limpar").addEventListener("click", limparFiltrosDet);
     await carregarHistorico();
-    contarFila();
     carregarNaoLeram();
     setInterval(carregarNaoLeram, 300000);
     let espera = null;
     sb.channel("acomp-tarefas").on("postgres_changes", { event: "*", schema: "public", table: "tarefas" }, () => {
       clearTimeout(espera);
-      espera = setTimeout(() => { carregarHistorico(); contarFila(); dia.atualizar(); }, 400);
+      espera = setTimeout(() => { carregarHistorico(); dia.atualizar(); }, 400);
     }).subscribe();
-    setInterval(() => { carregarHistorico(); contarFila(); dia.atualizar(); }, 15000);
+    setInterval(() => { carregarHistorico(); dia.atualizar(); }, 15000);
     const m = /tarefa=([^&]+)/.exec(location.hash);
-    if (m) abrirDetalhe(decodeURIComponent(m[1]));
+    if (m) { await escritorio; abrirDetalhe(decodeURIComponent(m[1])); }   // com o escritório já na tela, a rolagem para no lugar certo
+    // "Ver o resultado" da tarefa que já está aberta: o endereço não muda, então só rola até ela
+    $("#obs-ir").addEventListener("click", (e) => {
+      if (e.currentTarget.hash !== location.hash || $("#detalhe").hidden) return;
+      e.preventDefault();
+      $("#detalhe").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     // clique num erro da linha "Hoje" (mesma página): abre o detalhe daquela tarefa
     window.addEventListener("hashchange", () => {
       const h = /tarefa=([^&]+)/.exec(location.hash);
