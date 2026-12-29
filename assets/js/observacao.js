@@ -827,45 +827,11 @@
     if (era) era.lista.item.focus({ preventScroll: true });   // o botão Fechar sumiu: o foco volta para o card
   }
 
-  // ---------------------------------------------------------------- atividade (o registro ao vivo)
-  const MAX_POR_FILA = 60;     // por fila: uma tarefa que escreve muito não apaga as linhas das outras
+  // ---------------------------------------------------------------- o registro ao vivo (o que cada pessoa diz)
   const vistos = new Set();
   const buscando = new Set();
-  let filtro = "todas";        // "todas", "erros" ou uma fila
-  const passaNoFiltro = (linha) => filtro === "todas" || (filtro === "erros" ? /\b(erro|atencao)\b/.test(linha.className) : linha.dataset.fila === filtro);
-  function montarFiltros() {
-    const opcoes = [["todas", "Todas"], ...BANCADAS.map((b) => [b.fila, b.tag]), ["erros", "Erros e avisos"]];
-    $("#obs-filtros").replaceChildren(...opcoes.map(([v, txt]) => el("button", {
-      type: "button", class: "pchip" + (v === filtro ? " on" : ""), "aria-pressed": String(v === filtro), dataset: { v }, text: txt,
-      onclick: () => {
-        filtro = v;
-        for (const bt of $("#obs-filtros").children) { bt.classList.toggle("on", bt.dataset.v === v); bt.setAttribute("aria-pressed", String(bt.dataset.v === v)); }
-        for (const l of $("#obs-feed").children) l.hidden = !passaNoFiltro(l);
-        $("#obs-feed").scrollTop = 0;
-        feedVazio();
-      },
-    })));
-  }
-  function feedVazio() {
-    const linhas = [...$("#obs-feed").children], nada = !linhas.some((l) => !l.hidden);
-    $("#obs-feed").hidden = nada;
-    $("#obs-feed-vazio").hidden = !nada;
-    $("#obs-feed-vazio").textContent = linhas.length ? "Nada com este filtro nas linhas recentes." : "Nada ainda. Quando o robô começar uma tarefa, os passos aparecem aqui.";
-  }
-  function anotar(fila, texto, tipo, em, nova) {
-    const caixa = $("#obs-feed");
-    const linha = el("div", { class: "obs-linha " + (tipo || "") + (nova ? " nova" : ""), dataset: { fila } },
-      el("span", { class: "obs-h", text: SMS.hora(em) }),
-      el("span", { class: "obs-quem", text: (est[fila] || { b: {} }).b.tag || fila }),
-      el("span", { class: "obs-txt", text: texto }));
-    linha.hidden = !passaNoFiltro(linha);
-    caixa.prepend(linha);
-    const daFila = [...caixa.children].filter((l) => l.dataset.fila === fila);
-    for (const velha of daFila.slice(MAX_POR_FILA)) velha.remove();
-    feedVazio();
-  }
-  /** Uma linha do registro do robô: vira o balão da pessoa e entra na Atividade. */
-  function logDoRobo(l, nova) {
+  /** Uma linha do registro do robô: vira o balão e o card da pessoa. */
+  function logDoRobo(l) {
     if (vistos.has(l.id)) return;
     const t = porId.get(l.tarefa_id);
     // a 1ª linha de uma tarefa costuma chegar antes da própria tarefa: busca e tenta de novo
@@ -876,15 +842,14 @@
           buscando.delete(l.tarefa_id);
           if (!data) return;
           porId.set(data.id, data);
-          logDoRobo(l, nova);
+          logDoRobo(l);
         });
       }
       return;
     }
     vistos.add(l.id);
     if (vistos.size > 3000) vistos.delete(vistos.values().next().value);   // esquece só a mais antiga
-    const fila = filaDaTarefa(t);
-    const e = est[fila];
+    const e = est[filaDaTarefa(t)];
     const p = SMS.traduzirLog(l.linha);
     if (!p || !p.texto) return;
     // guardado por tarefa: a 1ª linha pode chegar antes de a fila saber que a tarefa é dela
@@ -893,20 +858,15 @@
     passos.set(l.tarefa_id, p.tipo === "contador" ? { ...passos.get(l.tarefa_id), contador: p.texto }
       : { passo: num ? p.texto.slice(num[0].length) : p.texto, contador: num ? `${num[1]} de ${num[2]}` : "" });
     if (e && e.tarefa && e.tarefa.id === l.tarefa_id) falar(e);
-    const tipo = p.tipo === "erro" || p.tipo === "fim-erro" ? "erro" : p.tipo === "ok" || p.tipo === "fim" ? "ok" : p.tipo === "atencao" ? "atencao" : "";
-    if (p.tipo !== "contador") anotar(fila, p.texto, tipo, l.em, nova);
   }
-  /** Ao abrir a tela (ou voltar para a aba), pega as últimas linhas de hoje: a Atividade e os balões já nascem com conteúdo. */
+  /** Ao abrir a tela (ou voltar para a aba), pega as últimas linhas das tarefas rodando: os balões já nascem com conteúdo. */
   async function logsRecentes() {
     const ler = () => sb.from("tarefa_logs").select("id,tarefa_id,em,linha");
-    const todas = [...porId.values()].sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
     // cada tarefa rodando tem a sua leitura: numa só, a que escreve mais ocuparia o limite e as outras ficariam sem passo
-    const leituras = todas.filter((t) => t.status === "rodando").map((t) => ler().eq("tarefa_id", t.id).order("id", { ascending: false }).limit(40));
-    const fim = todas.filter((t) => SMS.terminou(t)).slice(0, 10).map((t) => t.id);
-    if (fim.length) leituras.push(ler().in("tarefa_id", fim).order("id", { ascending: false }).limit(80));
+    const leituras = [...porId.values()].filter((t) => t.status === "rodando").map((t) => ler().eq("tarefa_id", t.id).order("id", { ascending: false }).limit(40));
     const linhas = (await Promise.all(leituras)).flatMap((r) => r.data || []);
     linhas.sort((a, b) => new Date(a.em) - new Date(b.em) || a.id - b.id);
-    for (const l of linhas) logDoRobo(l, false);
+    for (const l of linhas) logDoRobo(l);
   }
 
   // ---------------------------------------------------------------- início
@@ -914,7 +874,6 @@
   async function iniciar(opcoes) {
     mapa = montarMapa($("#obs-mapa"));
     for (const b of BANCADAS) est[b.fila] = { b, p: montarPessoa(b), lista: montarItem(b), tarefa: null };
-    montarFiltros();
     quadroDetalhe = SMS.QuadroTarefa($("#obs-detalhe-quadro"), opcoes);
     $("#obs-fechar").addEventListener("click", fecharDetalhe);
 
@@ -941,7 +900,7 @@
       espera = setTimeout(carregar, 400);
     }).subscribe();
     sb.channel("obs-logs").on("postgres_changes", { event: "INSERT", schema: "public", table: "tarefa_logs" }, (p) => {
-      if (p.new) logDoRobo(p.new, true);
+      if (p.new) logDoRobo(p.new);
     }).subscribe();
     setInterval(carregar, 15000);
     // a aba ficou escondida (ou o computador dormiu): o que o tempo real perdeu entra na volta
