@@ -9,7 +9,8 @@
  *   - no SOFÁ, dormindo   -> o robô está desligado.
  * Erro e pendência da última tarefa não aparecem no mapa: ficam só no card da lista ao lado.
  * Quando a situação muda, a pessoa ANDA até o lugar novo pelos corredores e portas (um grafo de pontos, NOS/LIGA).
- * Na recepção, cada envelope no balcão é uma tarefa na fila de espera (tarefas.status = 'pendente').
+ * Na recepção, cada envelope no balcão é uma tarefa na fila de espera (tarefas.status = 'pendente'). O robozinho leva um
+ * por vez ao escaninho da cor da fila; o que está na mão dele também conta. Sem espera, ele fica parado.
  * Clicar numa pessoa abre o andamento da fila dela; sem escolha, o andamento segue sozinho a tarefa que estiver rodando.
  *
  * O desenho: duas camadas <svg> do mesmo tamanho (fundo e frente) com as pessoas entre elas, para a mesa
@@ -336,10 +337,9 @@
     [306, 24, 22, 14, "maquina"], [308, 26, 14, 10, "vidro-escuro"], [324, 28, 2, 6, "metal"],
     [348, 22, 28, 40, "geladeira"], [348, 40, 28, 1, "geladeira-2"], [372, 26, 2, 10, "metal"], [372, 44, 2, 12, "metal"], [348, 62, 28, 2, "sombra"],
     [296, 84, 12, 12, "cadeira"], [297, 85, 10, 2, "cadeira-2"], [332, 84, 12, 12, "cadeira"], [333, 85, 10, 2, "cadeira-2"],
-    // Recepção: placa com a bandeira da Fratelli, quadros de navio, cadeira da recepção, cadeiras de espera e tapete da porta
+    // Recepção: placa com a bandeira da Fratelli, quadros de navio, cadeiras de espera e tapete da porta
     [92, 156, 64, 12, "marca"], ...bandeira(104, 156), ...letreiro(128, 159),
     ...quadro(28, "por-do-sol", PETROLEIRO), ...quadro(182, "arte-2", CONTEINEIRO),
-    [112, 182, 14, 12, "cadeira"], [113, 183, 12, 2, "cadeira-2"],
     [204, 184, 16, 14, "sofa"], [218, 184, 2, 14, "sofa-2"], [204, 206, 16, 14, "sofa"], [218, 206, 2, 14, "sofa-2"],
     [100, 236, 36, 12, "tapete-porta"],
     // Descanso: quadro de navio, sofá, tapete, mesinha e bebedouro
@@ -359,11 +359,34 @@
     // braços e frente do sofá
     [246, 174, 6, 24, "sofa-2"], [336, 174, 6, 24, "sofa-2"], [246, 192, 96, 6, "sofa-2"],
     // balcão da recepção, com o computador
-    [150, 188, 12, 9, "monitor"], [154, 197, 4, 2, "monitor"],
+    [157, 188, 12, 9, "monitor"], [161, 197, 4, 2, "monitor"],
     [70, 196, 100, 14, "balcao-recep"], [70, 196, 100, 1, "madeira-clara"], [70, 210, 100, 6, "madeira-mesa-2"],
     // plantas
     ...planta(236, 128), ...planta(24, 232), ...planta(186, 232),
   ];
+  // o robozinho da recepção: M metal, m sombra do metal, V visor, F faixa. Olhos, antena e braços são peças à parte.
+  const ROBO = [
+    "..............",
+    "......mm......",
+    "..MMMMMMMMMM..",
+    ".MMMMMMMMMMMM.",
+    ".MVVVVVVVVVVM.",
+    "mMVVVVVVVVVVMm",
+    "mMVVVVVVVVVVMm",
+    ".MVVVVVVVVVVM.",
+    ".MMMMMMMMMMMm.",
+    "..mmmmmmmmmm..",
+    ".....mmmm.....",
+    "..MMMMMMMMMM..",
+    ".MMMMMMMMMMMM.",
+    ".MMFFFFFFFFMM.",
+    ".MMMMMMMMMMMM.",
+    ".mMMMMMMMMMMm.",
+    ".mMMMMMMMMMMm.",
+  ];
+  const ROBO_X = 103, ROBO_Y = 180, ESCANINHO_X = 131;
+  const envelope = (x, y) => qs([[x + 1, y + 6, 8, 1, "sombra"], [x, y, 8, 6, "papel"], [x, y, 8, 1, "papel-sombra"], [x, y, 1, 6, "metal"], [x + 7, y, 1, 6, "metal"],
+    [x + 3, y + 2, 2, 2, "lacre"]]);
   const ARVORES = [[2, 20], [1, 90], [2, 160], [1, 226], [393, 30], [394, 100], [392, 170], [394, 232],
     [6, 259], [46, 261], [158, 260], [212, 259], [272, 261], [332, 260], [378, 259]];
   const FLORES = [[12, 58, "livro-3"], [4, 134, "branco"], [13, 200, "livro-1"], [396, 74, "branco"], [404, 146, "livro-3"], [396, 210, "livro-1"],
@@ -413,6 +436,14 @@
 
     const mesas = {};
     const envelopes = no("g", {});
+    // o robô da recepção: o corpo atrás do balcão; os braços e o envelope na frente dele, e na frente de tudo os escaninhos
+    const lugar = { transform: `translate(${ROBO_X} ${ROBO_Y})` };
+    const naMao = no("g", { class: "robo-env" }, ...envelope(3, 19));
+    const roboCorpo = no("g", { class: "robo-anda" }, no("g", { class: "robo-corpo" }, ...pixels(ROBO),
+      no("g", { class: "robo-olhos" }, q(4, 5, 2, 2, "c-robo-olho"), q(8, 5, 2, 2, "c-robo-olho")), q(6, 0, 2, 1, "c-robo-luz")));
+    const roboMaos = no("g", { class: "robo-anda" }, no("g", { class: "robo-maos" }, naMao,
+      ...[[0, 13, 2, 7, "p-m"], [12, 13, 2, 7, "p-m"], [0, 20, 4, 2, "p-V"], [10, 20, 4, 2, "p-V"]].map(([x, y, w, h, cl]) => q(x, y, w, h, cl))));
+    const vaos = BANCADAS.map((b, i) => no("g", { "data-fila": b.fila }, ...qs([[ESCANINHO_X + i * 6, 201, 6, 7, "fila"], [ESCANINHO_X + i * 6 + 2, 204, 2, 1, "branco"], [ESCANINHO_X + i * 6, 201, 1, 7, "sombra"]])));
     const frenteG = predio();
     for (const [fila, dx] of Object.entries(MESAS)) {
       mesas[fila] = no("g", { class: "obs-mesa-g obs-cor", "data-fila": fila },
@@ -423,7 +454,8 @@
         no("g", { class: "obs-mao dois" }, q(dx + 29, 117, 3, 2, "p-t"), q(dx + 28, 119, 3, 2, "p-S")));
       frenteG.append(mesas[fila]);
     }
-    frenteG.append(...qs(FRENTE), envelopes);
+    frenteG.append(no("g", lugar, roboCorpo), ...qs(FRENTE), ...qs([[ESCANINHO_X, 197, 24, 4, "madeira-escura"], [ESCANINHO_X + 1, 208, 24, 1, "sombra"]]),
+      envelopes, no("g", lugar, roboMaos), ...vaos);
     const frente = camada("obs-frente", frenteG);
 
     // a hora do dia: o relógio da parede marca a hora certa, e depois das 18h escurece lá fora
@@ -448,7 +480,9 @@
     caixa.style.setProperty("--obs-larg", String(W));
     caixa.style.setProperty("--obs-alt", String(H));
     caixa.append(fundo, vivo, gente, frente, el("div", { class: "obs-escuro" }), rotulos);
-    return { raiz: caixa, tv, mesas, envelopes, gente, rotulos, conta };
+    // fim de uma viagem do robô: ele está de volta à pilha, sem nada na mão
+    roboCorpo.addEventListener("animationiteration", (ev) => { if (ev.target === roboCorpo) pegar(true); });
+    return { raiz: caixa, tv, mesas, envelopes, gente, rotulos, conta, naMao, robo: [roboCorpo, roboMaos] };
   }
 
   // ---------------------------------------------------------------- uma pessoa
@@ -709,6 +743,35 @@
     L.pe.textContent = pe.filter(Boolean).join(" · "); L.pe.hidden = !L.pe.textContent;
   }
 
+  // ---------------------------------------------------------------- recepção: o robô separa os envelopes
+  let levando = null;          // id da tarefa que está na mão do robô
+  let pilhaAgora = null, jaNoBalcao = null;
+  /** Escolhe o envelope da vez. No meio de uma viagem não troca nada na mão (daria um pulo): espera ele voltar à pilha. */
+  function pegar(voltou) {
+    const separando = roboLigado && pendentes.length > 0;
+    const noMeio = mapa.raiz.classList.contains("separando") && !SEM_MOVIMENTO.matches && !voltou;
+    if (!roboLigado || !noMeio) {
+      const i = pendentes.findIndex((t) => t.id === levando);
+      const t = !separando ? null : i < 0 ? pendentes[0] : pendentes[voltou ? (i + 1) % pendentes.length : i];
+      levando = t ? t.id : null;
+      mapa.raiz.classList.toggle("separando", !!t);
+      if (t) {
+        const fila = filaDaTarefa(t), vao = BANCADAS.findIndex((b) => b.fila === fila);
+        mapa.naMao.setAttribute("data-fila", fila);
+        for (const r of mapa.robo) r.style.setProperty("--alvo", ESCANINHO_X + 3 + vao * 6 - (ROBO_X + 7) + "px");
+      }
+    }
+    // a pilha: quem é o próximo fica encostado no robô, e o que ele acabou de levar volta para o fim
+    const i = pendentes.findIndex((t) => t.id === levando);
+    const pilha = [...pendentes.slice(i + 1), ...pendentes.slice(0, Math.max(i, 0))].slice(0, 6);
+    const chave = pilha.map((t) => t.id).join("|");
+    if (chave === pilhaAgora) return;
+    pilhaAgora = chave;
+    mapa.envelopes.replaceChildren(...pilha.map((t, k) => no("g", { "data-fila": filaDaTarefa(t),
+      class: jaNoBalcao && !jaNoBalcao.has(t.id) ? "obs-chega" : "" }, ...envelope(97 - k * 5, 199))).reverse());
+    jaNoBalcao = new Set(pendentes.map((t) => t.id));
+  }
+
   function pintar() {
     if (!carregado || !roboLido) return;
     mapa.raiz.classList.toggle("apagada", !roboLigado);
@@ -750,19 +813,9 @@
       emBaixo = fala && !alto;
     }
 
-    // recepção: um envelope por tarefa esperando, com o lacre na cor da fila dela
+    // recepção: um envelope por tarefa esperando, com o lacre na cor da fila dela (o da vez está com o robô)
     const n = pendentes.length;
-    const fila7 = pendentes.slice(0, 7), chaveEnv = fila7.map((t) => t.id).join("|");
-    if (chaveEnv !== envAgora) {
-      const jaEstavam = envAgora === null ? null : new Set(envAgora.split("|"));
-      mapa.envelopes.replaceChildren(...fila7.map((t, i) => {
-        const x = 76 + i * 9;
-        const env = no("g", { "data-fila": filaDaTarefa(t), class: jaEstavam && !jaEstavam.has(t.id) ? "obs-chega" : "" },
-          ...qs([[x + 1, 205, 8, 1, "sombra"], [x, 199, 8, 6, "papel"], [x, 199, 8, 1, "papel-sombra"], [x + 1, 200, 1, 1, "papel-sombra"], [x + 6, 200, 1, 1, "papel-sombra"], [x + 3, 201, 2, 2, "lacre"]]));
-        return env;
-      }));
-      envAgora = chaveEnv;
-    }
+    pegar(false);
     mapa.conta.textContent = n ? `${n} esperando` : "Sem fila";
     mapa.conta.classList.toggle("tem", n > 0);
     const espera = n ? SMS.haQuanto(pendentes[0].criado_em) : "";
@@ -792,7 +845,7 @@
     }
     if (abertaAgora) abrirDetalhe(abertaAgora, true);
   }
-  let chipsAgora = "", envAgora = null;
+  let chipsAgora = "";
   const chip = (k, v, c) => el("span", { class: "chip " + (c || "") }, k + ": ", el("b", { text: String(v) }));
 
   // ---------------------------------------------------------------- detalhe de uma fila
